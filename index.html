@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Curious Manipulator — Live Demos &amp; Kill-Test Program</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #0b1120;
+      color: #e2e8f0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen p-5 sm:p-10">
+  <div class="max-w-4xl mx-auto space-y-8">
+    <header class="border-b border-slate-800 pb-6 space-y-3">
+      <div class="inline-flex items-center gap-2 text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
+        CorelliaLab · curious_tpush
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        The Curious Manipulator: Zero-Demo Adaptive Pushing &amp; Kill Tests
+      </h1>
+      <p class="text-sm sm:text-base text-slate-400 leading-relaxed">
+        An open, skeptical engineering study of a white-box, zero-demonstration, zero-neural-network planar T-block pusher that learns dynamics across abrupt physics shifts, touch-built object geometry, contact affordances, sparse goals, and compiled multi-step skills online in ~20k CPU steps.
+      </p>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <a href="./K1_leak_excision/" class="px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">
+          Launch Live Demo: K1 Leak-Free &rarr;
+        </a>
+        <a href="./survey/paper/curious_manipulator_survey.pdf" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-sm font-medium transition">
+          Read 20-Page Survey PDF
+        </a>
+        <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/PLAIN_SUMMARY.md" class="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-medium transition">
+          Plain-Language Summary
+        </a>
+        <a href="https://github.com/CorelliaLab/curious_tpush" class="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 text-sm font-medium transition">
+          GitHub Repo
+        </a>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/30 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Kill Test K1 · Complete</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">0 Oracles</span>
+        </div>
+        <h2 class="text-lg font-semibold text-white">K1: Leak Excision (Touch-Grid vs. Pose Proxy)</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Removes every agent call to ground-truth <code>computeTIoU</code>, <code>T_KEYPOINTS</code>, <code>world.iouThresh</code>, and <code>world.gustActive</code> with zero retuning. On 16 fresh held-out seeds, leak-free <strong>K1b (touch-grid)</strong> beat leaked Demo 10 on Suite 1 (<code>7.06</code> vs <code>6.13</code> FullGoals; <code>Ch.5 0.44</code> vs <code>0.25</code>) while blind pose proxy <strong>K1a</strong> collapsed to <code>0.00</code> — proving the touch map does real geometric work.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
+          <a href="./K1_leak_excision/" class="text-purple-400 hover:underline">Open Interactive K1 Demo &rarr;</a>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K1_leak_excision/RESULTS.md" class="text-slate-300 hover:underline">Full K1 Results Table</a>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Open Perspective Survey</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">69 Verified Sources</span>
+        </div>
+        <h2 class="text-lg font-semibold text-white">The Curious Manipulator Survey</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Forensic mathematical anatomy of untouched Demo 10, 6-item Skeptic's Leaks Ledger, piece-by-piece alignment across 8 fields, whole-system comparison vs. developmental robotics &amp; active inference, and honest standing against Push-T benchmarks (Diffusion Policy, VQ-BeT, DINO-WM, and 2026 online Diffusion RL).
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
+          <a href="./survey/paper/curious_manipulator_survey.pdf" class="text-purple-400 hover:underline">Open Survey PDF &rarr;</a>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/survey/REFERENCES_AUDIT.md" class="text-slate-300 hover:underline">Reference Audit</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="p-5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Pre-Registered Kill-Test Roadmap</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+        <a href="./K1_leak_excision/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
+          <div class="font-mono font-bold text-emerald-400">K1 · Live</div>
+          <div class="text-slate-300 mt-1">Patch L1/L2 leaks (touch-grid survived; L6 seed overfitting exposed)</div>
+        </a>
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
+          <div class="font-mono font-bold text-slate-400">K2 · Planned</div>
+          <div class="text-slate-400 mt-1">Standard <code>pymunk</code> Push-T at 95% overlap without wrench oracle</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
+          <div class="font-mono font-bold text-slate-400">K3 · Planned</div>
+          <div class="text-slate-400 mt-1">Unseen non-T shapes (L, C, U, I-blocks) with zero code edits</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
+          <div class="font-mono font-bold text-slate-400">K4 · Planned</div>
+          <div class="text-slate-400 mt-1">Coasting-bounded Ice escape beating Demo 09 on both suites</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
+          <div class="font-mono font-bold text-slate-400">K5 · Planned</div>
+          <div class="text-slate-400 mt-1">Held-out 30+ seed factorial ablation &amp; module pruning</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-xs text-slate-500 pt-2 border-t border-slate-900 flex flex-wrap justify-between gap-2">
+      <span>Von Simmons &amp; Gemini (Google DeepMind) · CorelliaLab</span>
+      <span>Code: MIT · Paper &amp; Docs: CC BY 4.0</span>
+    </footer>
+  </div>
+</body>
+</html>
