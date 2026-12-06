@@ -1,0 +1,544 @@
+\begin{thebibliography}{69}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Simmons(2026)]{perspectivetemplate}
+Von Simmons.
+\newblock Open perspective template (\texttt{PERSPECTIVE\_TEMPLATE.md}).
+\newblock GitHub repository \texttt{CorelliaLab/slugbot}, 2026.
+\newblock URL
+  \url{https://github.com/CorelliaLab/slugbot/blob/main/PERSPECTIVE_TEMPLATE.md}.
+
+\bibitem[Simmons and {Claude Opus 5.5}(2026)]{simmons2026fivefields}
+Von Simmons and {Claude Opus 5.5}.
+\newblock Plastic robots: Five fields that let a robot change itself, and the
+  one question none of them has settled (\texttt{five\_fields}).
+\newblock Open Perspective and 2D experimental repository,
+  \texttt{CorelliaLab/five\_fields}, 2026.
+\newblock URL \url{https://github.com/CorelliaLab/five_fields}.
+
+\bibitem[Simmons and {Gemini}(2026)]{simmons2026modeswitch}
+Von Simmons and {Gemini}.
+\newblock When the world breaks: A survey of confusion-driven mode switching,
+  active probing, and non-destructive memory (\texttt{mode\_switch\_g}).
+\newblock Open Perspective and simulation repository,
+  \texttt{CorelliaLab/mode\_switch\_g}, 2026.
+\newblock URL \url{https://github.com/CorelliaLab/mode_switch_g}.
+
+\bibitem[Chi et~al.(2024)Chi, Xu, Feng, Cousineau, Du, Burchfiel, Tedrake, and
+  Song]{chi2023}
+Cheng Chi, Zhenjia Xu, Siyuan Feng, Eric Cousineau, Yilun Du, Benjamin
+  Burchfiel, Russ Tedrake, and Shuran Song.
+\newblock Diffusion policy: Visuomotor policy learning via action diffusion.
+\newblock \emph{The International Journal of Robotics Research}, 44\penalty0
+  (10--11):\penalty0 1684--1704, 2024.
+\newblock \doi{10.1177/02783649241273668}.
+
+\bibitem[Goyal et~al.(1991)Goyal, Ruina, and Papadopoulos]{goyal1991}
+Suresh Goyal, Andy Ruina, and Jim Papadopoulos.
+\newblock Planar sliding with dry friction part 1. limit surface and moment
+  function.
+\newblock \emph{Wear}, 143\penalty0 (2):\penalty0 307--330, 1991.
+\newblock \doi{10.1016/0043-1648(91)90104-3}.
+
+\bibitem[Mason(1986)]{mason1986}
+Matthew~T. Mason.
+\newblock Mechanics and planning of manipulator pushing operations.
+\newblock \emph{The International Journal of Robotics Research}, 5\penalty0
+  (3):\penalty0 53--71, 1986.
+\newblock URL
+  \url{https://www.semanticscholar.org/paper/Mechanics-and-Planning-of-Manipulator-Pushing-Mason/ebe546a2d1d1c36293bf5d31b091aa8f266d88c5}.
+
+\bibitem[Lynch and Mason(1996)]{lynch1996}
+Kevin~M. Lynch and Matthew~T. Mason.
+\newblock Stable pushing: Mechanics, controllability, and planning.
+\newblock \emph{The International Journal of Robotics Research}, 15\penalty0
+  (6):\penalty0 533--556, 1996.
+\newblock \doi{10.1177/027836499601500602}.
+
+\bibitem[Zhou et~al.(2016)Zhou, Paolini, Bagnell, and Mason]{zhou2016}
+Jiaji Zhou, Robert Paolini, J.~Andrew Bagnell, and Matthew~T. Mason.
+\newblock A convex polynomial force-motion model for planar sliding:
+  Identification and application.
+\newblock In \emph{Proceedings of the IEEE International Conference on Robotics
+  and Automation (ICRA)}, pages 372--377, 2016.
+\newblock \doi{10.48550/arXiv.1602.06056}.
+
+\bibitem[Bauza and Rodriguez(2017)]{bauza2017}
+Maria Bauza and Alberto Rodriguez.
+\newblock A probabilistic data-driven model for planar pushing.
+\newblock In \emph{Proceedings of the IEEE International Conference on Robotics
+  and Automation (ICRA)}, pages 3008--3015, 2017.
+\newblock \doi{10.48550/arXiv.1704.03033}.
+
+\bibitem[Bauza et~al.(2018)Bauza, Hogan, and Rodriguez]{bauza2018}
+Maria Bauza, Fran\c{c}ois~R. Hogan, and Alberto Rodriguez.
+\newblock A data-efficient approach to precise and controlled pushing.
+\newblock In \emph{Proceedings of the Conference on Robot Learning (CoRL)},
+  pages 336--345, 2018.
+\newblock \doi{10.48550/arXiv.1807.09904}.
+
+\bibitem[Hogan and Rodriguez(2020)]{hogan2020}
+Fran\c{c}ois~R. Hogan and Alberto Rodriguez.
+\newblock Reactive planar manipulation with convex hybrid {MPC}.
+\newblock \emph{The International Journal of Robotics Research}, 39\penalty0
+  (7):\penalty0 755--773, 2020.
+\newblock \doi{10.48550/arXiv.1710.05724}.
+
+\bibitem[Moura et~al.(2022)Moura, Stouraitis, and Vijayakumar]{moura2022}
+Jo{\~a}o Moura, Theodoros Stouraitis, and Sethu Vijayakumar.
+\newblock Non-prehensile planar manipulation via trajectory optimization with
+  complementarity constraints.
+\newblock In \emph{Proceedings of the IEEE International Conference on Robotics
+  and Automation (ICRA)}, pages 970--976, 2022.
+\newblock \doi{10.48550/arXiv.2109.13145}.
+
+\bibitem[Song and Boularias(2020)]{song2020}
+Changkyu Song and Abdeslam Boularias.
+\newblock Learning to slide unknown objects with differentiable physics
+  simulations.
+\newblock In \emph{Robotics: Science and Systems (RSS)}, 2020.
+\newblock \doi{10.48550/arXiv.2005.05456}.
+
+\bibitem[Del Aguila~Ferrandis et~al.(2023)Del Aguila~Ferrandis, Moura, and
+  Vijayakumar]{ferrandis2023}
+Juan Del Aguila~Ferrandis, Jo{\~a}o Moura, and Sethu Vijayakumar.
+\newblock Nonprehensile planar manipulation through reinforcement learning with
+  multimodal categorical exploration.
+\newblock In \emph{Proceedings of the IEEE/RSJ International Conference on
+  Intelligent Robots and Systems (IROS)}, 2023.
+\newblock \doi{10.48550/arXiv.2308.02459}.
+
+\bibitem[St{\"u}ber et~al.(2020)St{\"u}ber, Zito, and Stolkin]{stuber2020}
+Jochen St{\"u}ber, Claudio Zito, and Rustam Stolkin.
+\newblock Let's push things forward: A survey on robot pushing.
+\newblock \emph{Frontiers in Robotics and AI}, 7:\penalty0 8, 2020.
+\newblock \doi{10.3389/frobt.2020.00008}.
+
+\bibitem[Narendra and Balakrishnan(1997)]{narendra1997}
+Kumpati~S. Narendra and Jeyendran Balakrishnan.
+\newblock Adaptive control using multiple models.
+\newblock \emph{IEEE Transactions on Automatic Control}, 42\penalty0
+  (2):\penalty0 171--187, 1997.
+\newblock \doi{10.1109/9.554398}.
+
+\bibitem[Kuipers and Ioannou(2010)]{kuipers2010}
+Matthew Kuipers and Petros Ioannou.
+\newblock Multiple model adaptive control with mixing.
+\newblock \emph{IEEE Transactions on Automatic Control}, 55\penalty0
+  (8):\penalty0 1822--1836, 2010.
+\newblock \doi{10.1109/TAC.2010.2042345}.
+
+\bibitem[Wolpert and Kawato(1998)]{wolpert1998}
+Daniel~M. Wolpert and Mitsuo Kawato.
+\newblock Multiple paired forward and inverse models for motor control.
+\newblock \emph{Neural Networks}, 11\penalty0 (7--8):\penalty0 1317--1329,
+  1998.
+\newblock \doi{10.1016/S0893-6080(98)00066-5}.
+
+\bibitem[Haruno et~al.(2001)Haruno, Wolpert, and Kawato]{haruno2001}
+Masahiko Haruno, Daniel~M. Wolpert, and Mitsuo Kawato.
+\newblock {MOSAIC} model for sensorimotor learning and control.
+\newblock \emph{Neural Computation}, 13\penalty0 (10):\penalty0 2201--2220,
+  2001.
+\newblock \doi{10.1162/089976601750541778}.
+
+\bibitem[Heald et~al.(2021)Heald, Lengyel, and Wolpert]{heald2021}
+James~B. Heald, M{\'a}t{\'e} Lengyel, and Daniel~M. Wolpert.
+\newblock Contextual inference underlies the learning of sensorimotor
+  repertoires.
+\newblock \emph{Nature}, 600\penalty0 (7889):\penalty0 489--493, 2021.
+\newblock \doi{10.1038/s41586-021-04129-3}.
+
+\bibitem[Nagabandi et~al.(2019)Nagabandi, Finn, and Levine]{nagabandi2019}
+Anusha Nagabandi, Chelsea Finn, and Sergey Levine.
+\newblock Deep online learning via meta-learning: Continual adaptation for
+  model-based {RL}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2019.
+\newblock \doi{10.48550/arXiv.1812.07671}.
+
+\bibitem[Alegre et~al.(2021)Alegre, Bazzan, and da~Silva]{alegre2021}
+Lucas~N. Alegre, Ana L.~C. Bazzan, and Bruno~C. da~Silva.
+\newblock Minimum-delay adaptation in non-stationary reinforcement learning via
+  online high-confidence change-point detection.
+\newblock In \emph{Proceedings of the 20th International Conference on
+  Autonomous Agents and MultiAgent Systems (AAMAS)}, pages 97--105, 2021.
+\newblock \doi{10.48550/arXiv.2105.09452}.
+
+\bibitem[Cully et~al.(2015)Cully, Clune, Tarapore, and Mouret]{cully2015}
+Antoine Cully, Jeff Clune, Danesh Tarapore, and Jean-Baptiste Mouret.
+\newblock Robots that can adapt like animals.
+\newblock \emph{Nature}, 521\penalty0 (7553):\penalty0 503--507, 2015.
+\newblock \doi{10.1038/nature14422}.
+
+\bibitem[Mesbah(2018)]{mesbah2018}
+Ali Mesbah.
+\newblock Stochastic model predictive control with active uncertainty learning:
+  A survey on dual control.
+\newblock \emph{Annual Reviews in Control}, 45:\penalty0 107--117, 2018.
+\newblock \doi{10.1016/j.arcontrol.2017.11.001}.
+
+\bibitem[Nader et~al.(2000)Nader, Schafe, and Le~Doux]{nader2000}
+Karim Nader, Glenn~E. Schafe, and Joseph~E. Le~Doux.
+\newblock Fear memories require protein synthesis in the amygdala for
+  reconsolidation after retrieval.
+\newblock \emph{Nature}, 406\penalty0 (6797):\penalty0 722--726, 2000.
+\newblock \doi{10.1038/35021052}.
+
+\bibitem[Gershman et~al.(2017)Gershman, Monfils, Norman, and Niv]{gershman2017}
+Samuel~J. Gershman, Marie-H. Monfils, Kenneth~A. Norman, and Yael Niv.
+\newblock The computational nature of memory modification.
+\newblock \emph{eLife}, 6:\penalty0 e23763, 2017.
+\newblock \doi{10.7554/eLife.23763}.
+
+\bibitem[Elfes(1989)]{elfes1989}
+Alberto Elfes.
+\newblock Using occupancy grids for mobile robot perception and navigation.
+\newblock \emph{Computer}, 22\penalty0 (6):\penalty0 46--57, 1989.
+\newblock \doi{10.1109/2.30720}.
+
+\bibitem[Bohg et~al.(2017)Bohg, Hausman, Sankaran, Brock, Kragic, Schaal, and
+  Sukhatme]{bohg2017}
+Jeannette Bohg, Karol Hausman, Bharath Sankaran, Oliver Brock, Danica Kragic,
+  Stefan Schaal, and Gaurav~S. Sukhatme.
+\newblock Interactive perception: Leveraging action in perception and
+  perception in action.
+\newblock \emph{IEEE Transactions on Robotics}, 33\penalty0 (6):\penalty0
+  1273--1291, 2017.
+\newblock \doi{10.48550/arXiv.1604.03670}.
+
+\bibitem[\c{S}ahin et~al.(2007)\c{S}ahin, \c{C}akmak, Do\u{g}ar, U\u{g}ur, and
+  \"U\c{c}oluk]{sahin2007}
+Erol \c{S}ahin, Maya \c{C}akmak, Mehmet~R. Do\u{g}ar, Emre U\u{g}ur, and
+  G\"okt\"urk \"U\c{c}oluk.
+\newblock To afford or not to afford: A new formalization of affordances toward
+  affordance-based robot control.
+\newblock \emph{Adaptive Behavior}, 15\penalty0 (4):\penalty0 447--472, 2007.
+\newblock \doi{10.1177/1059712307084689}.
+
+\bibitem[Montesano et~al.(2008)Montesano, Lopes, Bernardino, and
+  Santos-Victor]{montesano2008}
+Luis Montesano, Manuel Lopes, Alexandre Bernardino, and Jos{\'e} Santos-Victor.
+\newblock Learning object affordances: From sensory--motor coordination to
+  imitation.
+\newblock \emph{IEEE Transactions on Robotics}, 24\penalty0 (1):\penalty0
+  15--26, 2008.
+\newblock URL
+  \url{https://vislab.isr.tecnico.ulisboa.pt/publications/08-ieeetro-affordances.pdf}.
+
+\bibitem[Jamone et~al.(2016)Jamone, Ugur, Cangelosi, Fadiga, Bernardino,
+  Piater, and Santos-Victor]{jamone2016}
+Lorenzo Jamone, Emre Ugur, Angelo Cangelosi, Luciano Fadiga, Alexandre
+  Bernardino, Justus Piater, and Jos{\'e} Santos-Victor.
+\newblock Affordances in psychology, neuroscience, and robotics: A survey.
+\newblock \emph{IEEE Transactions on Cognitive and Developmental Systems},
+  10\penalty0 (1):\penalty0 4--25, 2016.
+\newblock \doi{10.1109/TCDS.2016.2594134}.
+
+\bibitem[Ugur and Piater(2015)]{ugur2015}
+Emre Ugur and Justus Piater.
+\newblock Bottom-up learning of object categories, action effects and logical
+  rules: From continuous manipulative exploration to symbolic planning.
+\newblock In \emph{Proceedings of the IEEE International Conference on Robotics
+  and Automation (ICRA)}, pages 2627--2633, 2015.
+\newblock URL
+  \url{https://scispace.com/pdf/bottom-up-learning-of-object-categories-action-effects-and-19firtia4r.pdf}.
+
+\bibitem[Baldassarre et~al.(2019)Baldassarre, Lord, Granato, and
+  Santucci]{baldassarre2019}
+Gianluca Baldassarre, William Lord, Giovanni Granato, and Vieri~G. Santucci.
+\newblock An embodied agent learning affordances with intrinsic motivations and
+  solving extrinsic tasks with attention and one-step planning.
+\newblock \emph{Frontiers in Neurorobotics}, 13:\penalty0 45, 2019.
+\newblock \doi{10.3389/fnbot.2019.00045}.
+
+\bibitem[Hogan(1985)]{hogan1985}
+Neville Hogan.
+\newblock Impedance control: An approach to manipulation: Part {I}--theory.
+\newblock \emph{Journal of Dynamic Systems, Measurement, and Control},
+  107\penalty0 (1):\penalty0 1--7, 1985.
+\newblock \doi{10.1115/1.3140702}.
+
+\bibitem[Doya(2002)]{doya2002}
+Kenji Doya.
+\newblock Metalearning and neuromodulation.
+\newblock \emph{Neural Networks}, 15\penalty0 (4--6):\penalty0 495--506, 2002.
+\newblock \doi{10.1016/S0893-6080(02)00044-8}.
+
+\bibitem[Yu and Dayan(2005)]{yudayan2005}
+Angela~J. Yu and Peter Dayan.
+\newblock Uncertainty, neuromodulation, and attention.
+\newblock \emph{Neuron}, 46\penalty0 (4):\penalty0 681--692, 2005.
+\newblock \doi{10.1016/j.neuron.2005.04.026}.
+
+\bibitem[Aston-Jones and Cohen(2005)]{astonjones2005}
+Gary Aston-Jones and Jonathan~D. Cohen.
+\newblock An integrative theory of locus coeruleus--norepinephrine function:
+  Adaptive gain and optimal performance.
+\newblock \emph{Annual Review of Neuroscience}, 28:\penalty0 403--450, 2005.
+\newblock \doi{10.1146/annurev.neuro.28.061604.135709}.
+
+\bibitem[Moerland et~al.(2018)Moerland, Broekens, and Jonker]{moerland2018}
+Thomas~M. Moerland, Joost Broekens, and Catholijn~M. Jonker.
+\newblock Emotion in reinforcement learning agents and robots: A survey.
+\newblock \emph{Machine Learning}, 107\penalty0 (2):\penalty0 443--480, 2018.
+\newblock \doi{10.1007/s10994-017-5666-0}.
+
+\bibitem[Ca{\~n}amero(2021)]{canamero2019}
+Lola Ca{\~n}amero.
+\newblock Embodied robot models for interdisciplinary emotion research.
+\newblock \emph{IEEE Transactions on Affective Computing}, 12\penalty0
+  (2):\penalty0 340--351, 2021.
+\newblock \doi{10.1109/TAFFC.2019.2908162}.
+
+\bibitem[Lewis and Ca{\~n}amero(2016)]{lewis2016}
+Matthew Lewis and Lola Ca{\~n}amero.
+\newblock Hedonic quality or reward? a study of basic pleasure in homeostasis
+  and decision making of a motivated autonomous robot.
+\newblock \emph{Adaptive Behavior}, 24\penalty0 (5):\penalty0 267--291, 2016.
+\newblock \doi{10.1177/1059712316666331}.
+
+\bibitem[Schmidhuber(1991)]{schmidhuber1991}
+J{\"u}rgen Schmidhuber.
+\newblock A possibility for implementing curiosity and boredom in
+  model-building neural controllers.
+\newblock In \emph{Proceedings of the First International Conference on
+  Simulation of Adaptive Behavior (SAB): From Animals to Animats}, pages
+  222--227, 1991.
+\newblock URL
+  \url{https://people.idsia.ch/~juergen/curiositysab/curiositysab.html}.
+
+\bibitem[Schmidhuber(2010)]{schmidhuber2010}
+J{\"u}rgen Schmidhuber.
+\newblock Formal theory of creativity, fun, and intrinsic motivation
+  (1990--2010).
+\newblock \emph{IEEE Transactions on Autonomous Mental Development}, 2\penalty0
+  (3):\penalty0 230--247, 2010.
+\newblock \doi{10.1109/TAMD.2010.2056368}.
+
+\bibitem[Oudeyer et~al.(2007)Oudeyer, Kaplan, and Hafner]{oudeyer2007}
+Pierre-Yves Oudeyer, Fr{\'e}d{\'e}ric Kaplan, and Verena~V. Hafner.
+\newblock Intrinsic motivation systems for autonomous mental development.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 11\penalty0
+  (2):\penalty0 265--286, 2007.
+\newblock \doi{10.1109/TEVC.2006.890271}.
+
+\bibitem[Yu et~al.(2019)Yu, Chang, and Kanai]{yu2019}
+Yen Yu, Acer Y.~C. Chang, and Ryota Kanai.
+\newblock Boredom-driven curious learning by homeo-heterostatic value
+  gradients.
+\newblock \emph{Frontiers in Neurorobotics}, 12:\penalty0 88, 2019.
+\newblock \doi{10.3389/fnbot.2018.00088}.
+
+\bibitem[Jauffret et~al.(2013)Jauffret, Cuperlier, Tarroux, and
+  Gaussier]{jauffret2013}
+Adrien Jauffret, Nicolas Cuperlier, Philippe Tarroux, and Philippe Gaussier.
+\newblock From self-assessment to frustration, a small step toward autonomy in
+  robotic navigation.
+\newblock \emph{Frontiers in Neurorobotics}, 7:\penalty0 16, 2013.
+\newblock \doi{10.3389/fnbot.2013.00016}.
+
+\bibitem[Sutton et~al.(1999)Sutton, Precup, and Singh]{sutton1999}
+Richard~S. Sutton, Doina Precup, and Satinder Singh.
+\newblock Between {MDPs} and semi-{MDPs}: A framework for temporal abstraction
+  in reinforcement learning.
+\newblock \emph{Artificial Intelligence}, 112\penalty0 (1--2):\penalty0
+  181--211, 1999.
+\newblock \doi{10.1016/S0004-3702(99)00052-1}.
+
+\bibitem[Konidaris and Barto(2009)]{konidaris2009}
+George Konidaris and Andrew~G. Barto.
+\newblock Skill discovery in continuous reinforcement learning domains using
+  skill chaining.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~22, pages 1015--1023, 2009.
+\newblock URL
+  \url{https://proceedings.neurips.cc/paper/2009/hash/e0cf1f47118daebc5b16269099ad7347-Abstract.html}.
+
+\bibitem[Metzen and Kirchner(2013)]{metzen2013}
+Jan~Hendrik Metzen and Frank Kirchner.
+\newblock Incremental learning of skill collections based on intrinsic
+  motivation.
+\newblock \emph{Frontiers in Neurorobotics}, 7:\penalty0 11, 2013.
+\newblock \doi{10.3389/fnbot.2013.00011}.
+
+\bibitem[Konidaris et~al.(2018)Konidaris, Kaelbling, and
+  Lozano-P{\'e}rez]{konidaris2018}
+George Konidaris, Leslie~Pack Kaelbling, and Tom{\'a}s Lozano-P{\'e}rez.
+\newblock From skills to symbols: Learning symbolic representations for
+  abstract high-level planning.
+\newblock \emph{Journal of Artificial Intelligence Research}, 61:\penalty0
+  215--289, 2018.
+\newblock \doi{10.1613/jair.5575}.
+
+\bibitem[Konidaris(2026)]{konidaris2026}
+George Konidaris.
+\newblock Learning representations for planning in robotics.
+\newblock In \emph{Proceedings of the International Joint Conference on
+  Artificial Intelligence (IJCAI)}, 2026.
+\newblock URL \url{https://ijcai.org/proceedings/2026/906}.
+
+\bibitem[Kumar et~al.(2024)Kumar, Silver, McClinton, Zhao, Proulx,
+  Lozano-P{\'e}rez, Kaelbling, and Barry]{kumar2024}
+Nishanth Kumar, Tom Silver, Willie McClinton, Linfeng Zhao, Stephen Proulx,
+  Tom{\'a}s Lozano-P{\'e}rez, Leslie~Pack Kaelbling, and Jennifer Barry.
+\newblock Practice makes perfect: Planning to learn skill parameter policies.
+\newblock arXiv preprint arXiv:2402.15025 (RSS 2024), 2024.
+
+\bibitem[Anderson et~al.(2004)Anderson, Bothell, Byrne, Douglass, Lebiere, and
+  Qin]{anderson2004}
+John~R. Anderson, Daniel Bothell, Michael~D. Byrne, Scott Douglass, Christian
+  Lebiere, and Yulin Qin.
+\newblock An integrated theory of the mind.
+\newblock \emph{Psychological Review}, 111\penalty0 (4):\penalty0 1036--1060,
+  2004.
+\newblock \doi{10.1037/0033-295X.111.4.1036}.
+
+\bibitem[Laird(2012)]{laird2012}
+John~E. Laird.
+\newblock \emph{The Soar Cognitive Architecture}.
+\newblock MIT Press, 2012.
+\newblock URL
+  \url{https://direct.mit.edu/books/monograph/2938/The-Soar-Cognitive-Architecture}.
+
+\bibitem[Gerstner et~al.(2018)Gerstner, Lehmann, Liakoni, Corneil, and
+  Brea]{gerstner2018}
+Wulfram Gerstner, Marco Lehmann, Vasiliki Liakoni, Dane Corneil, and Johanni
+  Brea.
+\newblock Eligibility traces and plasticity on behavioral time scales:
+  Experimental support of neo{H}ebbian three-factor learning rules.
+\newblock \emph{Frontiers in Neural Circuits}, 12:\penalty0 53, 2018.
+\newblock \doi{10.3389/fncir.2018.00053}.
+
+\bibitem[Theraulaz and Bonabeau(1999)]{theraulaz1999}
+Guy Theraulaz and Eric Bonabeau.
+\newblock A brief history of stigmergy.
+\newblock \emph{Artificial Life}, 5\penalty0 (2):\penalty0 97--116, 1999.
+\newblock \doi{10.1162/106454699568700}.
+
+\bibitem[Bengio et~al.(2009)Bengio, Louradour, Collobert, and
+  Weston]{bengio2009}
+Yoshua Bengio, J{\'e}r{\^o}me Louradour, Ronan Collobert, and Jason Weston.
+\newblock Curriculum learning.
+\newblock In \emph{Proceedings of the 26th Annual International Conference on
+  Machine Learning (ICML)}, pages 41--48, 2009.
+\newblock \doi{10.1145/1553374.1553380}.
+
+\bibitem[Florensa et~al.(2017)Florensa, Held, Wulfmeier, Zhang, and
+  Abbeel]{florensa2017}
+Carlos Florensa, David Held, Markus Wulfmeier, Michael Zhang, and Pieter
+  Abbeel.
+\newblock Reverse curriculum generation for reinforcement learning.
+\newblock In \emph{Proceedings of the Conference on Robot Learning (CoRL)},
+  pages 482--495, 2017.
+\newblock \doi{10.48550/arXiv.1707.05300}.
+
+\bibitem[Narvekar et~al.(2020)Narvekar, Peng, Leonetti, Sinapov, Taylor, and
+  Stone]{narvekar2020}
+Sanmit Narvekar, Bei Peng, Matteo Leonetti, Jivko Sinapov, Matthew~E. Taylor,
+  and Peter Stone.
+\newblock Curriculum learning for reinforcement learning domains: A framework
+  and survey.
+\newblock \emph{Journal of Machine Learning Research}, 21\penalty0
+  (181):\penalty0 1--50, 2020.
+\newblock \doi{10.48550/arXiv.2003.04960}.
+
+\bibitem[Forestier et~al.(2022)Forestier, Portelas, Mollard, and
+  Oudeyer]{forestier2022}
+S{\'e}bastien Forestier, R{\'e}my Portelas, Yoan Mollard, and Pierre-Yves
+  Oudeyer.
+\newblock Intrinsically motivated goal exploration processes with automatic
+  curriculum learning.
+\newblock \emph{Journal of Machine Learning Research}, 23\penalty0
+  (152):\penalty0 1--41, 2022.
+\newblock \doi{10.48550/arXiv.1708.02190}.
+
+\bibitem[Colas et~al.(2022)Colas, Karch, Sigaud, and Oudeyer]{colas2022}
+C{\'e}dric Colas, Tristan Karch, Olivier Sigaud, and Pierre-Yves Oudeyer.
+\newblock Autotelic agents with intrinsically motivated goal-conditioned
+  reinforcement learning: A short survey.
+\newblock \emph{Journal of Artificial Intelligence Research}, 74:\penalty0
+  1159--1199, 2022.
+\newblock \doi{10.1613/jair.1.13554}.
+
+\bibitem[Lanillos et~al.(2021)Lanillos, Meo, Pezzato, Meera, Baioumy, Ohata,
+  Tschantz, Millidge, Wisse, Buckley, and Tani]{lanillos2021}
+Pablo Lanillos, Cristian Meo, Corrado Pezzato, Ajith~Anil Meera, Mohamed
+  Baioumy, Wataru Ohata, Alexander Tschantz, Beren Millidge, Martijn Wisse,
+  Christopher~L. Buckley, and Jun Tani.
+\newblock Active inference in robotics and artificial agents: Survey and
+  challenges.
+\newblock arXiv preprint arXiv:2112.01871, 2021.
+
+\bibitem[Pezzato et~al.(2020)Pezzato, Ferrari, and
+  Hern{\'a}ndez~Corbato]{pezzato2020}
+Corrado Pezzato, Riccardo Ferrari, and Carlos Hern{\'a}ndez~Corbato.
+\newblock A novel adaptive controller for robot manipulators based on active
+  inference.
+\newblock \emph{IEEE Robotics and Automation Letters}, 5\penalty0 (2):\penalty0
+  2973--2980, 2020.
+\newblock \doi{10.48550/arXiv.1909.12768}.
+
+\bibitem[Florence et~al.(2022)Florence, Lynch, Zeng, Ramirez, Wahid, Downs,
+  Wong, Lee, Mordatch, and Tompson]{florence2022}
+Pete Florence, Corey Lynch, Andy Zeng, Oscar~A. Ramirez, Ayzaan Wahid, Laura
+  Downs, Adrian Wong, Johnny Lee, Igor Mordatch, and Jonathan Tompson.
+\newblock Implicit behavioral cloning.
+\newblock In \emph{Proceedings of the Conference on Robot Learning (CoRL)},
+  pages 158--168, 2022.
+\newblock \doi{10.48550/arXiv.2109.00137}.
+
+\bibitem[Cadene et~al.(2024)Cadene, Alibert, Soare, Gallouedec, Zouitine, and
+  Wolf]{cadene2024lerobot}
+Remi Cadene, Simon Alibert, Alexander Soare, Quentin Gallouedec, Adil Zouitine,
+  and Thomas Wolf.
+\newblock {LeRobot}: State-of-the-art machine learning for real-world robotics
+  in {PyTorch} ({PushT} benchmark cards).
+\newblock Hugging Face model cards \texttt{lerobot/diffusion\_pusht},
+  \texttt{lerobot/diffusion\_pusht\_keypoints}, and
+  \texttt{lerobot/vqbet\_pusht}, 2024.
+\newblock URL \url{https://huggingface.co/lerobot/diffusion_pusht}.
+
+\bibitem[Ma et~al.(2026)Ma, Balim, Hu, Dai, and Li]{ma2026esm}
+Haotian Ma, H{\"u}seyin Balim, Zexin Hu, Bo~Dai, and Na~Li.
+\newblock Entropy-guided exploration for diffusion reinforcement learning in
+  contact-rich manipulation.
+\newblock arXiv preprint arXiv:2607.10892, 2026.
+
+\bibitem[Zhou et~al.(2025)Zhou, Pan, LeCun, and Pinto]{zhou2025dinowm}
+Gaoyue Zhou, Hengkai Pan, Yann LeCun, and Lerrel Pinto.
+\newblock {DINO-WM}: World models on pre-trained visual features enable
+  zero-shot planning.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine
+  Learning (ICML)}, 2025.
+\newblock \doi{10.48550/arXiv.2411.04983}.
+
+\bibitem[Shafiullah et~al.(2022)Shafiullah, Cui, Altanzaya, and
+  Pinto]{shafiullah2022}
+Nur Muhammad~Mahi Shafiullah, Zichen~Jeff Cui, Ariuntuya Altanzaya, and Lerrel
+  Pinto.
+\newblock Behavior transformers: Cloning $k$ modes with one stone.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, pages 22955--22968, 2022.
+\newblock \doi{10.48550/arXiv.2206.11251}.
+
+\bibitem[Lee et~al.(2024)Lee, Wang, Etukuru, Kim, Shafiullah, and
+  Pinto]{lee2024vqbet}
+Seungjae Lee, Yibin Wang, Haritheja Etukuru, H.~Jin Kim, Nur Muhammad~Mahi
+  Shafiullah, and Lerrel Pinto.
+\newblock Behavior generation with latent actions.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, 2024.
+\newblock \doi{10.48550/arXiv.2403.03181}.
+
+\bibitem[Hafner et~al.(2025)Hafner, Pasukonis, Ba, and Lillicrap]{hafner2023}
+Danijar Hafner, Jurgis Pasukonis, Jimmy Ba, and Timothy Lillicrap.
+\newblock Mastering diverse control tasks through world models.
+\newblock \emph{Nature}, 640:\penalty0 647--653, 2025.
+\newblock \doi{10.48550/arXiv.2301.04104}.
+
+\end{thebibliography}

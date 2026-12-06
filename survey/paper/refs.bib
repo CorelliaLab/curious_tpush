@@ -1,0 +1,786 @@
+% Bibliography for "The Curious Manipulator: Mathematical Anatomy,
+% Cross-Field Alignment, and Push-T Standing of a Zero-Demo Adaptive Pushing Agent"
+% Every entry carries a readstatus (full | partial | abstract | metadata)
+% and, where applicable, a verifynote. Checked by paper/tools/check_refs.py.
+
+% --- CorelliaLab Series Context ---
+
+@misc{perspectivetemplate,
+  author       = {Simmons, Von},
+  title        = {Open Perspective Template (\texttt{PERSPECTIVE\_TEMPLATE.md})},
+  year         = {2026},
+  howpublished = {GitHub repository \texttt{CorelliaLab/slugbot}},
+  url          = {https://github.com/CorelliaLab/slugbot/blob/main/PERSPECTIVE_TEMPLATE.md},
+  readstatus   = {full}
+}
+
+@misc{simmons2026fivefields,
+  author       = {Simmons, Von and {Claude Opus 5.5}},
+  title        = {Plastic Robots: Five Fields That Let a Robot Change Itself, and the One Question None of Them Has Settled (\texttt{five\_fields})},
+  year         = {2026},
+  howpublished = {Open Perspective and 2D experimental repository, \texttt{CorelliaLab/five\_fields}},
+  url          = {https://github.com/CorelliaLab/five_fields},
+  readstatus   = {full}
+}
+
+@misc{simmons2026modeswitch,
+  author       = {Simmons, Von and {Gemini}},
+  title        = {When the World Breaks: A Survey of Confusion-Driven Mode Switching, Active Probing, and Non-Destructive Memory (\texttt{mode\_switch\_g})},
+  year         = {2026},
+  howpublished = {Open Perspective and simulation repository, \texttt{CorelliaLab/mode\_switch\_g}},
+  url          = {https://github.com/CorelliaLab/mode_switch_g},
+  readstatus   = {full}
+}
+
+% --- Planar Pushing Mechanics, System ID, and Non-Prehensile Control ---
+
+@article{mason1986,
+  author       = {Mason, Matthew T.},
+  title        = {Mechanics and Planning of Manipulator Pushing Operations},
+  journal      = {The International Journal of Robotics Research},
+  year         = {1986},
+  volume       = {5},
+  number       = {3},
+  pages        = {53--71},
+  url          = {https://www.semanticscholar.org/paper/Mechanics-and-Planning-of-Manipulator-Pushing-Mason/ebe546a2d1d1c36293bf5d31b091aa8f266d88c5},
+  readstatus   = {abstract}
+}
+
+@article{goyal1991,
+  author       = {Goyal, Suresh and Ruina, Andy and Papadopoulos, Jim},
+  title        = {Planar Sliding with Dry Friction Part 1. Limit Surface and Moment Function},
+  journal      = {Wear},
+  year         = {1991},
+  volume       = {143},
+  number       = {2},
+  pages        = {307--330},
+  doi          = {10.1016/0043-1648(91)90104-3},
+  readstatus   = {abstract}
+}
+
+@article{lynch1996,
+  author       = {Lynch, Kevin M. and Mason, Matthew T.},
+  title        = {Stable Pushing: Mechanics, Controllability, and Planning},
+  journal      = {The International Journal of Robotics Research},
+  year         = {1996},
+  volume       = {15},
+  number       = {6},
+  pages        = {533--556},
+  doi          = {10.1177/027836499601500602},
+  readstatus   = {abstract}
+}
+
+@inproceedings{zhou2016,
+  author       = {Zhou, Jiaji and Paolini, Robert and Bagnell, J. Andrew and Mason, Matthew T.},
+  title        = {A Convex Polynomial Force-Motion Model for Planar Sliding: Identification and Application},
+  booktitle    = {Proceedings of the IEEE International Conference on Robotics and Automation (ICRA)},
+  year         = {2016},
+  pages        = {372--377},
+  doi          = {10.48550/arXiv.1602.06056},
+  readstatus   = {abstract}
+}
+
+@inproceedings{bauza2017,
+  author       = {Bauza, Maria and Rodriguez, Alberto},
+  title        = {A Probabilistic Data-Driven Model for Planar Pushing},
+  booktitle    = {Proceedings of the IEEE International Conference on Robotics and Automation (ICRA)},
+  year         = {2017},
+  pages        = {3008--3015},
+  doi          = {10.48550/arXiv.1704.03033},
+  readstatus   = {abstract}
+}
+
+@inproceedings{bauza2018,
+  author       = {Bauza, Maria and Hogan, Fran\c{c}ois R. and Rodriguez, Alberto},
+  title        = {A Data-Efficient Approach to Precise and Controlled Pushing},
+  booktitle    = {Proceedings of the Conference on Robot Learning (CoRL)},
+  year         = {2018},
+  pages        = {336--345},
+  doi          = {10.48550/arXiv.1807.09904},
+  readstatus   = {partial}
+}
+
+@article{hogan2020,
+  author       = {Hogan, Fran\c{c}ois R. and Rodriguez, Alberto},
+  title        = {Reactive Planar Manipulation with Convex Hybrid {MPC}},
+  journal      = {The International Journal of Robotics Research},
+  year         = {2020},
+  volume       = {39},
+  number       = {7},
+  pages        = {755--773},
+  doi          = {10.48550/arXiv.1710.05724},
+  readstatus   = {abstract}
+}
+
+@article{stuber2020,
+  author       = {St{\"u}ber, Jochen and Zito, Claudio and Stolkin, Rustam},
+  title        = {Let's Push Things Forward: A Survey on Robot Pushing},
+  journal      = {Frontiers in Robotics and AI},
+  year         = {2020},
+  volume       = {7},
+  pages        = {8},
+  doi          = {10.3389/frobt.2020.00008},
+  readstatus   = {partial}
+}
+
+@inproceedings{song2020,
+  author       = {Song, Changkyu and Boularias, Abdeslam},
+  title        = {Learning to Slide Unknown Objects with Differentiable Physics Simulations},
+  booktitle    = {Robotics: Science and Systems (RSS)},
+  year         = {2020},
+  doi          = {10.48550/arXiv.2005.05456},
+  readstatus   = {abstract}
+}
+
+@inproceedings{moura2022,
+  author       = {Moura, Jo{\~a}o and Stouraitis, Theodoros and Vijayakumar, Sethu},
+  title        = {Non-Prehensile Planar Manipulation via Trajectory Optimization with Complementarity Constraints},
+  booktitle    = {Proceedings of the IEEE International Conference on Robotics and Automation (ICRA)},
+  year         = {2022},
+  pages        = {970--976},
+  doi          = {10.48550/arXiv.2109.13145},
+  readstatus   = {abstract}
+}
+
+@inproceedings{ferrandis2023,
+  author       = {Del Aguila Ferrandis, Juan and Moura, Jo{\~a}o and Vijayakumar, Sethu},
+  title        = {Nonprehensile Planar Manipulation through Reinforcement Learning with Multimodal Categorical Exploration},
+  booktitle    = {Proceedings of the IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  year         = {2023},
+  doi          = {10.48550/arXiv.2308.02459},
+  readstatus   = {abstract}
+}
+
+% --- Compliant Control, Tactile Mapping, Interactive Perception, Affordances ---
+
+@article{hogan1985,
+  author       = {Hogan, Neville},
+  title        = {Impedance Control: An Approach to Manipulation: Part {I}--Theory},
+  journal      = {Journal of Dynamic Systems, Measurement, and Control},
+  year         = {1985},
+  volume       = {107},
+  number       = {1},
+  pages        = {1--7},
+  doi          = {10.1115/1.3140702},
+  readstatus   = {abstract}
+}
+
+@article{elfes1989,
+  author       = {Elfes, Alberto},
+  title        = {Using Occupancy Grids for Mobile Robot Perception and Navigation},
+  journal      = {Computer},
+  year         = {1989},
+  volume       = {22},
+  number       = {6},
+  pages        = {46--57},
+  doi          = {10.1109/2.30720},
+  readstatus   = {abstract}
+}
+
+@article{bohg2017,
+  author       = {Bohg, Jeannette and Hausman, Karol and Sankaran, Bharath and Brock, Oliver and Kragic, Danica and Schaal, Stefan and Sukhatme, Gaurav S.},
+  title        = {Interactive Perception: Leveraging Action in Perception and Perception in Action},
+  journal      = {IEEE Transactions on Robotics},
+  year         = {2017},
+  volume       = {33},
+  number       = {6},
+  pages        = {1273--1291},
+  doi          = {10.48550/arXiv.1604.03670},
+  readstatus   = {abstract}
+}
+
+@article{sahin2007,
+  author       = {\c{S}ahin, Erol and \c{C}akmak, Maya and Do\u{g}ar, Mehmet R. and U\u{g}ur, Emre and \"U\c{c}oluk, G\"okt\"urk},
+  title        = {To Afford or Not to Afford: A New Formalization of Affordances Toward Affordance-Based Robot Control},
+  journal      = {Adaptive Behavior},
+  year         = {2007},
+  volume       = {15},
+  number       = {4},
+  pages        = {447--472},
+  doi          = {10.1177/1059712307084689},
+  readstatus   = {abstract}
+}
+
+@article{montesano2008,
+  author       = {Montesano, Luis and Lopes, Manuel and Bernardino, Alexandre and Santos-Victor, Jos{\'e}},
+  title        = {Learning Object Affordances: From Sensory--Motor Coordination to Imitation},
+  journal      = {IEEE Transactions on Robotics},
+  year         = {2008},
+  volume       = {24},
+  number       = {1},
+  pages        = {15--26},
+  url          = {https://vislab.isr.tecnico.ulisboa.pt/publications/08-ieeetro-affordances.pdf},
+  readstatus   = {abstract}
+}
+
+@article{jamone2016,
+  author       = {Jamone, Lorenzo and Ugur, Emre and Cangelosi, Angelo and Fadiga, Luciano and Bernardino, Alexandre and Piater, Justus and Santos-Victor, Jos{\'e}},
+  title        = {Affordances in Psychology, Neuroscience, and Robotics: A Survey},
+  journal      = {IEEE Transactions on Cognitive and Developmental Systems},
+  year         = {2016},
+  volume       = {10},
+  number       = {1},
+  pages        = {4--25},
+  doi          = {10.1109/TCDS.2016.2594134},
+  readstatus   = {abstract}
+}
+
+@inproceedings{ugur2015,
+  author       = {Ugur, Emre and Piater, Justus},
+  title        = {Bottom-Up Learning of Object Categories, Action Effects and Logical Rules: From Continuous Manipulative Exploration to Symbolic Planning},
+  booktitle    = {Proceedings of the IEEE International Conference on Robotics and Automation (ICRA)},
+  year         = {2015},
+  pages        = {2627--2633},
+  url          = {https://scispace.com/pdf/bottom-up-learning-of-object-categories-action-effects-and-19firtia4r.pdf},
+  readstatus   = {abstract}
+}
+
+@article{baldassarre2019,
+  author       = {Baldassarre, Gianluca and Lord, William and Granato, Giovanni and Santucci, Vieri G.},
+  title        = {An Embodied Agent Learning Affordances with Intrinsic Motivations and Solving Extrinsic Tasks with Attention and One-Step Planning},
+  journal      = {Frontiers in Neurorobotics},
+  year         = {2019},
+  volume       = {13},
+  pages        = {45},
+  doi          = {10.3389/fnbot.2019.00045},
+  readstatus   = {full}
+}
+
+% --- Multiple Models, Switching, Dual Control, Fast Adaptation & Reconsolidation ---
+
+@article{wolpert1998,
+  author       = {Wolpert, Daniel M. and Kawato, Mitsuo},
+  title        = {Multiple Paired Forward and Inverse Models for Motor Control},
+  journal      = {Neural Networks},
+  year         = {1998},
+  volume       = {11},
+  number       = {7--8},
+  pages        = {1317--1329},
+  doi          = {10.1016/S0893-6080(98)00066-5},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{haruno2001,
+  author       = {Haruno, Masahiko and Wolpert, Daniel M. and Kawato, Mitsuo},
+  title        = {{MOSAIC} Model for Sensorimotor Learning and Control},
+  journal      = {Neural Computation},
+  year         = {2001},
+  volume       = {13},
+  number       = {10},
+  pages        = {2201--2220},
+  doi          = {10.1162/089976601750541778},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{narendra1997,
+  author       = {Narendra, Kumpati S. and Balakrishnan, Jeyendran},
+  title        = {Adaptive Control Using Multiple Models},
+  journal      = {IEEE Transactions on Automatic Control},
+  year         = {1997},
+  volume       = {42},
+  number       = {2},
+  pages        = {171--187},
+  doi          = {10.1109/9.554398},
+  readstatus   = {abstract}
+}
+
+@article{kuipers2010,
+  author       = {Kuipers, Matthew and Ioannou, Petros},
+  title        = {Multiple Model Adaptive Control with Mixing},
+  journal      = {IEEE Transactions on Automatic Control},
+  year         = {2010},
+  volume       = {55},
+  number       = {8},
+  pages        = {1822--1836},
+  doi          = {10.1109/TAC.2010.2042345},
+  readstatus   = {abstract}
+}
+
+@article{mesbah2018,
+  author       = {Mesbah, Ali},
+  title        = {Stochastic Model Predictive Control with Active Uncertainty Learning: A Survey on Dual Control},
+  journal      = {Annual Reviews in Control},
+  year         = {2018},
+  volume       = {45},
+  pages        = {107--117},
+  doi          = {10.1016/j.arcontrol.2017.11.001},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{nader2000,
+  author       = {Nader, Karim and Schafe, Glenn E. and Le Doux, Joseph E.},
+  title        = {Fear Memories Require Protein Synthesis in the Amygdala for Reconsolidation After Retrieval},
+  journal      = {Nature},
+  year         = {2000},
+  volume       = {406},
+  number       = {6797},
+  pages        = {722--726},
+  doi          = {10.1038/35021052},
+  readstatus   = {abstract}
+}
+
+@article{gershman2017,
+  author       = {Gershman, Samuel J. and Monfils, Marie-H. and Norman, Kenneth A. and Niv, Yael},
+  title        = {The Computational Nature of Memory Modification},
+  journal      = {eLife},
+  year         = {2017},
+  volume       = {6},
+  pages        = {e23763},
+  doi          = {10.7554/eLife.23763},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{heald2021,
+  author       = {Heald, James B. and Lengyel, M{\'a}t{\'e} and Wolpert, Daniel M.},
+  title        = {Contextual Inference Underlies the Learning of Sensorimotor Repertoires},
+  journal      = {Nature},
+  year         = {2021},
+  volume       = {600},
+  number       = {7889},
+  pages        = {489--493},
+  doi          = {10.1038/s41586-021-04129-3},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{cully2015,
+  author       = {Cully, Antoine and Clune, Jeff and Tarapore, Danesh and Mouret, Jean-Baptiste},
+  title        = {Robots That Can Adapt Like Animals},
+  journal      = {Nature},
+  year         = {2015},
+  volume       = {521},
+  number       = {7553},
+  pages        = {503--507},
+  doi          = {10.1038/nature14422},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey five\_fields; DOI verified.}
+}
+
+@inproceedings{nagabandi2019,
+  author       = {Nagabandi, Anusha and Finn, Chelsea and Levine, Sergey},
+  title        = {Deep Online Learning via Meta-Learning: Continual Adaptation for Model-Based {RL}},
+  booktitle    = {International Conference on Learning Representations (ICLR)},
+  year         = {2019},
+  doi          = {10.48550/arXiv.1812.07671},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; arXiv DOI verified.}
+}
+
+@inproceedings{alegre2021,
+  author       = {Alegre, Lucas N. and Bazzan, Ana L. C. and da Silva, Bruno C.},
+  title        = {Minimum-Delay Adaptation in Non-Stationary Reinforcement Learning via Online High-Confidence Change-Point Detection},
+  booktitle    = {Proceedings of the 20th International Conference on Autonomous Agents and MultiAgent Systems (AAMAS)},
+  year         = {2021},
+  pages        = {97--105},
+  doi          = {10.48550/arXiv.2105.09452},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; arXiv DOI verified.}
+}
+
+% --- Homeostatic Drives, Neuromodulation, Curiosity, Boredom, and Frustration ---
+
+@article{doya2002,
+  author       = {Doya, Kenji},
+  title        = {Metalearning and Neuromodulation},
+  journal      = {Neural Networks},
+  year         = {2002},
+  volume       = {15},
+  number       = {4--6},
+  pages        = {495--506},
+  doi          = {10.1016/S0893-6080(02)00044-8},
+  readstatus   = {partial},
+  verifynote   = {Cross-referenced from companion survey five\_fields; DOI verified.}
+}
+
+@article{yudayan2005,
+  author       = {Yu, Angela J. and Dayan, Peter},
+  title        = {Uncertainty, Neuromodulation, and Attention},
+  journal      = {Neuron},
+  year         = {2005},
+  volume       = {46},
+  number       = {4},
+  pages        = {681--692},
+  doi          = {10.1016/j.neuron.2005.04.026},
+  readstatus   = {partial},
+  verifynote   = {Cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@article{astonjones2005,
+  author       = {Aston-Jones, Gary and Cohen, Jonathan D.},
+  title        = {An Integrative Theory of Locus Coeruleus--Norepinephrine Function: Adaptive Gain and Optimal Performance},
+  journal      = {Annual Review of Neuroscience},
+  year         = {2005},
+  volume       = {28},
+  pages        = {403--450},
+  doi          = {10.1146/annurev.neuro.28.061604.135709},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; DOI verified.}
+}
+
+@inproceedings{schmidhuber1991,
+  author       = {Schmidhuber, J{\"u}rgen},
+  title        = {A Possibility for Implementing Curiosity and Boredom in Model-Building Neural Controllers},
+  booktitle    = {Proceedings of the First International Conference on Simulation of Adaptive Behavior (SAB): From Animals to Animats},
+  year         = {1991},
+  pages        = {222--227},
+  url          = {https://people.idsia.ch/~juergen/curiositysab/curiositysab.html},
+  readstatus   = {abstract}
+}
+
+@article{schmidhuber2010,
+  author       = {Schmidhuber, J{\"u}rgen},
+  title        = {Formal Theory of Creativity, Fun, and Intrinsic Motivation (1990--2010)},
+  journal      = {IEEE Transactions on Autonomous Mental Development},
+  year         = {2010},
+  volume       = {2},
+  number       = {3},
+  pages        = {230--247},
+  doi          = {10.1109/TAMD.2010.2056368},
+  readstatus   = {abstract}
+}
+
+@article{oudeyer2007,
+  author       = {Oudeyer, Pierre-Yves and Kaplan, Fr{\'e}d{\'e}ric and Hafner, Verena V.},
+  title        = {Intrinsic Motivation Systems for Autonomous Mental Development},
+  journal      = {IEEE Transactions on Evolutionary Computation},
+  year         = {2007},
+  volume       = {11},
+  number       = {2},
+  pages        = {265--286},
+  doi          = {10.1109/TEVC.2006.890271},
+  readstatus   = {abstract}
+}
+
+@article{yu2019,
+  author       = {Yu, Yen and Chang, Acer Y. C. and Kanai, Ryota},
+  title        = {Boredom-Driven Curious Learning by Homeo-Heterostatic Value Gradients},
+  journal      = {Frontiers in Neurorobotics},
+  year         = {2019},
+  volume       = {12},
+  pages        = {88},
+  doi          = {10.3389/fnbot.2018.00088},
+  readstatus   = {full}
+}
+
+@article{jauffret2013,
+  author       = {Jauffret, Adrien and Cuperlier, Nicolas and Tarroux, Philippe and Gaussier, Philippe},
+  title        = {From Self-Assessment to Frustration, a Small Step Toward Autonomy in Robotic Navigation},
+  journal      = {Frontiers in Neurorobotics},
+  year         = {2013},
+  volume       = {7},
+  pages        = {16},
+  doi          = {10.3389/fnbot.2013.00016},
+  readstatus   = {full}
+}
+
+@article{moerland2018,
+  author       = {Moerland, Thomas M. and Broekens, Joost and Jonker, Catholijn M.},
+  title        = {Emotion in Reinforcement Learning Agents and Robots: A Survey},
+  journal      = {Machine Learning},
+  year         = {2018},
+  volume       = {107},
+  number       = {2},
+  pages        = {443--480},
+  doi          = {10.1007/s10994-017-5666-0},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey five\_fields; DOI verified.}
+}
+
+@article{canamero2019,
+  author       = {Ca{\~n}amero, Lola},
+  title        = {Embodied Robot Models for Interdisciplinary Emotion Research},
+  journal      = {IEEE Transactions on Affective Computing},
+  year         = {2021},
+  volume       = {12},
+  number       = {2},
+  pages        = {340--351},
+  doi          = {10.1109/TAFFC.2019.2908162},
+  readstatus   = {partial},
+  verifynote   = {Early access 2019, issue 2021; cross-referenced from companion survey five\_fields.}
+}
+
+@article{lewis2016,
+  author       = {Lewis, Matthew and Ca{\~n}amero, Lola},
+  title        = {Hedonic Quality or Reward? A Study of Basic Pleasure in Homeostasis and Decision Making of a Motivated Autonomous Robot},
+  journal      = {Adaptive Behavior},
+  year         = {2016},
+  volume       = {24},
+  number       = {5},
+  pages        = {267--291},
+  doi          = {10.1177/1059712316666331},
+  readstatus   = {partial},
+  verifynote   = {Cross-referenced from companion survey five\_fields; DOI verified.}
+}
+
+@article{gerstner2018,
+  author       = {Gerstner, Wulfram and Lehmann, Marco and Liakoni, Vasiliki and Corneil, Dane and Brea, Johanni},
+  title        = {Eligibility Traces and Plasticity on Behavioral Time Scales: Experimental Support of Neo{H}ebbian Three-Factor Learning Rules},
+  journal      = {Frontiers in Neural Circuits},
+  year         = {2018},
+  volume       = {12},
+  pages        = {53},
+  doi          = {10.3389/fncir.2018.00053},
+  readstatus   = {abstract}
+}
+
+% --- Skills, Options, Cognitive Compilation, Stigmergy, Developmental & Active Inference ---
+
+@article{sutton1999,
+  author       = {Sutton, Richard S. and Precup, Doina and Singh, Satinder},
+  title        = {Between {MDPs} and Semi-{MDPs}: A Framework for Temporal Abstraction in Reinforcement Learning},
+  journal      = {Artificial Intelligence},
+  year         = {1999},
+  volume       = {112},
+  number       = {1--2},
+  pages        = {181--211},
+  doi          = {10.1016/S0004-3702(99)00052-1},
+  readstatus   = {abstract}
+}
+
+@inproceedings{konidaris2009,
+  author       = {Konidaris, George and Barto, Andrew G.},
+  title        = {Skill Discovery in Continuous Reinforcement Learning Domains Using Skill Chaining},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year         = {2009},
+  volume       = {22},
+  pages        = {1015--1023},
+  url          = {https://proceedings.neurips.cc/paper/2009/hash/e0cf1f47118daebc5b16269099ad7347-Abstract.html},
+  readstatus   = {abstract}
+}
+
+@article{konidaris2018,
+  author       = {Konidaris, George and Kaelbling, Leslie Pack and Lozano-P{\'e}rez, Tom{\'a}s},
+  title        = {From Skills to Symbols: Learning Symbolic Representations for Abstract High-Level Planning},
+  journal      = {Journal of Artificial Intelligence Research},
+  year         = {2018},
+  volume       = {61},
+  pages        = {215--289},
+  doi          = {10.1613/jair.5575},
+  readstatus   = {abstract}
+}
+
+@inproceedings{konidaris2026,
+  author       = {Konidaris, George},
+  title        = {Learning Representations for Planning in Robotics},
+  booktitle    = {Proceedings of the International Joint Conference on Artificial Intelligence (IJCAI)},
+  year         = {2026},
+  url          = {https://ijcai.org/proceedings/2026/906},
+  readstatus   = {abstract}
+}
+
+@article{metzen2013,
+  author       = {Metzen, Jan Hendrik and Kirchner, Frank},
+  title        = {Incremental Learning of Skill Collections Based on Intrinsic Motivation},
+  journal      = {Frontiers in Neurorobotics},
+  year         = {2013},
+  volume       = {7},
+  pages        = {11},
+  doi          = {10.3389/fnbot.2013.00011},
+  readstatus   = {abstract}
+}
+
+@misc{kumar2024,
+  author       = {Kumar, Nishanth and Silver, Tom and McClinton, Willie and Zhao, Linfeng and Proulx, Stephen and Lozano-P{\'e}rez, Tom{\'a}s and Kaelbling, Leslie Pack and Barry, Jennifer},
+  title        = {Practice Makes Perfect: Planning to Learn Skill Parameter Policies},
+  year         = {2024},
+  howpublished = {arXiv preprint arXiv:2402.15025 (RSS 2024)},
+  doi          = {10.48550/arXiv.2402.15025},
+  readstatus   = {abstract}
+}
+
+@article{anderson2004,
+  author       = {Anderson, John R. and Bothell, Daniel and Byrne, Michael D. and Douglass, Scott and Lebiere, Christian and Qin, Yulin},
+  title        = {An Integrated Theory of the Mind},
+  journal      = {Psychological Review},
+  year         = {2004},
+  volume       = {111},
+  number       = {4},
+  pages        = {1036--1060},
+  doi          = {10.1037/0033-295X.111.4.1036},
+  readstatus   = {abstract}
+}
+
+@book{laird2012,
+  author       = {Laird, John E.},
+  title        = {The Soar Cognitive Architecture},
+  publisher    = {MIT Press},
+  year         = {2012},
+  url          = {https://direct.mit.edu/books/monograph/2938/The-Soar-Cognitive-Architecture},
+  readstatus   = {metadata}
+}
+
+@article{theraulaz1999,
+  author       = {Theraulaz, Guy and Bonabeau, Eric},
+  title        = {A Brief History of Stigmergy},
+  journal      = {Artificial Life},
+  year         = {1999},
+  volume       = {5},
+  number       = {2},
+  pages        = {97--116},
+  doi          = {10.1162/106454699568700},
+  readstatus   = {abstract}
+}
+
+@article{forestier2022,
+  author       = {Forestier, S{\'e}bastien and Portelas, R{\'e}my and Mollard, Yoan and Oudeyer, Pierre-Yves},
+  title        = {Intrinsically Motivated Goal Exploration Processes with Automatic Curriculum Learning},
+  journal      = {Journal of Machine Learning Research},
+  year         = {2022},
+  volume       = {23},
+  number       = {152},
+  pages        = {1--41},
+  doi          = {10.48550/arXiv.1708.02190},
+  readstatus   = {abstract}
+}
+
+@article{colas2022,
+  author       = {Colas, C{\'e}dric and Karch, Tristan and Sigaud, Olivier and Oudeyer, Pierre-Yves},
+  title        = {Autotelic Agents with Intrinsically Motivated Goal-Conditioned Reinforcement Learning: A Short Survey},
+  journal      = {Journal of Artificial Intelligence Research},
+  year         = {2022},
+  volume       = {74},
+  pages        = {1159--1199},
+  doi          = {10.1613/jair.1.13554},
+  readstatus   = {abstract}
+}
+
+@misc{lanillos2021,
+  author       = {Lanillos, Pablo and Meo, Cristian and Pezzato, Corrado and Meera, Ajith Anil and Baioumy, Mohamed and Ohata, Wataru and Tschantz, Alexander and Millidge, Beren and Wisse, Martijn and Buckley, Christopher L. and Tani, Jun},
+  title        = {Active Inference in Robotics and Artificial Agents: Survey and Challenges},
+  year         = {2021},
+  howpublished = {arXiv preprint arXiv:2112.01871},
+  doi          = {10.48550/arXiv.2112.01871},
+  readstatus   = {partial},
+  verifynote   = {Full-text findings cross-referenced from companion survey mode\_switch\_g; arXiv DOI verified.}
+}
+
+@article{pezzato2020,
+  author       = {Pezzato, Corrado and Ferrari, Riccardo and Hern{\'a}ndez Corbato, Carlos},
+  title        = {A Novel Adaptive Controller for Robot Manipulators Based on Active Inference},
+  journal      = {IEEE Robotics and Automation Letters},
+  year         = {2020},
+  volume       = {5},
+  number       = {2},
+  pages        = {2973--2980},
+  doi          = {10.48550/arXiv.1909.12768},
+  readstatus   = {abstract}
+}
+
+% --- Curriculum Learning and Push-T Benchmarks ---
+
+@inproceedings{bengio2009,
+  author       = {Bengio, Yoshua and Louradour, J{\'e}r{\^o}me and Collobert, Ronan and Weston, Jason},
+  title        = {Curriculum Learning},
+  booktitle    = {Proceedings of the 26th Annual International Conference on Machine Learning (ICML)},
+  year         = {2009},
+  pages        = {41--48},
+  doi          = {10.1145/1553374.1553380},
+  readstatus   = {abstract}
+}
+
+@inproceedings{florensa2017,
+  author       = {Florensa, Carlos and Held, David and Wulfmeier, Markus and Zhang, Michael and Abbeel, Pieter},
+  title        = {Reverse Curriculum Generation for Reinforcement Learning},
+  booktitle    = {Proceedings of the Conference on Robot Learning (CoRL)},
+  year         = {2017},
+  pages        = {482--495},
+  doi          = {10.48550/arXiv.1707.05300},
+  readstatus   = {abstract}
+}
+
+@article{narvekar2020,
+  author       = {Narvekar, Sanmit and Peng, Bei and Leonetti, Matteo and Sinapov, Jivko and Taylor, Matthew E. and Stone, Peter},
+  title        = {Curriculum Learning for Reinforcement Learning Domains: A Framework and Survey},
+  journal      = {Journal of Machine Learning Research},
+  year         = {2020},
+  volume       = {21},
+  number       = {181},
+  pages        = {1--50},
+  doi          = {10.48550/arXiv.2003.04960},
+  readstatus   = {abstract}
+}
+
+@inproceedings{florence2022,
+  author       = {Florence, Pete and Lynch, Corey and Zeng, Andy and Ramirez, Oscar A. and Wahid, Ayzaan and Downs, Laura and Wong, Adrian and Lee, Johnny and Mordatch, Igor and Tompson, Jonathan},
+  title        = {Implicit Behavioral Cloning},
+  booktitle    = {Proceedings of the Conference on Robot Learning (CoRL)},
+  year         = {2022},
+  pages        = {158--168},
+  doi          = {10.48550/arXiv.2109.00137},
+  readstatus   = {abstract}
+}
+
+@inproceedings{shafiullah2022,
+  author       = {Shafiullah, Nur Muhammad Mahi and Cui, Zichen Jeff and Altanzaya, Ariuntuya and Pinto, Lerrel},
+  title        = {Behavior Transformers: Cloning $k$ Modes with One Stone},
+  booktitle    = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year         = {2022},
+  volume       = {35},
+  pages        = {22955--22968},
+  doi          = {10.48550/arXiv.2206.11251},
+  readstatus   = {abstract}
+}
+
+@article{chi2023,
+  author       = {Chi, Cheng and Xu, Zhenjia and Feng, Siyuan and Cousineau, Eric and Du, Yilun and Burchfiel, Benjamin and Tedrake, Russ and Song, Shuran},
+  title        = {Diffusion Policy: Visuomotor Policy Learning via Action Diffusion},
+  journal      = {The International Journal of Robotics Research},
+  year         = {2024},
+  volume       = {44},
+  number       = {10--11},
+  pages        = {1684--1704},
+  doi          = {10.1177/02783649241273668},
+  readstatus   = {full},
+  verifynote   = {Originally presented at RSS 2023; full text read via arXiv:2303.04137v5.}
+}
+
+@inproceedings{lee2024vqbet,
+  author       = {Lee, Seungjae and Wang, Yibin and Etukuru, Haritheja and Kim, H. Jin and Shafiullah, Nur Muhammad Mahi and Pinto, Lerrel},
+  title        = {Behavior Generation with Latent Actions},
+  booktitle    = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  year         = {2024},
+  doi          = {10.48550/arXiv.2403.03181},
+  readstatus   = {full}
+}
+
+@misc{cadene2024lerobot,
+  author       = {Cadene, Remi and Alibert, Simon and Soare, Alexander and Gallouedec, Quentin and Zouitine, Adil and Wolf, Thomas},
+  title        = {{LeRobot}: State-of-the-Art Machine Learning for Real-World Robotics in {PyTorch} ({PushT} Benchmark Cards)},
+  year         = {2024},
+  howpublished = {Hugging Face model cards \texttt{lerobot/diffusion\_pusht}, \texttt{lerobot/diffusion\_pusht\_keypoints}, and \texttt{lerobot/vqbet\_pusht}},
+  url          = {https://huggingface.co/lerobot/diffusion_pusht},
+  readstatus   = {partial}
+}
+
+@article{hafner2023,
+  author       = {Hafner, Danijar and Pasukonis, Jurgis and Ba, Jimmy and Lillicrap, Timothy},
+  title        = {Mastering Diverse Control Tasks Through World Models},
+  journal      = {Nature},
+  year         = {2025},
+  volume       = {640},
+  pages        = {647--653},
+  doi          = {10.48550/arXiv.2301.04104},
+  readstatus   = {abstract}
+}
+
+@inproceedings{zhou2025dinowm,
+  author       = {Zhou, Gaoyue and Pan, Hengkai and LeCun, Yann and Pinto, Lerrel},
+  title        = {{DINO-WM}: World Models on Pre-Trained Visual Features Enable Zero-Shot Planning},
+  booktitle    = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  year         = {2025},
+  doi          = {10.48550/arXiv.2411.04983},
+  readstatus   = {partial}
+}
+
+@misc{ma2026esm,
+  author       = {Ma, Haotian and Balim, H{\"u}seyin and Hu, Zexin and Dai, Bo and Li, Na},
+  title        = {Entropy-Guided Exploration for Diffusion Reinforcement Learning in Contact-Rich Manipulation},
+  year         = {2026},
+  howpublished = {arXiv preprint arXiv:2607.10892},
+  doi          = {10.48550/arXiv.2607.10892},
+  readstatus   = {full}
+}
