@@ -1,0 +1,530 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,textwidth=6.5in,textheight=9.3in,top=0.75in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{color}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr}
+\usepackage{url}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\setlength{\parskip}{2pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.8ex \@plus -.5ex \@minus -.2ex}{0.9ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.3ex \@plus -.4ex \@minus -.2ex}{0.5ex}{\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.0ex \@plus -.3ex \@minus -.2ex}{0.4ex}{\normalfont\normalsize\itshape}}
+\makeatother
+\setlength{\abovecaptionskip}{3pt}\setlength{\belowcaptionskip}{5pt}
+\setlength{\bibsep}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+\fancypagestyle{first}{\fancyhf{}\fancyfoot[L]{\footnotesize Open Perspective Survey, December 6, 2026. Code and source: \url{https://github.com/CorelliaLab/curious_tpush} (folder \texttt{survey}). Paper CC BY 4.0; code (reference checker) MIT.}}
+
+\newcommand{\q}[1]{``#1''}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\softmax}{\operatorname{softmax}}
+
+\title{\vspace{-0.5in}\textbf{The Curious Manipulator:\\ Mathematical Anatomy, Cross-Field Alignment, and Push-T Standing\\ of a Zero-Demo Adaptive Pushing Agent}}
+\author{%
+  Von Simmons\thanks{Independent researcher. Contact: open an issue at \url{https://github.com/CorelliaLab/curious_tpush/issues}.}
+  \qquad
+  Gemini\thanks{Google DeepMind. AI collaborator: code forensics, mathematical extraction, literature search, verification, and drafting; medium reasoning effort.}
+}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{first}
+\vspace{-0.3in}
+
+\begin{abstract}
+\noindent
+Demo~10 of \texttt{curious\_tpush} (\texttt{demos/10\_frustration\_cycle\_breaker/sim.js}) is a self-contained, zero-demonstration, zero-neural-network planar T-block pushing agent that attempts to learn its own effector dynamics, hidden-pivot rigid-body physics across abrupt regime shifts, touch-built object geometry, contact affordances, sparse-reward goal structure, and compiled multi-step procedural skills online in a few minutes of CPU time. Because its emergent behavior looks striking enough to invite confirmation bias, this Open Perspective conducts a skeptical scholarly audit of Demo~10 as an untouched snapshot, surveying 69 verified sources across planar manipulation, multiple-model adaptive control, interactive perception, computational affect, hierarchical skill discovery, cognitive architectures, active inference, and Push-T benchmarks (9 read in full, 19 in part or cross-referenced from companion surveys, 40 at abstract level, 1 metadata; 0 checker errors). We answer four questions. \emph{First (Mathematical Anatomy \& Leaks):} we extract Demo~10's exact discrete-time equations and uncover six hidden structural aids or leaks in \texttt{sim.js}, including direct agent calls to the ground-truth T-shape overlap oracle (\texttt{computeTIoU}), a privileged check of \texttt{world.gustActive} inside the skill monitor, hardcoded physics constants (\texttt{K\_CONTACT}, \texttt{R\_PUSH}), engineered relational goal channels, curriculum-to-agent state coupling, and seed reuse. \emph{Second (Component Alignment):} zero individual mechanisms are unprecedented; several are mathematically simpler than established robotics practice (e.g., a linear viscous $3\times 3$ mobility tensor rather than a convex Coulomb limit surface), while three targeted couplings---non-relaxing episode-best Frustration against periodic limit cycles, boredom-inhibited Focus, and $O(N)$ live-model rollout arbitration of polar-log macro skills---represent clean engineering refinements. \emph{Third (Whole-System Novelty):} Demo~10 is not a new paradigm in principle---it sits squarely in the developmental robotics and model-based hierarchical control lineage---but it occupies a genuinely under-populated engineering quadrant on modern contact-rich manipulation: white-box, factorized online cognitive control running in $10^4$ steps rather than demonstrations or $10^6$-step RL. \emph{Fourth (Push-T Standing):} Demo~10 is not yet directly comparable to standard \texttt{pymunk} Push-T benchmarks (Diffusion Policy, VQ-BeT, DINO-WM, or online Diffusion RL) because its custom viscous world supplies exact contact-wrench telemetry and scores at $78\%$ IoU instead of $95\%$. We conclude with a nuanced \emph{Conditional Novelty} verdict and five pre-registerable kill criteria required before any stronger claim can stand.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.6em}
+
+% ============================================================================
+\section{Introduction and the Skeptic's Mandate}
+% ============================================================================
+
+This paper is the fourth Open Perspective in a series by Von Simmons written with an AI collaborator, structured in the format of \texttt{PERSPECTIVE\_TEMPLATE.md}~\cite{perspectivetemplate} and building directly on \emph{Plastic Robots} (\texttt{five\_fields})~\cite{simmons2026fivefields} and \emph{When the World Breaks} (\texttt{mode\_switch\_g})~\cite{simmons2026modeswitch}. Those earlier studies asked when an autonomous agent should stay stable versus become plastic, and whether a confusion-driven mode-switching loop with non-destructive memory can beat simple online learners under abrupt environmental regime shifts.
+
+The \texttt{curious\_tpush} repository scaled those ideas up from 2D foraging and wind-avoidance into a non-prehensile planar manipulation benchmark modeled loosely on the classic Push-T task~\cite{chi2023}. Across ten progressive browser-and-Node simulations (\texttt{demos/01} through \texttt{demos/10}), the agent was given no human demonstrations, no neural network weights, no offline simulator pre-training, and no explicit geometric mesh of the T-block. Instead, an eclectic assembly of white-box mechanisms---Huber-clipped Recursive Least Squares (RLS) inside a Soft-MOSAIC dynamics bank, a touch-painted occupancy grid with Dijkstra pathing, short-to-long-term contact affordances, a four-variable homeostatic modulator state (Surprise, Boredom, Focus, Frustration), tactile admittance yielding, an elastic stigmergic procedural skill bank arbitrated by mental rollouts, and a contrastive sparse-reward goal discoverer---was wired together inside a single 2,855-line JavaScript module (\texttt{demos/10\_frustration\_cycle\_breaker/sim.js}).
+
+When watched live or evaluated headless via \texttt{verify.js}, Demo~10 exhibits behavior that feels qualitatively different from standard imitation learning or model-free reinforcement learning: within a few minutes of simulated time, it probes its own actuator response, maps out the T-block by bumping into it, infers which pad produces sparse reward, discovers off-center hidden mass pivots to within 1--2\,cm when physics regimes abruptly switch (\texttt{Normal}, \texttt{HeavyStem}, \texttt{HeavyBar}, \texttt{Ice}), slows down into compliant micro-adjustments near the target, compiles recurring contact sequences into multi-step skills, and breaks out of limit-cycle deadlocks with committed escapes.
+
+That very excitement is the reason to turn maximally skeptical. As Richard Feynman's rule reminds experimentalists, the easiest person to fool is oneself---especially when an intricate hand-assembled system works in a custom simulator. Before building further on Demo~10 or claiming a new approach to curious robot manipulation, we freeze \texttt{demos/10\_frustration\_cycle\_breaker/sim.js} completely untouched as an honest snapshot and execute a four-part scholarly audit:
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}
+  \item \textbf{Q1 (Mathematical Anatomy \& Forensic Audit):} Stripped of biological metaphors (\q{curiosity}, \q{boredom}, \q{reconsolidation}, \q{stigmergy}, \q{frustration}), what mathematical equations actually execute inside Demo~10, and what hidden inductive biases, privileged constants, or information leaks assist its success?
+  \item \textbf{Q2 (Piece-by-Piece Literature Alignment):} Which existing control, robotics, machine learning, and neuroscience literatures already contain each component of Demo~10, where is Demo~10 mathematically simpler than established art, and are any specific sub-mechanisms genuinely refined?
+  \item \textbf{Q3 (Whole-System Novelty Stress-Test):} Who has already built an integrated curious, adaptive, skill-acquiring manipulation loop? Does Demo~10 represent a categorically new paradigm, a rediscovery of classic developmental/cognitive robotics, or an under-explored engineering synthesis?
+  \item \textbf{Q4 (Push-T Benchmark Standing \& Kill Criteria):} How does Demo~10's physics, observability, sample efficiency, and task performance actually stand against modern Push-T baselines (imitation learning, visual world models, and online RL from scratch), and what falsifiable tests would kill or validate its claims?
+\end{itemize}
+
+\noindent\textbf{Scholarship and honesty policy.} Every claim about Demo~10's internals is anchored to exact line numbers in \path{demos/10_frustration_cycle_breaker/sim.js} and verified by running \texttt{node} on \path{demos/10_frustration_cycle_breaker/verify.js} directly in the environment. Every external citation in \texttt{refs.bib} carries a \texttt{readstatus} tag (\texttt{full}, \texttt{partial}, \texttt{abstract}, or \texttt{metadata}) audited in \texttt{REFERENCES\_AUDIT.md}; short verbatim phrases are enclosed in quotes (\q{like this}) only when directly read, and authors' stated claims are kept separate from our own inferences.
+
+% ============================================================================
+\section{Mathematical Anatomy and Forensic Audit of Demo 10 (Q1)}
+% ============================================================================
+
+To evaluate Demo~10 fairly, we first translate its 2,855 lines of JavaScript into the underlying discrete-time dynamical system and control architecture (summarized in Figure~\ref{fig:arch}), then expose the benchmark measurements and the exact code-level leaks that a hostile reviewer would immediately flag.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=1.15cm, fill=white},
+  plant/.style={box, fill=gray!10, thick},
+  mod/.style={box, fill=blue!5},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  leak/.style={-{Stealth[length=2mm]}, semithick, dashed, red!75!black}
+]
+  \node[plant, text width=3.3cm] (world) {\textbf{Viscous 2D Plant} (\texttt{stepWorld})\\Off-center pivot $c$, $K_c=125$\\Exact wrench $(f_x, f_y, \tau_0)$};
+  \node[box, text width=3.4cm, right=1.05cm of world] (mosaic) {\textbf{Soft-MOSAIC RLS Bank}\\$\le 6$ cards ($\hat{B},\hat{\mu},\hat{G},P_G$)\\Huber RLS + Reconsolidation};
+  \node[box, text width=3.3cm, right=1.05cm of mosaic] (tactile) {\textbf{Tactile Map \& Spots}\\$19\times 19$ \texttt{bumpGrid} + Dijkstra\\14 STM$\to$LTM affordances};
+
+  \node[box, text width=3.3cm, below=1.05cm of world] (goal) {\textbf{Contrastive \texttt{GoalModel}}\\6 relational channels\\Synthesizes quadratic $\hat{J}(s)$};
+  \node[mod, text width=3.4cm, below=1.05cm of mosaic] (mods) {\textbf{4-Modulator State $(S_t,B_t,F_t,R_t)$}\\$S_t$: residual EMA; $B_t$: relaxing $J^{\text{win}}$\\$F_t$: precision/yield; $R_t$: non-relaxing $J^{\text{ep}}$};
+  \node[box, text width=3.3cm, below=1.05cm of tactile] (skills) {\textbf{Elastic Skill Bank (8--32)}\\Polar-log syllables + \texttt{eligTrace}\\Global geom.\ + \texttt{regimeConf}};
+
+  \node[box, text width=7.6cm, below=0.95cm of mods] (planner) {\textbf{12\,Hz Arbitrator \& 60\,Hz Compliant Controller}\\$O(N)$ skill rollout vs.\ 2-step reactive MPC + D-optimal bonus $\sqrt{w^\top P_G w}$\\Focus Soft-Touch + Tactile Admittance $d_{\text{yield}}$ + Frustration \texttt{joltEscape}};
+
+  % Clean solid sensorimotor & learning arrows
+  \draw[arr] (world.east) -- node[above, font=\tiny]{pose, $w_t$} (mosaic.west);
+  \draw[arr] (world.north) -- ++(0,0.32) -| node[pos=0.25, above, font=\tiny]{contact rays} (tactile.north);
+  \draw[arr] (world.south) -- node[left, font=\tiny]{sparse $r_t$} (goal.north);
+  \draw[arr] (mosaic.south) -- node[right, font=\tiny]{$e_{\text{eff}}, e_{\text{con}}$} (mods.north);
+  \draw[arr] (goal.east) -- node[above, font=\tiny]{$\hat{J}(s)$} (mods.west);
+  \draw[arr] (mods.east) -- node[above, font=\tiny]{credit} (skills.west);
+  \draw[arr] (goal.south) |- ([yshift=4pt]planner.west);
+  \draw[arr] (mods.south) -- (planner.north);
+  \draw[arr] ([xshift=8pt]mosaic.south west) -- ++(0,-0.26) -- ++(-0.52,0) |- ([xshift=-1.9cm,yshift=0pt]planner.north);
+  \draw[arr] (skills.south) |- ([yshift=4pt]planner.east);
+  \draw[arr] (tactile.east) -- ++(0.32,0) |- ([yshift=-6pt]planner.east);
+  \draw[arr] ([yshift=-6pt]planner.west) -- ++(-2.65,0) |- node[pos=0.24, left, font=\tiny]{$u_t$} (world.west);
+
+  % Explicit red dashed leaks routed cleanly in whitespace
+  \draw[leak] ([xshift=-4pt]world.south east) -- ++(0,-0.46) -| node[pos=0.22, fill=white, inner sep=1pt, font=\tiny, text=red!75!black]{\textbf{Leak L1:} \texttt{computeTIoU}} ([xshift=8pt]mods.north west);
+  \draw[leak] ([yshift=-10pt]world.west) -- ++(-0.55,0) |- ([yshift=-0.38cm]planner.south) -| node[pos=0.25, below, font=\tiny, text=red!75!black]{\textbf{Leak L2:} \texttt{world.gustActive} aborts active skills} ([xshift=-10pt]skills.south east);
+\end{tikzpicture}
+\caption{Closed-loop architecture of Demo~10 (\texttt{demos/10\_frustration\_cycle\_breaker/sim.js}). Solid arrows show legitimate sensorimotor and internal learning pathways; red dashed arrows highlight the two high-severity information leaks uncovered by code audit (L1: ground-truth T-polygon overlap \texttt{computeTIoU}; L2: privileged \texttt{world.gustActive} flag inside skill monitoring).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Plant Physics and Why Linear System Identification Works So Well}
+
+The simulated environment (\texttt{stepWorld}, lines~515--688) evolves at $\Delta t = \frac{1}{60}\text{\,s}$ inside a bounded planar arena $[-1.65, 1.65]\times[-1.25, 1.25]\text{\,m}$. The robot is a circular pusher of radius $R_{\text{push}} = 0.105\text{\,m}$ with world-frame velocity $v_p \in \R^2$, damped by $\mu_p = 8.2\text{\,s}^{-1}$ and driven by a bounded 2D force command $u \in \R^2$ ($\|u\| \le 12.0$) through a $2\times 2$ effector gain matrix $B_{\text{true}}$ (normally $I_2$, or rotated/scaled under effector perturbations):
+\begin{equation}
+  v_{p,t+1} = v_{p,t} + \Delta t\bigl(B_{\text{true}} u_t - \mu_p v_{p,t} + f_{\text{react},t}\bigr),
+\end{equation}
+where $f_{\text{react},t}$ is the clipped contact reaction force from the object.
+
+The manipuland is a rigid T-block defined by two axis-aligned boxes in object-local coordinates (\texttt{T\_BOXES}: horizontal bar $[-0.28,0.28]\times[0.05,0.21]\text{\,m}$ and vertical stem $[-0.08,0.08]\times[-0.27,0.05]\text{\,m}$). Contact between the circular pusher and the T-block is resolved via a smooth spring-damper penalty model rather than hard complementarity constraints: when penetration $\delta > 0$ along unit inward normal $\hat{n}$ with relative approach speed $v_{\text{app}}$ and tangential slip speed $v_t$, the contact normal and tangential forces are
+\begin{equation}
+  f_n = \max\!\bigl(0,\; K_c\,\delta + C_c \max(-0.5, v_{\text{app}})\bigr), \qquad
+  f_t = \clip\!\bigl(8\,v_t,\; -\mu_{\text{slide}} f_n,\; \mu_{\text{slide}} f_n\bigr),
+\end{equation}
+with $K_c = 125$, $C_c = 7.5$, and $\mu_{\text{slide}} = 0.45$, and the total object-frame contact wrench $w_t = [f_{x}, f_{y}, \tau_0]^\top \in \R^3$ (computed about the T's geometric origin $x_o$) is norm-clipped at $22.0$.
+
+Crucially, the T-block's rigid-body dynamics are parameterized around a \emph{hidden off-center pivot} $c = (c_x, c_y)$ in local body coordinates, with world-frame viscous drag $\mu_{\text{lin}}$ and rotational viscous drag $\mu_\omega$:
+\begin{align}
+  \tau_{\text{eff}} &= \tau_0 - c_x f_y + c_y f_x, \qquad
+  \alpha = m_\omega \tau_{\text{eff}} - \mu_\omega \omega + g_\tau, \label{eq:plant-rot}\\
+  a_{\text{piv}}^{\text{loc}} &= M_{\text{lin}} \begin{bmatrix} f_x \\ f_y \end{bmatrix}, \qquad
+  a_{\text{piv}}^{w} = R(\theta)\,a_{\text{piv}}^{\text{loc}} - \mu_{\text{lin}} v_{\text{piv}}^{w} + g_{\text{lin}}, \label{eq:plant-lin}
+\end{align}
+where $R(\theta)\in SO(2)$ is the object rotation matrix, $M_{\text{lin}}\in\R^{2\times 2}$ is the translational inverse-inertia/mobility matrix, $m_\omega$ is rotational mobility, and $(g_{\text{lin}}, g_\tau)$ is an optional transient gust disturbance. Four physics regimes vary $(M_{\text{lin}}, m_\omega, \mu_{\text{lin}}, \mu_\omega, c_x, c_y)$: \texttt{Normal} ($c=(0,0)$, $\mu_{\text{lin}}=4.8$), \texttt{HeavyStem} ($c=(0,-0.17)$), \texttt{HeavyBar} ($c=(0,+0.15)$), and \texttt{Ice} ($c=(0,0)$, low damping $\mu_{\text{lin}}=0.65$, $\mu_\omega=0.58$).
+
+\noindent\textbf{Exact linear identifiability of the hidden pivot.} Rearranging Eq.~\eqref{eq:plant-rot} reveals why Demo~10's simple $3\times 3$ linear Recursive Least Squares estimator recovers hidden pivots to 1--2\,cm accuracy within seconds:
+\begin{equation}
+  \alpha + \mu_\omega \omega = (m_\omega c_y)\,f_x + (-m_\omega c_x)\,f_y + (m_\omega)\,\tau_0. \label{eq:exact-pivot}
+\end{equation}
+Angular acceleration is \emph{strictly linear} in the observed body-frame contact wrench $w_t = [f_x, f_y, \tau_0]^\top$! Letting $\hat{G} \in \R^{3\times 3}$ denote the learned mobility matrix mapping $w_t$ to body-frame twist acceleration $[a_x, a_y, \alpha]^\top$ (after subtracting learned free-motion damping), the third row $\hat{G}_{3,:}$ estimates $[m_\omega c_y,\; -m_\omega c_x,\; m_\omega]$. Thus \texttt{describeModel} (lines~848--866) recovers the hidden pivot directly by ratio:
+\begin{equation}
+  \hat{c}_x = -\frac{\hat{G}_{32}}{\hat{G}_{33}}, \qquad \hat{c}_y = \frac{\hat{G}_{31}}{\hat{G}_{33}}.
+\end{equation}
+Meanwhile, transforming translational acceleration from pivot $c$ back to geometric origin $x_o$ yields $a_0^{\text{loc}} = a_{\text{piv}}^{\text{loc}} - \alpha \times r_c - \omega^2 r_c$, which is also linear in $w_t$ plus a cross-damping term linear in $\omega$ (captured by the agent's learned $(d_{x\omega}, d_{y\omega})$ parameters), omitting only the small centripetal quadratic term $-\omega^2 r_c$.
+
+This mathematical transparency is a major strength for interpretability, but it also reveals an essential modeling gap relative to standard Push-T: \texttt{sim.js} is a \emph{viscous-damped Newtonian} plant with exact 60\,Hz force/torque wrench telemetry, whereas real tabletop sliding and standard \texttt{pymunk} Push-T involve dry Coulomb friction (a non-smooth set-valued limit surface~\cite{goyal1991}) and typically provide no wrench sensor at all.
+
+\subsection{Online Dynamics Identification, Soft-MOSAIC Bank, and Reconsolidation}
+
+The agent maintains a bank of up to $K_{\max}=6$ dynamics cards (\q{slots}), each storing 18 parameters: an effector matrix $\hat{B}_i \in \R^{2\times 2}$, five free-motion damping parameters $\hat{\mu}_i = (\hat{\mu}_x, \hat{\mu}_y, \hat{\mu}_\omega, \hat{d}_{x\omega}, \hat{d}_{y\omega})$, and the $3\times 3$ contact mobility tensor $\hat{G}_i \in \R^{3\times 3}$, accompanied by RLS inverse-covariance matrices $P_{B,i}\in\R^{2\times 2}$ and $P_{G,i}\in\R^{3\times 3}$ (\texttt{rlsUpdate2/3}, lines~794--829; \texttt{updateSlot}, lines~904--957).
+
+At each step, every slot computes its effector prediction residual $e_{\text{eff},i}$ and (when contact force exceeds threshold) its contact residual $e_{\text{con},i}$ (\texttt{predictSlotErrors}, lines~875--902). Soft responsibilities $r_i \in [0,1]$ update by exponentially smoothed softmax competition (\texttt{learnAgent}, lines~2056--2218):
+\begin{equation}
+  r_i \leftarrow 0.80\,r_i + 0.20\,\softmax_i\!\left(-\frac{0.55\,\bar{e}_{\text{eff},i} + \bar{e}_{\text{con},i}}{0.36}\right). \label{eq:soft-mosaic}
+\end{equation}
+Parameter learning is Huber-clipped RLS ($\Delta_B = 4.5$, $\Delta_{G,\text{lin}}=6.0$, $\Delta_{G,\text{rot}}=18.0$) for $\hat{B}_i$ and $\hat{G}_i$, paired with normalized LMS plus ridge shrinkage ($-0.005$) for free damping $\hat{\mu}_i$. Each slot tracks a maturity scalar $m_i \in [0,1]$ that freezes plasticity down to a $1.5\%$ floor, $p_i = \max(0.015, 1 - 0.985\,m_i)$, protecting archived regimes from catastrophic overwriting.
+
+When the active slot encounters sustained mismatch without spawning a new card---either via Boredom-Surprise Reconsolidation ($B_t > 0.42 \wedge S_t > 0.25$) or Frustration Reconsolidation ($m_{\text{act}} > 0.62 \wedge R_t > 0.55 \wedge S_t > 0.36$)---the agent triggers \emph{Reconsolidation}: plasticity thaws to $p_i = \max(0.68, 1 - 0.30\,m_i)$, the covariance diagonal of $P_{G,i}$ is re-inflated toward $\operatorname{diag}(2.2, 2.2, 14.0)$ (resetting RLS Kalman gain), and cross-damping terms decay by $0.94$. Redundant cards whose parameter distance (\texttt{slotModelDistance}) falls below $0.42$ are merged by maturity-weighted averaging.
+
+\subsection{Touch-Built Occupancy Grid and \texorpdfstring{STM$\to$LTM}{STM-to-LTM} Contact Affordances}
+
+Rather than using the analytical T-block polygon for path planning, the agent maintains a $19\times 19$ local object-frame occupancy grid (\texttt{bumpGrid}, spanning $[-0.66, 0.66]^2\text{\,m}$, cell size $6.95\text{\,cm}$; lines~700--726). Free pusher motion carves cells down by $-0.03$, while physical contact paints a 3-point bumper ray onto occupied cells. To navigate around the T-block when switching push faces, \texttt{planPathOnLearnedGrid} (lines~733--791) inflates occupied cells by 2 cells, applies an arena-wall penalty of $48.0$, and runs 8-connected Dijkstra search to produce the next collision-free waypoint.
+
+Simultaneously, \texttt{updateAffordances} (lines~1321--1391) clusters up to 14 discrete push-contact sites $(r_x, r_y, n_x, n_y, s_x, s_y, \rho)$ in object-local coordinates, storing the contact position, inward push normal, standoff approach point, and reinforcement strength $\rho \in [0,1]$. Sites below $\rho = 0.65$ behave as short-term memory (STM) that decays if unused for $12\text{\,s}$; sites reaching $\rho \ge 0.65$ lock into long-term memory (LTM). Candidate pushes are evaluated by querying the active card's forward model $\hat{G}_{\text{act}}$ on wrenches generated at these learned contact affordances.
+
+\subsection{The Coupled Four-Modulator Dynamical System \texorpdfstring{$(S_t, B_t, F_t, R_t)$}{(St, Bt, Ft, Rt)}}
+
+Demo~10's most distinctive architectural layer is a four-state internal modulator vector $(S_t, B_t, F_t, R_t) \in [0,1]^4$ updated at 60\,Hz (\texttt{updateFocusModulator}, lines~1987--2042; \texttt{learnAgent}, lines~2092--2195):
+
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{Surprise $S_t$ (Epistemic Physics Mismatch):} An exponential moving average ($\alpha = 0.12$) of $\max(S_{\text{eff}}, S_{\text{con}})$ derived from the active slot's smoothed Huber residuals. High $S_t$ scales a D-optimal information-gain bonus $\sqrt{w^\top P_{G,\text{act}} w}$ (\texttt{quadForm3}, line~2669) inside action scoring, injects effector-probe wiggles (\texttt{computeAction}, lines~2827--2831), and gates slot spawning and reconsolidation.
+  \item \textbf{True Boredom $B_t$ (Short-Horizon Local Stagnation):} Explicitly decoupled from $S_t$, $B_t$ tracks current task cost $J_t$ against a \emph{relaxing} rolling best-cost reference $J^{\text{win}}_t$ that drifts upward toward $J_t$ at rate $0.22\,\Delta t$ (line~2099):
+  \begin{equation}
+    J^{\text{win}}_{t+1} = \min\!\Bigl(J_t,\; J^{\text{win}}_t + 0.22\,\Delta t\,(J_t - J^{\text{win}}_t)\Bigr). \label{eq:boredom-win}
+  \end{equation}
+  When $J_t$ fails to undercut $J^{\text{win}}_t$ for more than $1.8\text{\,s}$, $B_t$ rises at $0.40\text{\,s}^{-1}$ (if immobile) or $0.20\text{\,s}^{-1}$ (if moving). High $B_t$ penalizes recently visited affordances, inhibits Focus via $\dot{F} \mathrel{-}= 1.25\,B_t$ whenever $B_t > 0.22$ (lines~2035--2039), and triggers alternate contact pokes or Reconsolidation.
+  \item \textbf{Focus $F_t$ (Precision and Compliant Finishing):} Engages with hysteresis inside a near-goal zone ($\|e_{\text{pos}}\| < 0.28\text{\,m} \wedge |e_\theta| < 0.72\text{\,rad}$ or $\widehat{\text{IoU}} \ge 0.36$; holds until $0.34\text{\,m} / 0.85\text{\,rad} / 0.30$), jumps by $+0.34$ upon zero-crossing overshoots (\texttt{angFlipped || posFlipped || closeBounce}), and carries a per-slot learned precision floor $b_{\text{prec},i} \in [0, 0.50]$ (higher on \texttt{Ice}). High $F_t$ scales candidate push forces down by $(1 + 1.3\,F_t)^{-1}$, activates Soft-Touch Landing (lines~2786--2790), and drives closed-loop Tactile Admittance yielding along the contact normal (lines~2775--2783):
+  \begin{equation}
+    d_{\text{yield}} = \clip\!\left(\frac{f_{\text{actual}} - f_{\text{cmd}}}{K_c},\; 0,\; 0.024\right). \label{eq:admittance}
+  \end{equation}
+  \item \textbf{Frustration $R_t$ (Non-Relaxing Limit-Cycle Detector):} Because $J^{\text{win}}_t$ in Eq.~\eqref{eq:boredom-win} relaxes upward, a periodic oscillation (e.g., pushing past the pad, circling back, and oscillating in a basin of attraction) repeatedly undercuts $J^{\text{win}}_t$ and resets Boredom $B_t$ to zero---producing an indefinite stall. Demo~10 adds a \emph{non-relaxing} episode envelope $(J^{\text{ep}}, \text{IoU}^{\text{ep}})$ that resets its stagnation timer only on strict global improvement ($J_t < J^{\text{ep}} - 0.015$ or $\widehat{\text{IoU}}_t > \text{IoU}^{\text{ep}} + 0.065$, line~2126). After $15\text{\,s}$ without a new global record, $R_t$ climbs at $0.10$--$0.20\text{\,s}^{-1}$. Above $R_t > 0.55$ (with $S_t > 0.36$) it forces Reconsolidation; above $R_t > 0.65$ (with $S_t > 0.38$) it forces slot spawning; and at $R_t \ge 0.80$ it locks a committed \texttt{joltEscape} macro: a $0.28$--$0.38\text{\,s}$ contact push whose impulse is scaled by estimated friction $\clip(\hat{\mu}_x / 4.8, 0.42, 1.10)$, filtered by a 6-step forward rollout to reject wall traps or punts, and followed optionally by a $0.55\text{\,s}$ coasting settle pause.
+\end{enumerate}
+
+\subsection{Elastic Stigmergic Procedural Skill Bank and Mental-Rollout Arbitration}
+
+Across lines~1394--1984, Demo~10 segments continuous object-contact episodes into discrete motor syllables (\texttt{curSyllable}), retains a 6-syllable fading eligibility trace (\texttt{eligTrace}), and credits syllables upon sparse reward or sustained cost reduction. Skills are indexed in relative object-to-goal coordinates by a hybrid invariant metric \texttt{relPoseDist} (lines~191--203): Euclidean Cartesian $(r_x, r_y, 0.36\,\Delta\theta)$ when both states lie within $0.28\text{\,m}$ of the target, transitioning to polar-logarithmic coordinates $\bigl(0.42\,\Delta\log(1 + d/0.28),\; 0.36\,\Delta\phi,\; 0.32\,\Delta\theta\bigr)$ in the mid/far workspace so skills generalize radially.
+
+Skills progress along four tiers (\texttt{fragment} $\to$ \texttt{basic} $\to$ \texttt{chained} $\to$ \texttt{compiled}), chaining up to 4 inline steps into a single macro. Crucially, skill geometry is stored \emph{globally}, whereas execution reliability is tracked \emph{per dynamics slot} via \texttt{regimeConf[slotId]}. Bank capacity is elastic between a floor of 8 and a ceiling of 32 skills, pruned by a rising metabolic retention bar $0.26 + 0.20\,(n-14)/18$ above 14 entries. At every 12\,Hz planning tick, \texttt{tryCompeteProceduralSkills} (lines~2413--2483) runs an $O(N)$ multi-step mental rollout of matching skills through the \emph{currently active} dynamics model $\hat{G}_{\text{act}}$ and pits them directly against a 2-step reactive Model Predictive Control (MPC) yardstick; a skill executes only if its predicted multi-step cost beats reactive MPC.
+
+\subsection{Contrastive Sparse-Reward \texorpdfstring{\texttt{GoalModel}}{GoalModel} and 5-Chapter Curriculum}
+
+In sparse-reward mode, the agent receives only a binary reinforcement pulse when the T-block reaches the goal pad, and must infer \emph{what} task variable caused the reward (\texttt{GoalModel}, lines~960--1178). Six pre-defined relational feature channels are monitored: T-to-green position/angle (\texttt{tGreenPos}, \texttt{tGreenAng}), T-to-blue decoy position/angle (\texttt{tBluePos}, \texttt{tBlueAng}), pusher-to-green position (\texttt{pGreenPos}), and T-to-center position (\texttt{tCenterPos}). Channel weights combine closeness at reward, contrast against non-rewarding baseline visits, distribution tightness, a sample-count ramp, negative-evidence suppression, and an explicit angular-need boost heuristic (\texttt{angNeedBoost}, lines~1054--1060):
+\begin{equation}
+  w_k = \Bigl(\text{closeness}_k\,(0.38 + 0.62\,\text{contrast}_k)\,\text{tightness}_k\,\text{ramp}_k + \text{angBoost}_k\Bigr)\,(1 - 0.85\,\text{negEvid}_k).
+\end{equation}
+These learned channel weights synthesize a quadratic internal cost function $\hat{J}(s)$ (lines~1148--1178) that drives both reactive MPC and skill rollouts.
+
+A 5-chapter staged curriculum (lines~77--88, 366--460) eases the agent into the full problem: Ch.1 starts the T-block near the green pad (with pusher aligned behind it facing the pad) to seed \texttt{GoalModel}; Ch.2 adds rotational offsets; Ch.3 widens workspace starts; Ch.4 introduces the blue decoy pad; Ch.5 adds random physics shifts (\texttt{Normal}, \texttt{HeavyStem}, \texttt{HeavyBar}, \texttt{Ice}) and transient wind gusts.
+
+\subsection{Verified Headless Performance Snapshot}
+
+Executing \texttt{node} on the headless verification harness (\texttt{verify.js} in \texttt{demos/10\_frustration\_cycle\_breaker/}) reproduces the exact snapshot metrics recorded in the repository (exit code 0; deterministic zero-diff parity with Demo~09 when \texttt{enableFrustration=false}: $\text{diff} = 0.00\times 10^0$, 12 vs.\ 12 goals over 60\,s). Table~\ref{tab:verify} summarizes both benchmark suites over 8 seeds (\texttt{101..808}).
+
+\begin{table}[t]
+\centering
+\caption{Verified headless benchmark results from Demo~10's \texttt{verify.js} (8 seeds, \texttt{101..808}). Suite~1 tests 400\,s of the 5-chapter sparse-reward curriculum; Suite~2 tests 360\,s of unstructured 4-regime stress (\texttt{Normal}$\to$\texttt{HeavyStem}$\to$\texttt{HeavyBar}$\to$\texttt{Ice}) with an oracle goal.}
+\label{tab:verify}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.05cm} >{\raggedright\arraybackslash}p{1.9cm} c >{\raggedright\arraybackslash}X c c c}
+\toprule
+\textbf{Suite} & \textbf{Agent} & \textbf{Goals} & \textbf{Ch.5 / Per-Regime} & \textbf{Stalls $>45$\,s} & \textbf{Avg / Max} & \textbf{Jolts/Rec.} \\
+\midrule
+Suite 1 (400\,s) & Demo 09 & $6.75$ & Ch.5: $0.63$ & $1.50$ & $64.7 / 107.3\text{\,s}$ & --- \\
+Sparse Ch.1$\to$5 & Demo 10 & $\mathbf{8.63}$ ($+28\%$) & Ch.5: $\mathbf{2.25}$ ($3.6\times$) & $\mathbf{1.13}$ ($-25\%$) & $58.7 / 116.6\text{\,s}$ & $4.0$ / $0.1$ \\
+\midrule
+Suite 2 (360\,s) & Demo 09 & $\mathbf{7.13}$ & N 1.25, HS 1.50, HB 2.38, Ice $\mathbf{2.00}$ & $3.25$ & $\mathbf{106.8} / 200.0\text{\,s}$ & --- \\
+4-Regime Stress & Demo 10 & $6.38$ ($-10.5\%$) & N $\mathbf{1.75}$, HS 1.38, HB 2.13, Ice $1.13$ & $\mathbf{2.88}$ & $125.5 / 202.9\text{\,s}$ & $4.5$ / $0.1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two empirical facts jump out immediately from Table~\ref{tab:verify}. First, on the sparse-reward curriculum (Suite~1), Demo~10 genuinely breaks limit cycles and increases hard Chapter~5 completions $3.6\times$ ($0.63 \to 2.25$) while raising cumulative compiled skills to $3.6$ per run. Second, on the harsh unstructured 4-regime stress test (Suite~2), Demo~10 \emph{regresses} in total goals ($7.13 \to 6.38$, $-10.5\%$), driven specifically by the \texttt{Ice} regime ($2.00 \to 1.13$): low-friction \texttt{joltEscape} pushes can still over-excite sliding momentum on ice, and across both suites Frustration Reconsolidation barely fires ($0.1$ per run) because the \texttt{joltEscape} threshold or slot spawning intervenes first. Even within its own custom simulator, Demo~10 exhibits a real regime-dependent tradeoff rather than uniform dominance.
+
+\subsection{The Skeptic's Ledger: Six Code-Audited Leaks and Hidden Priors}
+
+Before comparing Demo~10 to published literature, an honest audit must list every place where \texttt{sim.js} quietly supplies information, geometry, or structural help that contradicts a pure \q{tabula rasa, zero-prior} reading. Table~\ref{tab:leaks} catalogs six verified findings directly from \texttt{demos/10\_frustration\_cycle\_breaker/sim.js}.
+
+\begin{table}[t]
+\centering
+\caption{The Skeptic's Ledger: Six code-audited information leaks, privileged constants, and evaluation confounds in \texttt{demos/10\_frustration\_cycle\_breaker/sim.js} (kept untouched as an honest snapshot).}
+\label{tab:leaks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{l l X l}
+\toprule
+\textbf{ID} & \textbf{Code Location} & \textbf{What Actually Happens} & \textbf{Severity} \\
+\midrule
+\textbf{L1} & L1996, L2120, L2498, L2683 & \textbf{Ground-truth shape-oracle leak (\texttt{computeTIoU}):} Although path planning uses the touch-built \texttt{bumpGrid}, the agent directly invokes \texttt{computeTIoU} (which queries the exact analytical T polygon via \texttt{pointInTLocal}/\texttt{T\_IOU\_POINTS}) inside Focus gating, Frustration episode-best tracking, Goal-hold detection, and coasting action scoring. & \textbf{High} (breaks unknown-shape claim) \\
+\textbf{L2} & L1904 & \textbf{Privileged world disturbance flag (\texttt{world.gustActive}):} Inside \texttt{updateSkillSystem}, the agent checks \texttt{world.gustActive} directly to abort an executing procedural skill during wind gusts instead of inferring gusts solely from prediction error. & \textbf{High} (privileged state leak) \\
+\textbf{L3} & L770, L2625, L2777 & \textbf{Hardcoded plant \& arena constants:} The agent directly imports true \texttt{R\_PUSH}, \texttt{MU\_PUSH}, \texttt{K\_CONTACT} (used to convert target force to penetration depth and admittance yield in Eq.~\eqref{eq:admittance}), and arena boundaries \texttt{ARENA\_X/Y}, \texttt{OBJ\_LIM\_X/Y}. & \textbf{Medium} (known robot/contact stiffness) \\
+\textbf{L4} & L960--1178 & \textbf{Engineered \texttt{GoalModel} hypothesis space:} Sparse reward discovery operates over six pre-extracted relational channels with a hardcoded quadratic $\hat{J}(s)$ form and an explicit \texttt{angNeedBoost} heuristic (L1054--1060) rather than discovering goal features from raw observations. & \textbf{Medium} (strong task inductive bias) \\
+\textbf{L5} & L366--460, L2224--2228 & \textbf{Curriculum-to-agent state coupling:} Chapter graduation inspects internal agent variables (\texttt{goalModel.confidence >= 0.62} in Ch.1; \texttt{ltmCount >= 5} in Ch.2), \texttt{resetAgentForNewTrial} resets internal episode trackers on respawn, and Ch.1 spawns the pusher aligned behind the T facing the pad while Phase~0 \texttt{startCuriousPoke} biases toward the near side. & \textbf{Medium} (oracle teacher scaffolding) \\
+\textbf{L6} & \texttt{verify.js} L13 & \textbf{Development-seed overlap:} The same 8 seeds (\texttt{101..808}) were used during iterative parameter tuning across Demos~01--10 and in final reporting, without a pre-registered held-out seed split or confidence intervals. & \textbf{Medium} (risk of seed overfitting) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\emph{Our inference.} Leaks \textbf{L1} and \textbf{L2} are decisive for scholarly honesty: Demo~10 \emph{does} build a real touch occupancy map and \emph{does} learn real $3\times 3$ linear physics models without seeing the T-block mesh, so its tactile navigation and pivot identification are not faked. However, because \texttt{computeTIoU} leaks into Focus, Frustration, and coasting evaluation, and \texttt{world.gustActive} leaks into skill interruption, Demo~10 cannot currently be presented as a fully shape-blind or perturbation-blind agent until L1--L2 are excised and re-benchmarked (Kill Criterion~K1 in Section~\ref{sec:verdict}).
+
+% ============================================================================
+\section{Piece-by-Piece Literature Alignment (Q2)}
+% ============================================================================
+
+Demo~10 combines seven distinct technical families. Below we align each piece with its primary academic lineage, explicitly noting where Demo~10 is \emph{simpler} than established methods and where it introduces a sharp design refinement.
+
+\subsection{Planar Pushing Mechanics and Online System Identification}
+
+Planar pushing is one of the oldest and deepest subfields of robotic manipulation. Mason~\cite{mason1986} derived the voting theorem for quasi-static pushing under unknown support friction, Goyal, Ruina, and Papadopoulos~\cite{goyal1991} formalized the convex \emph{limit surface} relating planar friction wrenches to twist directions under dry Coulomb friction, and Lynch and Mason~\cite{lynch1996} established controllability and stable pushing planning. Because real tabletop friction violates isotropic assumptions, modern pushing research fits data-driven limit surfaces and dynamics: Zhou et al.~\cite{zhou2016} identify convex polynomial force-motion models from pushes, Bauza and Rodriguez~\cite{bauza2017} model stochastic pushing with heteroscedastic Gaussian Processes (GPs), and Bauza, Hogan, and Rodriguez~\cite{bauza2018} achieve precise closed-loop GP-MPC pushing from fewer than 10 real-world pushes. For contact-rich planning across sticking/sliding modes, Hogan and Rodriguez~\cite{hogan2020} formulate reactive convex hybrid MPC, Moura, Stouraitis, and Vijayakumar~\cite{moura2022} use Mathematical Programs with Complementarity Constraints (MPCC), Song and Boularias~\cite{song2020} identify unknown mass and friction distributions via differentiable physics simulations, and Ferrandis, Moura, and Vijayakumar~\cite{ferrandis2023} learn multimodal categorical RL policies transferring from simulation to a KUKA arm. St{\"u}ber, Zito, and Stolkin~\cite{stuber2020} survey this full landscape, highlighting that most pushing models still struggle to combine rapid online re-identification under abrupt physical changes with unknown object geometry.
+
+\noindent\textbf{Alignment verdict.} Demo~10's Huber-clipped $3\times 3$ RLS mobility matrix $\hat{G}$ is mathematically \emph{much simpler} than convex polynomial limit surfaces~\cite{zhou2016}, GP-MPC~\cite{bauza2018}, or complementarity trajectory optimization~\cite{moura2022}. It works remarkably fast (identifying hidden mass pivots within seconds) precisely because \texttt{sim.js} uses a smooth linear-in-wrench viscous plant (Eq.~\eqref{eq:exact-pivot}) with exact wrench telemetry. On a dry Coulomb surface where velocity direction depends nonlinearly on the normal to a limit surface and contact wrench is unmeasured, raw linear RLS would suffer severe structural bias unless augmented with nonlinear basis features or slip-mode estimation.
+
+\subsection{Multiple Models, Soft Switching, Dual Probing, and Reconsolidation}
+
+Maintaining a library of dynamics models with responsibility-weighted selection is classic multiple-model control and motor neuroscience. In adaptive control, Narendra and Balakrishnan~\cite{narendra1997} introduced Multiple Model Adaptive Control (MMAC) with fixed and adaptive models, and Kuipers and Ioannou~\cite{kuipers2010} formalized MMAC with soft mixing. In computational motor control, Wolpert and Kawato~\cite{wolpert1998} and Haruno, Wolpert, and Kawato~\cite{haruno2001} introduced the \texttt{MOSAIC} architecture, weighting paired forward--inverse modules by softmax prediction likelihood---the exact mathematical ancestor of Demo~10's Eq.~\eqref{eq:soft-mosaic}. Heald, Lengyel, and Wolpert~\cite{heald2021} generalized MOSAIC into \texttt{COIN}, a sticky hierarchical Dirichlet process HMM that separates \emph{proper learning} (updating an existing context) from \emph{apparent learning} (inferring a context switch) and online context creation. In model-based RL, \texttt{MOLe}~\cite{nagabandi2019} combines meta-learned neural dynamics with an online Chinese Restaurant Process mixture and MPC, \texttt{MBCD}~\cite{alegre2021} uses multivariate CUSUM change-point detection over neural dynamics ensembles to spawn or recall contexts with SAC, and \texttt{IT\&E}~\cite{cully2015} adapts damaged robots in $\sim 1$\,minute using Bayesian optimization over an offline MAP-Elites repertoire.
+
+Demo~10's D-optimal information-gain bonus $\sqrt{w^\top P_G w}$ is a textbook explicit dual-control heuristic~\cite{mesbah2018}, trading off immediate tracking cost against RLS parameter variance reduction. Likewise, Demo~10's \emph{Reconsolidation} (thawing a mature card's plasticity and re-inflating $P_G$ when sustained error contradicts an existing context) mirrors biological memory reconsolidation~\cite{nader2000} and Gershman et al.'s~\cite{gershman2017} latent-cause theory of memory modification, where moderate prediction error updates an old memory trace while large mismatch spawns a new latent cause.
+
+\noindent\textbf{Alignment verdict.} Every element of Demo~10's dynamics bank---softmax responsibility, maturity-gated plasticity, variance-bonus probing, card spawning/merging, and covariance-reset reconsolidation---is a clean, lightweight engineering realization of MOSAIC~\cite{haruno2001}, COIN~\cite{heald2021}, Gershman et al.~\cite{gershman2017}, and explicit dual control~\cite{mesbah2018}. Its practical advantage over \texttt{MOLe}~\cite{nagabandi2019} and \texttt{IT\&E}~\cite{cully2015} is zero offline meta-training or simulator-prior cost; its limitation is restriction to 18-parameter linear models.
+
+\subsection{Tactile Occupancy Grids, Interactive Perception, and Affordances}
+
+Building a spatial map of free and occupied space from contact sensors is Elfes's classic occupancy grid~\cite{elfes1989} paired with Dijkstra graph search, cast in object-centric coordinates. Actively poking an unknown object to discover its geometry, dynamics, and pushable surfaces is the core paradigm of \emph{Interactive Perception} surveyed by Bohg et al.~\cite{bohg2017}, which shows how action-perception loops break ambiguity that passive vision cannot resolve.
+
+Demo~10's 14-slot contact-site memory (\texttt{updateAffordances}) maps directly onto robotic affordance learning~\cite{sahin2007,montesano2008,jamone2016}. \c{S}ahin et al.~\cite{sahin2007} formalized affordances as $(\text{entity}, \text{behavior}, \text{effect})$ equivalence classes; Montesano et al.~\cite{montesano2008} learned Bayesian networks linking visual features, motor actions, and effects; Ugur and Piater~\cite{ugur2015} bootstrapped continuous manipulative exploration all the way to discrete object categories and symbolic PDDL planning rules; and Baldassarre et al.~\cite{baldassarre2019} combined intrinsically motivated affordance discovery with active attention and one-step forward planning to solve extrinsic manipulation goals.
+
+\noindent\textbf{Alignment verdict.} Demo~10's affordance table is \emph{simpler} than Montesano et al.~\cite{montesano2008} or Ugur and Piater~\cite{ugur2015} because it stores raw local geometric push contacts rather than visual-feature-to-effect relations that transfer to novel shapes. Its STM$\to$LTM strength lock is a neat heuristic for filtering transient grazing touches, but because \texttt{computeTIoU} (Leak~L1) leaks true shape overlap into Focus and Frustration, the tactile map does not yet carry the entire perceptual load by itself.
+
+\subsection{Soft-Touch Landing and Tactile Admittance}
+
+Demo~10's precision finishing layer---reducing approach force via $(1+1.3\,F_t)^{-1}$, braking before impact, and backing off proportionally to contact force error via Eq.~\eqref{eq:admittance}---is an explicit discrete-time realization of \emph{admittance / impedance control} introduced by Hogan~\cite{hogan1985}. In fact, Eq.~\eqref{eq:admittance} directly divides measured force excess $(f_{\text{actual}} - f_{\text{cmd}})$ by the known plant contact stiffness $K_c$ (Leak~L3), acting as a proportional pure-spring admittance law without velocity damping or inertia shaping.
+
+\noindent\textbf{Alignment verdict.} Classic 1980s compliant control~\cite{hogan1985}. Coupling its gain smoothly to an internal Focus modulator $F_t$ with overshoot detection and a per-regime learned precision floor (\texttt{precisionBias}) is sensible engineering, not a new control theory.
+
+\subsection{Homeostatic Modulators, Boredom vs.\ Curiosity, and Robotic Frustration}
+
+Internal affective and neuromodulatory variables that gate exploration, learning rate, and precision have a rich 35-year history. Doya~\cite{doya2002} mapped neuromodulators to RL meta-parameters (learning rate, exploration temperature, discount factor); Yu and Dayan~\cite{yudayan2005} formalized expected versus unexpected uncertainty via acetylcholine and norepinephrine; Aston-Jones and Cohen~\cite{astonjones2005} modeled locus coeruleus tonic modes as utility-drop-driven disengagement from failing exploitation; and surveys by Moerland, Broekens, and Jonker~\cite{moerland2018} and Ca{\~n}amero~\cite{canamero2019} (with embodied hormone foraging in Lewis and Ca{\~n}amero~\cite{lewis2016}) catalog computational emotions as homeostatic control signals.
+
+Even Demo~10's seemingly specialized separation of \emph{Curiosity/Surprise}, \emph{Boredom}, and \emph{Frustration} has exact published precedents:
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}
+  \item \textbf{Curiosity vs.\ Boredom:} Schmidhuber~\cite{schmidhuber1991,schmidhuber2010} proposed dynamic curiosity and boredom in model-building controllers in 1991, rewarding compression progress and driving boredom when predictability saturates. Oudeyer, Kaplan, and Hafner~\cite{oudeyer2007} operationalized Intelligent Adaptive Curiosity (IAC) using learning-progress slopes so robots abandon both already-mastered and unlearnably noisy regions. Most closely, Yu, Chang, and Kanai~\cite{yu2019} (read in full) proposed \emph{Homeo-Heterostatic Value Gradients} (HHVG), explicitly coupling a homeostatic stability drive (minimizing prediction error) with a heterostatic boredom drive that pushes an agent away from low-error plateaus to seek new learnable experiences.
+  \item \textbf{Robotic Frustration for Deadlock Escape:} Jauffret, Cuperlier, Tarroux, and Gaussier~\cite{jauffret2013} (read in full) built a neural self-assessment and \emph{frustration} architecture specifically to detect robotic navigation deadlocks! Their frustration neuron integrates the discrepancy between expected progress and actual progress over time, crossing a threshold to break out of repetitive impasse loops and trigger alternate strategies or human assistance.
+\end{itemize}
+
+\noindent\textbf{Alignment verdict (and one genuine micro-innovation).} The high-level four-modulator vocabulary is well established~\cite{doya2002,oudeyer2007,jauffret2013,yu2019}. However, Demo~10 makes a \emph{subtle, concrete dynamical-systems refinement} that emerged empirically from debugging Demo~09's limit cycles: separating a \textbf{relaxing rolling-window Boredom $B_t$} (Eq.~\eqref{eq:boredom-win}, sensitive to short-term stalls) from a \textbf{strictly non-relaxing episode-envelope Frustration $R_t$} (immune to periodic limit cycles that temporarily undercut a relaxing reference), and pairing $B_t$ to \emph{inhibit Focus} ($\dot{F} \mathrel{-}= 1.25\,B_t$) while wiring $R_t$ simultaneously to Reconsolidation, card spawning, and friction-scaled committed escapes (\texttt{joltEscape}). While conceptually adjacent to Jauffret et al.'s~\cite{jauffret2013} deadlock frustration and Aston-Jones and Cohen's~\cite{astonjones2005} tonic disengagement, this explicit two-timescale relaxing-vs.-non-relaxing envelope decomposition for limit-cycle breaking in contact-rich MPC is a crisp micro-innovation---though Suite~2 proves its \texttt{Ice} parameterization is still unfinished.
+
+\subsection{Procedural Skill Chaining, Compilation, Stigmergy, and Model-Based Verification}
+
+Temporal abstraction and skill consolidation span three overlapping literatures:
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}
+  \item \textbf{Options and Skill Chaining in RL:} Sutton, Precup, and Singh~\cite{sutton1999} formalized temporally extended \emph{options}; Konidaris and Barto~\cite{konidaris2009} introduced \emph{Skill Chaining} in continuous RL, growing chains of skills backward from goal regions; Metzen and Kirchner~\cite{metzen2013} incrementally discovered skill collections via intrinsic motivation; and Konidaris, Kaelbling, and Lozano-P{\'e}rez~\cite{konidaris2018} (updated in Konidaris~\cite{konidaris2026}) derived formal symbolic planning representations directly from continuous skill initiation/effect sets. Recently, Kumar et al.~\cite{kumar2024} showed how planning and execution can iteratively refine continuous skill parameter policies.
+  \item \textbf{Cognitive Production Compilation and Eligibility Traces:} Demo~10's progression \texttt{fragment} $\to$ \texttt{basic} $\to$ \texttt{chained} $\to$ \texttt{compiled} is functionally analogous to \emph{production compilation} in \texttt{ACT-R}~\cite{anderson2004} and \emph{chunking} in \texttt{Soar}~\cite{laird2012}, which collapse repeated multi-step deliberative sequences into single fast procedural rules. Its 6-syllable fading \texttt{eligTrace} credited by delayed sparse reward directly mirrors neoHebbian three-factor synaptic eligibility traces~\cite{gerstner2018}.
+  \item \textbf{Stigmergy:} Theraulaz and Bonabeau~\cite{theraulaz1999} reviewed biological stigmergy (indirect coordination via decaying pheromone traces in a shared space). Demo~10's use of the term \q{stigmergic} is somewhat metaphorical---the trails live inside the agent's internal skill array rather than in the physical arena, though evaporation and reinforcement follow pheromone dynamics.
+\end{itemize}
+
+\noindent\textbf{Alignment verdict (and a second genuine micro-innovation).} Skill chaining~\cite{konidaris2009}, chunking~\cite{anderson2004,laird2012}, and eligibility traces~\cite{gerstner2018} are decades old, and Demo~10 lacks the formal probabilistic initiation-set / precondition soundness of Konidaris et al.~\cite{konidaris2018}. Yet one specific design choice is unusually clean: \textbf{decoupling global polar-log skill geometry from per-slot physics confidence and arbitrating every candidate macro at 12\,Hz via $O(N)$ mental rollout through the live dynamics model against a 2-step reactive MPC yardstick}. This prevents stale habits from firing blindly after a sudden regime switch (\texttt{HeavyStem} $\to$ \texttt{Ice}) while still allowing immediate zero-shot geometric transfer whenever the new physics card confirms that an old macro works.
+
+\subsection{Sparse-Reward Goal Discovery and Curriculum Shaping}
+
+Staged curricula for hard exploration tasks date to Bengio et al.~\cite{bengio2009}, reverse curriculum generation starting near the goal to Florensa et al.~\cite{florensa2017}, and curriculum RL frameworks to Narvekar et al.~\cite{narvekar2020}. Autonomous goal discovery without external teachers is formalized in Intrinsically Motivated Goal Exploration Processes (\texttt{IMGEP})~\cite{forestier2022} and \emph{autotelic agents}~\cite{colas2022}, which learn both goal spaces and goal-conditioned policies via self-generated curricula.
+
+\noindent\textbf{Alignment verdict.} Demo~10's 5-chapter curriculum is \emph{hand-authored and teacher-coupled} (Leak~L5), closer to classic reverse curriculum shaping~\cite{florensa2017} than to a true autotelic curriculum~\cite{forestier2022,colas2022}. Likewise, \texttt{GoalModel} is a lightweight 6-channel contrastive hypothesis tester (Leak~L4), not open-ended visual goal representation learning.
+
+\subsection{Summary of Piece-by-Piece Audit}
+
+Table~\ref{tab:pieces} distills the Q2 verdict across all seven component families. Zero pieces are fundamentally new inventions; five are simpler than textbook robotics art; and three targeted couplings offer clean, testable micro-refinements.
+
+\begin{table}[t]
+\centering
+\caption{Component-by-component literature alignment (Q2), simplification gap relative to established state of the art, and honest micro-novelty verdict.}
+\label{tab:pieces}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} X >{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+\textbf{Demo 10 Piece} & \textbf{Primary Lineage} & \textbf{Simplification Gap vs.\ State of the Art} & \textbf{Micro-Novelty} \\
+\midrule
+$3\times 3$ Huber RLS mobility $\hat{G}$ & Limit surfaces~\cite{goyal1991,zhou2016}; GP-MPC~\cite{bauza2018}; MPCC~\cite{moura2022} & Much simpler: assumes linear-in-wrench viscous plant + exact wrench sensor; lacks dry Coulomb slip/stick cone. & None (classic RLS; exact only in \texttt{sim.js}) \\
+Soft-MOSAIC + Reconsolidation & MOSAIC~\cite{haruno2001}; MMAC~\cite{narendra1997,kuipers2010}; COIN~\cite{heald2021}; \cite{gershman2017} & Linear 18-param cards vs.\ nonparametric HDP-HMM or neural ensembles (\texttt{MBCD}, \texttt{MOLe}). & Clean lightweight integration (no meta-training) \\
+Touch \texttt{bumpGrid} + STM/LTM spots & Occupancy grids~\cite{elfes1989}; Interactive perception~\cite{bohg2017}; Affordances~\cite{sahin2007,montesano2008,ugur2015} & Object-local point clusters; no visual generalization to unseen geometries; undermined by \texttt{computeTIoU} leak (L1). & None (heuristic STM$\to$LTM lock) \\
+Focus + Soft-Touch + Admittance & Impedance/admittance control~\cite{hogan1985} & Pure spring yield using true $K_c$ (L3), no passivity proof or damping shaping. & Minor: boredom-inhibited Focus + per-slot floor \\
+$(S_t, B_t, F_t, R_t)$ + \texttt{joltEscape} & Curiosity/boredom~\cite{schmidhuber1991,oudeyer2007,yu2019}; Frustration~\cite{jauffret2013}; LC-NE~\cite{astonjones2005} & Hand-tuned thresholds/rates; \texttt{Ice} regime still over-jolted in Suite~2. & \textbf{Sharp refinement:} relaxing $B_t$ vs.\ non-relaxing $R_t$ limit-cycle breaker \\
+Elastic skill bank + mental rollout & Options~\cite{sutton1999}; Skill chaining~\cite{konidaris2009,konidaris2018}; ACT-R~\cite{anderson2004}; Stigmergy~\cite{theraulaz1999} & Heuristic polar-log clustering lacks formal precondition/effect soundness; leaks \texttt{gustActive} (L2). & \textbf{Sharp refinement:} global geometry + per-slot conf + live MPC rollout competition \\
+Contrastive \texttt{GoalModel} + 5-Ch. & Curriculum RL~\cite{bengio2009,florensa2017,narvekar2020}; IMGEP~\cite{forestier2022,colas2022} & Fixed 6 relational channels + \texttt{angNeedBoost} + teacher-coupled graduation (L4, L5). & None (engineered inductive bias) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Whole-System Novelty Stress-Test: Who Already Built This Loop? (Q3)}
+% ============================================================================
+
+Even when every brick is familiar, an architecture can still be novel if the \emph{integrated closed loop} bridges communities that rarely combine. To stress-test whether Demo~10 is \q{categorically new} as a whole, we compare it head-to-head against the five academic paradigms that come closest to building an autonomous, curious, self-learning manipulator.
+
+\subsection{Developmental Robotics and Autotelic Agents}
+
+Developmental robotics explicitly set out twenty years ago to build agents that explore bodies and objects through intrinsic motivation, discover affordances, and progressively acquire manipulation skills without demonstrations~\cite{oudeyer2007,forestier2022,colas2022}. Two systems are particularly close to Demo~10:
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}
+  \item \textbf{Baldassarre et al.\ (2019)}~\cite{baldassarre2019} (read in full) built an embodied simulated manipulator that uses intrinsic motivation (competence/prediction-based curiosity) to discover object affordances autonomously, integrates an attentional focus mechanism, and solves extrinsic tasks via one-step forward planning over learned affordances. Unlike Demo~10, it focuses on stationary physics and single-step plans rather than multi-regime physical shifts and multi-step compiled pushing chains.
+  \item \textbf{Ugur and Piater (2015)}~\cite{ugur2015} demonstrated bottom-up manipulative exploration on a real robot arm, autonomously clustering object categories, continuous pushing/stacking effects, and logical PDDL operators for multi-step symbolic planning. Compared to Demo~10, Ugur and Piater operate on richer 3D visual/geometric perception and produce sound symbolic plans, but they assume fixed tabletop physics during execution and do not run closed-loop 60\,Hz force-admittance or abrupt regime switching.
+  \item \textbf{IMGEP / Autotelic RL}~\cite{forestier2022,colas2022} achieves genuinely open-ended goal invention and automatic curriculum generation---strictly surpassing Demo~10's hand-scripted 5-chapter curriculum and 6-channel \texttt{GoalModel}---but typically focuses on stationary kinematics/dynamics and rarely integrates fast online system-ID switching or compliant force control.
+\end{itemize}
+
+\subsection{Hierarchical RL and Skill-to-Symbol Robotics}
+
+Konidaris's research program---from continuous \emph{Skill Chaining}~\cite{konidaris2009} to \emph{From Skills to Symbols}~\cite{konidaris2018} and recent robotic planning abstractions~\cite{konidaris2026}, alongside planning-to-practice skill refinement by Kumar et al.~\cite{kumar2024}---is the gold standard for turning continuous motor behavior into reusable, composable high-level abstractions. Compared to Demo~10, this lineage provides rigorous formal semantics (probabilistic initiation/effect sets guaranteeing plan soundness) and handles complex multi-object domains. However, it typically treats low-level dynamics models or base motor controllers as stationary and given, whereas Demo~10 continuously re-identifies a shifting 18-parameter rigid-body dynamics bank underneath the skill layer and gates every macro execution through live forward rollouts.
+
+\subsection{Classic Cognitive Architectures (ACT-R and Soar)}
+
+Viewed through cognitive science, Demo~10 is a surprisingly faithful miniature cognitive architecture. \texttt{ACT-R}~\cite{anderson2004} combines declarative memory with utility-weighted procedural rules and \emph{production compilation} that collapses multi-step reasoning into fast habits; \texttt{Soar}~\cite{laird2012} uses impasse detection (a close cousin of Demo~10's Boredom/Frustration deadlock escape), subgoaling, episodic/semantic memory, and \emph{chunking}. Classic ACT-R and Soar excel at symbolic reasoning and human cognitive modeling, but historically struggled with continuous contact-rich non-prehensile physics and real-time force control unless paired with bespoke low-level robotic middleware. Demo~10 implements a continuous-control, white-box micro-version of chunking + impasse resolution directly at 60\,Hz.
+
+\subsection{Active Inference Robotics}
+
+Active Inference~\cite{lanillos2021} aims to unify perception, state estimation, dynamics adaptation, epistemic exploration, and goal-directed control under a single variational free-energy objective. Pezzato, Ferrari, and Hern{\'a}ndez Corbato~\cite{pezzato2020} demonstrated an Active Inference adaptive controller on a real 7-DOF robot manipulator that adapts smoothly to unknown payloads and disturbances without explicit system identification. In theory, Active Inference covers almost every conceptual box of Demo~10 under a far more unified mathematical principle than Demo~10's ad hoc four-modulator state machine. In practice, however, Lanillos et al.~\cite{lanillos2021} note that continuous-time Active Inference struggles to distinguish goal changes from sensor/dynamics faults, and discrete-time Expected Free Energy planning remains computationally expensive for multi-step contact-rich pushing with unknown geometry and compiled macro skills.
+
+\subsection{Fast-Adapting Robot Learning (IT\&E, MOLe, MBCD)}
+
+Fast online adaptation architectures---\texttt{IT\&E}~\cite{cully2015}, \texttt{MOLe}~\cite{nagabandi2019}, and \texttt{MBCD}~\cite{alegre2021}---solve abrupt physics shifts on high-DOF robots or MuJoCo benchmarks. Yet as we documented in \texttt{mode\_switch\_g}~\cite{simmons2026modeswitch}, \texttt{IT\&E} requires two weeks of offline simulator MAP-Elites pre-computation, \texttt{MOLe} requires offline meta-training over a task distribution plus a known dense reward function, and \texttt{MBCD} relies on neural ensembles without active epistemic probing or tactile shape discovery. Demo~10's niche is running entirely from scratch online without offline meta-training, albeit on a much lower-dimensional 2D plant.
+
+\subsection{Whole-System Capability Matrix}
+
+Table~\ref{tab:whole} places Demo~10 beside these closest whole-system architectures across nine axes.
+
+\begin{table}[t]
+\centering
+\caption{Whole-system novelty stress-test (Q3): comparing Demo~10 against the closest integrated paradigms across nine architectural axes. Legend: \textbf{Yes} = core demonstrated capability; \textbf{Part.} = simplified, leaked, or limited form; \textbf{No} = absent or assumes external prior.}
+\label{tab:whole}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c c c c c c c}
+\toprule
+\textbf{Architecture / Lineage} & \textbf{0-Demo} & \textbf{No Pretr.} & \textbf{Contact} & \textbf{Regime Sw.} & \textbf{Tact.\ Map} & \textbf{Affect} & \textbf{Skills} & \textbf{Goal ID} & \textbf{Env.} \\
+\midrule
+Demo 10 (\texttt{sim.js}) & Yes & Yes & Yes & Yes & Part.\textsuperscript{a} & Yes & Yes\textsuperscript{b} & Part.\textsuperscript{c} & Custom \\
+Baldassarre et al.~\cite{baldassarre2019} & Yes & Yes & Part. & No & No & Yes & No & Part. & Custom \\
+Ugur \& Piater~\cite{ugur2015} & Yes & Yes & Yes & No & No (Vis.) & No & Yes & No & Real \\
+IMGEP / Autotelic~\cite{forestier2022,colas2022} & Yes & Yes & Part. & No & No & Yes & Part. & Yes & Std/Real \\
+Skills-to-Symbols~\cite{konidaris2018,kumar2024} & Part. & Part. & Part. & No & No & No & Yes & No & Std/Real \\
+ACT-R / Soar~\cite{anderson2004,laird2012} & Yes & Yes & No & Part. & No & Yes & Yes & No & Symb. \\
+Active Inference~\cite{lanillos2021,pezzato2020} & Yes & Yes & Part. & Yes & No & Part. & No & No & Real \\
+IT\&E / MOLe / MBCD~\cite{cully2015,nagabandi2019,alegre2021} & Yes & No\textsuperscript{d} & Part. & Yes & No & No & No & No & Std/Real \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\begin{flushleft}
+\scriptsize \textsuperscript{a}Uses touch \texttt{bumpGrid} for pathing, but leaks \texttt{computeTIoU} (Leak~L1) into Focus/Frustration/hold. \textsuperscript{b}Skill monitor leaks \texttt{world.gustActive} (Leak~L2). \textsuperscript{c}Fixed 6-channel contrastive scorer with \texttt{angNeedBoost} and teacher-coupled curriculum (L4, L5). \textsuperscript{d}\texttt{MBCD} needs no offline pretraining, whereas \texttt{IT\&E} and \texttt{MOLe} require heavy offline priors; none includes tactile mapping or compiled skills.
+\end{flushleft}
+\end{table}
+
+\noindent\textbf{Whole-system verdict (Q3).} Demo~10 is \textbf{not} a brand-new scientific paradigm---every axis in Table~\ref{tab:whole} belongs to an established research tradition, and developmental robotics~\cite{oudeyer2007,ugur2015,baldassarre2019} plus cognitive architectures~\cite{anderson2004,laird2012} already envisioned this exact style of self-directed, skill-compiling autonomous agent. What \emph{is} genuinely uncommon---and explains why watching Demo~10 feels startlingly different from contemporary robot-learning papers---is its \textbf{horizontal integration inside an explicit white-box, zero-demo, zero-pretraining, multi-regime contact-manipulation loop}. Almost all modern manipulation papers trade away horizontal autonomy for vertical depth (e.g., visual generalization via diffusion policies or 4-million-step RL on stationary physics), whereas Demo~10 trades away vertical perceptual generality (using clean low-D states, custom viscous physics, and leaks L1--L5) to close all eight loops simultaneously in real time.
+
+% ============================================================================
+\section{Standing on Push-T Benchmarks (Q4)}
+% ============================================================================
+
+Because \texttt{curious\_tpush} adopts the iconic T-block silhouette popularized by Chi et al.~\cite{chi2023}, it is tempting to ask: \emph{how does Demo~10 score against Push-T benchmarks?} Answering honestly requires first auditing the severe physical and evaluation gap between \texttt{sim.js} and standard Push-T, and then comparing paradigms across the axes that actually matter.
+
+\subsection{Why Raw Scores Cannot Be Equated: The \texorpdfstring{\texttt{sim.js} vs.\ \texttt{gym-pusht}}{sim.js vs. gym-pusht} Gap}
+
+Standard Push-T (originally introduced as a benchmark in Implicit Behavioral Cloning~\cite{florence2022} and standardized by Diffusion Policy~\cite{chi2023} and Hugging Face \texttt{LeRobot}~\cite{cadene2024lerobot}) differs from \path{demos/10_frustration_cycle_breaker/sim.js} in five major ways:
+\begin{enumerate}
+  \setlength{\itemsep}{1.5pt}
+  \item \textbf{Contact and friction mechanics:} Standard Push-T runs in \texttt{pymunk} (2D Chipmunk rigid-body impulse physics with position-controlled pusher velocity and dry-friction-like damping), where high-stiffness impacts create sudden nonlinear rotations. By contrast, \texttt{sim.js} integrates a smooth spring-damper contact law ($K_c = 125$) with viscous Newtonian drag whose rotational dynamics are strictly linear in contact wrench (Eq.~\eqref{eq:exact-pivot}).
+  \item \textbf{Force/wrench observability:} Standard Push-T provides either 96$\times$96 RGB images or 9 block keypoints plus 2D pusher position---with \emph{zero} contact force or torque sensors. Demo~10 receives exact 60\,Hz object-frame contact wrench $(f_x, f_y, \tau_0)$, true object pose/twist, and pusher velocity.
+  \item \textbf{Success criterion:} Standard Push-T evaluates continuous target coverage ratio (IoU / overlap, capped at 1.0) over 300 steps, with strict binary success defined at $\ge 95\%$ overlap in \texttt{gym-pusht} / \texttt{LeRobot}~\cite{cadene2024lerobot} (and $95\%$ overlap or distance/angle tolerance in Chi et al.~\cite{chi2023} and Ma et al.~\cite{ma2026esm}). Demo~10 scores goal completion at a looser $78\%$ IoU threshold (\texttt{GOAL\_IOU\_THRESH = 0.78}) and resets or relocates pads continuously across a 360--400\,s lifetime.
+  \item \textbf{Task non-stationarity and supervision:} Standard Push-T keeps mass, pivot, friction, and target pad fixed across all episodes, and gives imitation learners 200 human demonstrations~\cite{chi2023} (or offline trajectories for world models~\cite{zhou2025dinowm}). Demo~10 receives \emph{zero} demonstrations and must survive mid-run switches across four hidden-pivot/friction regimes plus gusts, while discovering which pad yields sparse reward.
+  \item \textbf{Leaks and compute:} Demo~10 runs in milliseconds per tick on a single CPU thread (360--400\,s simulated time $\approx 21{,}600$--$24{,}000$ environment steps, taking a few seconds headless), but currently benefits from Leaks~L1--L5 (Table~\ref{tab:leaks}).
+\end{enumerate}
+
+\subsection{Benchmark Comparison Across Four Paradigms}
+
+To position Demo~10 cleanly without conflating incompatible physics, Table~\ref{tab:pusht} juxtaposes four distinct Push-T paradigms from verified primary literature: (1)~offline imitation learning~\cite{florence2022,shafiullah2022,chi2023,lee2024vqbet,cadene2024lerobot}, (2)~visual world-model planning~\cite{hafner2023,zhou2025dinowm}, (3)~zero-demo online RL from scratch~\cite{ma2026esm}, and (4)~Demo~10's online white-box cognitive-control loop.
+
+\begin{table}[t]
+\centering
+\caption{Multi-axis standing on Push-T across paradigms. Benchmark numbers come strictly from primary sources~\cite{chi2023,lee2024vqbet,cadene2024lerobot,zhou2025dinowm,ma2026esm} and verified headless execution of Demo~10 (\texttt{verify.js}). Direct score comparisons are invalid across the physics divider (\texttt{pymunk} vs.\ custom \texttt{sim.js}).}
+\label{tab:pusht}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}p{1.35cm} c >{\raggedright\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}p{1.45cm}}
+\toprule
+\textbf{Method} & \textbf{Obs.} & \textbf{Demos} & \textbf{Data / Steps} & \textbf{Push-T Score} & \textbf{Goal ID} & \textbf{Phys.\ Shift} \\
+\midrule
+\multicolumn{7}{l}{\emph{Standard \texttt{pymunk} Push-T (stationary physics, no wrench sensor, 95\% overlap = strict success):}} \\
+LSTM-GMM~\cite{chi2023} & St./RGB & 200 & Offline BC & 0.67/0.61 (St), 0.69/0.54 (Vis)\textsuperscript{a} & No & No \\
+IBC~\cite{florence2022,chi2023} & St./RGB & 200 & Offline EBM & 0.90/0.84 (St), 0.75/0.64 (Vis)\textsuperscript{a} & No & No \\
+BeT~\cite{shafiullah2022,chi2023} & St./RGB & 200 & Offline Trans. & 0.79/0.70 (St), 0.78/0.66 (Vis)\textsuperscript{a} & No & No \\
+DiffPolicy-C~\cite{chi2023} & St./RGB & 200 & Offline Diff. & \textbf{0.95/0.91} (St), \textbf{0.91/0.84} (Vis)\textsuperscript{a} & No & No \\
+\quad Real UR5~\cite{chi2023} & RGB & 136 & Offline Diff. & 0.80 IoU, 95\% succ.\ (22.9\,s) & No & No \\
+VQ-BeT~\cite{lee2024vqbet} & St./RGB & 200 & Offline VQ & 0.78 (St) / 0.68 (Vis) final IoU\textsuperscript{b} & No & No \\
+\quad LeRobot~\cite{cadene2024lerobot} & Kpt/RGB & 200 & 500 eval eps & Diff: 0.966 ovlp (71--75\% succ.)\textsuperscript{c} & No & No \\
+\midrule
+DreamerV3~\cite{hafner2023,zhou2025dinowm} & RGB & 0 & Offline traj. & 0.30 success~\cite{zhou2025dinowm} & Goal img & No \\
+DINO-WM~\cite{zhou2025dinowm} & RGB & 0 & Offline traj. & \textbf{0.90} success (CEM plan) & Goal img & No \\
+\midrule
+PPO/TD3/QSM~\cite{ma2026esm} & Rel.\ st. & \textbf{0} & 4,000,000 & \textbf{0\%} on T-block (sparse) & No & No \\
+SAC~\cite{ma2026esm} & Rel.\ st. & \textbf{0} & 4,000,000 & 66.3\% all; \textbf{0\%} on T-block & No & No \\
+ESM (Diff.\ RL)~\cite{ma2026esm} & Rel.\ st. & \textbf{0} & 4,000,000 & \textbf{100\%} on T (21.1 steps)\textsuperscript{d} & No & Zero-shot\textsuperscript{d} \\
+\midrule
+\multicolumn{7}{l}{\emph{Custom viscous \texttt{sim.js} Push-T (exact 60\,Hz wrench, 78\% IoU threshold, leaks L1--L5):}} \\
+Demo 10 (\texttt{verify.js}) & Pose+wr. & \textbf{0} & \textbf{21.6k--24k} (CPU online) & S1: 8.63/400\,s; S2: 6.38/360\,s (78\% IoU) & Part.\ (L4--5) & \textbf{Yes} (4 reg.; Ice weak) \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\begin{flushleft}
+\scriptsize \textsuperscript{a}Chi et al.~\cite{chi2023} Table~1 format: \texttt{max / avg last 10 checkpoints} target coverage over 3 seeds $\times$ 50 evals. \textsuperscript{b}Lee et al.~\cite{lee2024vqbet} unconditional Push-T final IoU (DiffPolicy-C scored 0.73 state / 0.66 image on the same final-IoU metric; VQ-BeT runs 5$\times$--25$\times$ faster). \textsuperscript{c}LeRobot \texttt{diffusion\_pusht\_keypoints} achieves 0.966 avg max overlap and 71.0--74.7\% strict $\ge 95\%$ success; \texttt{vqbet\_pusht} achieves 0.895 overlap and 63.8\% success~\cite{cadene2024lerobot}. \textsuperscript{d}Ma et al.~\cite{ma2026esm} train online with a reverse curriculum over T/C/L blocks (4M steps), achieving 100\% on T, 61\% zero-shot on unseen I-block, and 3/3 real-world T trials across added weights/friction without online system ID.
+\end{flushleft}
+\end{table}
+
+\subsection{Three Crucial Takeaways from the Benchmark Landscape}
+
+Reading Table~\ref{tab:pusht} skeptically yields three clarifying lessons:
+
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{Push-T from scratch without demos is genuinely brutal for standard RL.} The 2026 study by Ma et al.~\cite{ma2026esm} (read in full) provides the sharpest external reality check in our entire literature search. Even when given exact block-frame relative state and a reverse curriculum~\cite{florensa2017} for \textbf{4,000,000 environment steps}, standard model-free RL algorithms (\texttt{PPO}, \texttt{TD3}, \texttt{SAC}, \texttt{QVPO}, \texttt{DACER}, \texttt{QSM}) all score \textbf{0\% on the T-block} under sparse reward! Only their specialized entropy-guided diffusion RL (\texttt{ESM}) cracks Push-T from scratch---and still needs 4 million steps to do so. Why? Because pushing a concave T-block requires multi-modal contact switching (disengaging, circling around a lobe, and re-engaging on a different face), which unimodal Gaussian exploration destroys.
+  \item \textbf{Where Demo~10 wins and where it loses.} Demo~10 cannot touch Diffusion Policy's~\cite{chi2023} or DINO-WM's~\cite{zhou2025dinowm} visual generality (raw pixels, 95\% overlap precision, real UR5 deployment), nor ESM's~\cite{ma2026esm} 100\% accuracy and 61\% zero-shot transfer to unseen I-blocks in \texttt{pymunk}. Conversely, Demo~10 solves concave T-block pushing from scratch in $\sim 2\times 10^4$ steps ($\sim 200\times$ fewer steps than ESM, with zero demonstrations and zero neural network training) \emph{and} explicitly adapts online across abrupt hidden-pivot and friction shifts. It achieves this dramatic sample efficiency precisely because it \emph{factorizes} the problem into explicit white-box physics ($\hat{G}$), explicit spatial pathing (\texttt{bumpGrid} + Dijkstra), explicit contact affordances, and explicit multi-step rollouts instead of asking a single neural policy to discover Euclidean geometry and Newtonian mechanics from sparse scalar reward.
+  \item \textbf{The catch: factorization vs.\ custom-world advantage.} Right now, we cannot cleanly separate how much of Demo~10's $200\times$ step advantage comes from \emph{principled white-box factorization} versus \emph{easier viscous physics, exact wrench telemetry, 78\% IoU, and Leaks L1--L5}. Until Demo~10 is ported to \texttt{pymunk} without wrench oracles and without L1--L2, any head-to-head claim against Push-T benchmarks would be premature.
+\end{enumerate}
+
+% ============================================================================
+\section{Gaps, Honest Verdict, and Pre-Registerable Kill Criteria}
+\label{sec:verdict}
+% ============================================================================
+
+\subsection{The Honest Verdict: Is Demo~10 Categorically New?}
+
+Returning directly to the motivating question---whether Demo~10 is a genuinely new approach or a convincing mirage built from known parts---the evidence supports a disciplined, three-part verdict: \textbf{Conditional Architectural Novelty (Not Yet Verified)}.
+
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{Not novel at the component level.} Every individual module inside Demo~10 has an established 15--40 year literature (Table~\ref{tab:pieces}): RLS mobility identification, Soft-MOSAIC multiple models~\cite{haruno2001}, reconsolidation~\cite{gershman2017}, occupancy grids~\cite{elfes1989}, affordance learning~\cite{sahin2007,baldassarre2019}, impedance/admittance control~\cite{hogan1985}, boredom-curiosity drives~\cite{yu2019}, deadlock frustration~\cite{jauffret2013}, skill chaining~\cite{konidaris2009}, and production compilation~\cite{anderson2004}.
+  \item \textbf{Not a new paradigm in principle, \emph{but} a rare and valuable engineering quadrant in practice.} Conceptually, Demo~10 belongs to developmental/cognitive robotics coupled with model-based hierarchical control. Practically, however, almost nobody in contemporary manipulation research is building \emph{zero-demo, zero-pretraining, white-box factorized agents} that simultaneously learn touch geometry, multi-regime physics, sparse goals, compliant finishing, limit-cycle escape, and live-model-verified procedural macros online in $10^4$ steps on a CPU. As Table~\ref{tab:pusht} proves, modern Push-T research has bifurcated into offline imitation/world-models (high precision, zero online adaptation) and million-step deep RL (zero demos, brittle/expensive exploration). Demo~10 shows concretely how factorized online cognitive control can bypass the million-step exploration wall on concave non-prehensile manipulation---and contributes two crisp micro-refinements worth isolating: (a)~relaxing Boredom vs.\ non-relaxing episode-envelope Frustration for limit-cycle escape, and (b)~$O(N)$ live-model rollout arbitration decoupling global polar-log skill geometry from per-regime physics confidence.
+  \item \textbf{Why the verdict is \emph{Conditional} (not yet publishable as-is).} Three unresolved weaknesses block any stronger claim today: (i)~Leaks \textbf{L1} (\texttt{computeTIoU}) and \textbf{L2} (\texttt{world.gustActive}) violate strict shape-blindness and disturbance-blindness; (ii)~Suite~2 demonstrates a $-10.5\%$ net regression under unstructured regime switching because \texttt{joltEscape} destabilizes low-friction \texttt{Ice} ($2.00 \to 1.13$); and (iii)~custom linear-in-wrench viscous physics with exact wrench telemetry makes system ID far easier than dry Coulomb \texttt{pymunk} Push-T.
+\end{enumerate}
+
+\subsection{Five Pre-Registerable Kill Criteria}
+
+Following the experimental discipline established in \texttt{five\_fields}~\cite{simmons2026fivefields} and \texttt{mode\_switch\_g}~\cite{simmons2026modeswitch}, the right next step is \emph{not} adding more modules to Demo~10, but running five sequential, falsifiable kill tests designed to break the architecture if its gains rely on leaks or custom-simulator luck:
+
+\begin{description}
+  \setlength{\itemsep}{2pt}
+  \item[K1 --- Leak Excision Parity (Cheapest First Step):] Remove all agent calls to \texttt{computeTIoU} (L1)---replacing them with an overlap surrogate computed strictly from the agent's own touch-built \texttt{bumpGrid} or learned pose cost $\hat{J}(s)$---and remove \texttt{world.gustActive} (L2) from \texttt{updateSkillSystem}, relying solely on prediction residual spikes $S_t$. \emph{Kill condition:} if Suite~1 Ch.5 completions collapse back to Demo~09 ($\le 1.0$) or Suite~2 drops $>20\%$ once L1--L2 are patched, the current tactile-autonomy claim fails.
+  \item[K2 --- Dry Coulomb / \texttt{pymunk} Port Without Wrench Oracle:] Port the agent (or build a clean Python mirror) onto standard \texttt{gym-pusht} (\texttt{pymunk}) at the $95\%$ overlap criterion without a contact-wrench sensor, estimating contact impulses purely from observed pusher-block kinematics and replacing linear RLS with a minimal nonlinear/polynomial or GP limit-surface model~\cite{zhou2016,bauza2018}. \emph{Kill condition:} if sample efficiency degrades beyond $2\times 10^5$ steps or strict $95\%$ overlap success stays below $50\%$ on stationary Push-T, the white-box factorization does not survive realistic dry-friction contact physics.
+  \item[K3 --- Unseen Non-T Geometry Transfer:] Without changing a single agent constant, replace the T-block with unseen concave and asymmetric shapes (L-block, C-block, U-block, and I-block as in Ma et al.~\cite{ma2026esm}), verifying zero reliance on \texttt{T\_BOXES}. \emph{Kill condition:} if touch mapping, affordance discovery, and polar-log skills fail to generalize across shape families, the loop is overfit to T-block proportions.
+  \item[K4 --- Uncertainty-Aware \texttt{Ice} Escape Fix:] Replace Demo~10's heuristic friction-scaled \texttt{joltEscape} with an energy-/coasting-bounded escape rollout that respects learned low damping $\hat{\mu}_{\text{lin}}$, and test whether Frustration can simultaneously preserve Suite~1's $+28\%$ curriculum gain \emph{and} beat Demo~09 on Suite~2 across all four regimes including \texttt{Ice}. \emph{Kill condition:} if no single parameterization beats Demo~09 on both Suite~1 and Suite~2, the Frustration escape module is overfitting a single regime distribution.
+  \item[K5 --- Pre-Registered Held-Out Ablation ($N \ge 30$ Seeds):] Lock all hyperparameters on seeds \texttt{101..808}, then evaluate on 30--50 held-out seeds with paired 95\% bootstrap confidence intervals across six arms: (1)~Full Demo~10 (leak-free), (2)~No Frustration ($R_t=0$), (3)~No Skill Bank, (4)~No Reconsolidation, (5)~Single-Slot Fast RLS (no MOSAIC bank, echoing \texttt{mode\_switch\_g}'s drop-and-relearn baseline~\cite{simmons2026modeswitch}), and (6)~No Boredom-Inhibited Focus. \emph{Kill condition:} prune any module whose removal does not degrade held-out performance outside the 95\% CI.
+\end{description}
+
+% ============================================================================
+\section{Search Coverage and Note on AI Collaboration}
+% ============================================================================
+
+\noindent\textbf{Search coverage.} Literature discovery proceeded in five waves: (1)~classical and data-driven planar pushing mechanics, limit surfaces, hybrid MPC, and MPCC~\cite{mason1986,goyal1991,lynch1996,zhou2016,bauza2017,bauza2018,hogan2020,stuber2020,song2020,moura2022,ferrandis2023}; (2)~multiple-model control, MOSAIC, memory reconsolidation, dual control, and fast robot adaptation~\cite{wolpert1998,haruno2001,narendra1997,kuipers2010,mesbah2018,nader2000,gershman2017,heald2021,cully2015,nagabandi2019,alegre2021}; (3)~compliant control, occupancy grids, interactive perception, and affordance learning~\cite{hogan1985,elfes1989,bohg2017,sahin2007,montesano2008,jamone2016,ugur2015,baldassarre2019}; (4)~computational neuromodulation, curiosity, boredom, deadlock frustration, skills, cognitive architectures, autotelic developmental robotics, and active inference~\cite{doya2002,yudayan2005,astonjones2005,schmidhuber1991,schmidhuber2010,oudeyer2007,yu2019,jauffret2013,moerland2018,canamero2019,lewis2016,gerstner2018,sutton1999,konidaris2009,konidaris2018,konidaris2026,metzen2013,kumar2024,anderson2004,laird2012,theraulaz1999,forestier2022,colas2022,lanillos2021,pezzato2020}; and (5)~curriculum learning and Push-T benchmarks across imitation, world models, and online RL~\cite{bengio2009,florensa2017,narvekar2020,florence2022,shafiullah2022,chi2023,lee2024vqbet,cadene2024lerobot,hafner2023,zhou2025dinowm,ma2026esm}. All 69 entries in \texttt{refs.bib} were verified via DOI/URL searches and audited by \texttt{check\_refs.py} (0 errors, 0 uncited keys); full reading provenance is logged in \texttt{REFERENCES\_AUDIT.md}. Key gaps in our search remain around tactile-only 3D shape reconstruction (e.g., GelSight/visuotactile pushing) and non-English robotics venues.
+
+\noindent\textbf{Note on AI collaboration.} This survey was authored by Von Simmons and Gemini (Google DeepMind, medium reasoning effort). Gemini read all 2,855 lines of \texttt{demos/10\_frustration\_cycle\_breaker/sim.js} and \texttt{verify.js}, executed \texttt{verify.js} to confirm benchmark metrics, derived the mathematical anatomy and leaks ledger directly from source code, conducted web literature searches and full-text reading of primary Push-T and affect/developmental papers, compiled \texttt{refs.bib}, drafted the LaTeX manuscript, and verified compilation with \texttt{pdflatex}, \texttt{bibtex}, and \texttt{check\_refs.py}. Von Simmons set the skeptical mandate, research questions, untouched-snapshot policy, and final editorial judgment.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}
