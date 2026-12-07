@@ -29,6 +29,7 @@
 
   <div class="buttons">
     <a class="btn" href="paper/curious_manipulator_paper.pdf">Paper (PDF)</a>
+    <a class="btn alt" href="#video">Video</a>
     <a class="btn alt" href="K2-thru-K5/">Live Lab (K2–K5)</a>
     <a class="btn alt" href="#tests">Kill Tests</a>
     <a class="btn alt" href="#lineage">Lineage</a>
@@ -63,6 +64,15 @@
   </ul>
   <p class="note">Full plain-language discussion in <a href="#learned">What we learned</a>, near the end of the page.</p>
 </div>
+
+<h2 id="video">Video overview</h2>
+<p>A 53-second walkthrough rendered directly from real held-out simulation trajectories (<code>K2-thru-K5/sim.js</code> and native <code>Chipmunk2D 7.0.3</code>): blank-slate coaching &amp; live touch mapping, zero-edit unseen <code>L</code> and <code>U</code> shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from <code>mode_switch_g</code>, strict <code>&gt;95%</code> overlap on standard <code>PushT-v0</code> without a wrench sensor, and our honest K1–K5 scoreboard.</p>
+<figure class="video-figure">
+  <video controls playsinline preload="metadata" poster="site/media/poster.jpg">
+    <source src="site/media/curious_manipulator.mp4" type="video/mp4">
+  </video>
+  <figcaption><b>Rendered directly from real simulation runs (0 mockups).</b> Regenerable from scratch via <code>node tools/capture_video_tracks.js &amp;&amp; python3 tools/render_video.py</code>. Direct file: <a href="site/media/curious_manipulator.mp4"><code>site/media/curious_manipulator.mp4</code></a>.</figcaption>
+</figure>
 
 <h2 id="design">The design at a glance</h2>
 <p>This diagram shows the full system we set out to build, drawn like a control-engineering schematic so readers from different fields can see what talks to what. Each box is one clear role; each arrow is a signal. Small tags on each block show how it fared in the K1–K5 kill tests (blue = passed / load-bearing; red = killed or neutral prune candidate).</p>

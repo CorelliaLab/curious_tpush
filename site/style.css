@@ -39,19 +39,21 @@ main { max-width: 800px; margin: 0 auto; padding: 48px 18px 96px; }
   border: 1px solid var(--c2); color: var(--c2); padding: 5px 10px; border-radius: 3px; margin-top: .85em; }
 
 /* slugbot_recursive-inspired pill buttons & sub-links */
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 20px 0 8px; font-family: var(--sans); }
-.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 999px;
-  background: var(--ink); color: var(--paper); text-decoration: none; font-size: 14px; font-weight: 500;
+.buttons { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 20px 0 8px; font-family: var(--sans); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+  background: var(--ink); color: var(--paper); text-decoration: none; font-size: 13.5px; font-weight: 500;
   border: 1px solid var(--ink); transition: opacity .15s, transform .12s; }
 .btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--rule); }
 .btn:hover { opacity: .86; transform: translateY(-1px); }
 .morelinks { margin: 10px 0 0; font: 13.5px/1.5 var(--sans); color: var(--muted); text-align: center; }
 .morelinks a { color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
 
-/* hero progression strip (slugbot_recursive style) */
+/* hero progression strip & embedded video (slugbot_recursive style) */
 figure.hero-figure { margin: 26px 0 28px; }
 figure.hero-figure img { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--rule); background: #fff; padding: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
 figure.hero-figure figcaption { font: 13.5px/1.55 var(--serif); color: var(--muted); margin-top: 10px; }
+figure.video-figure { margin: 1.2em 0 1.8em; }
+figure.video-figure video { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--rule); background: #11161f; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
 
 .abstract { font-size: .95em; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: .95em 0; margin: 1.4em 0 1.6em; }
 .abstract b { font-family: var(--sans); font-size: .85em; letter-spacing: .03em; }
