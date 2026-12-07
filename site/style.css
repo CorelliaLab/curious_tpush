@@ -90,7 +90,8 @@ th { font: 600 11.5px/1.35 var(--sans); color: var(--muted); text-transform: upp
 .pill-neutral { background: rgba(181,124,22,.16); color: var(--c4); }
 
 /* launch cards for full-screen labs */
-.lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 1.2em 0 1.6em; font-family: var(--sans); }
+.lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 1.2em 0 1.6em; font-family: var(--sans); }
+@media (max-width: 640px) { .lab-grid { grid-template-columns: 1fr; } }
 .lab-card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform .14s, border-color .14s; }
 .lab-card:hover { transform: translateY(-2px); border-color: var(--teal); }
 .lab-card.featured { border: 1.5px solid var(--teal); background: linear-gradient(180deg, var(--teal-soft), var(--card) 68%); }
@@ -98,6 +99,14 @@ th { font: 600 11.5px/1.35 var(--sans); color: var(--muted); text-transform: upp
 .lab-card h4 { font-style: normal; font-size: 16px; margin: .3em 0 .35em; color: var(--ink); }
 .lab-card p { margin: 0; font-size: 13.5px; line-height: 1.48; color: var(--muted); }
 .lab-card .go { margin-top: auto; padding-top: 10px; font-size: 13px; font-weight: 600; color: var(--teal); }
+
+/* looping behavior GIF showcase */
+.gif-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 1.1em 0 1.6em; }
+@media (max-width: 640px) { .gif-grid { grid-template-columns: 1fr; } }
+.gif-card { margin: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.gif-card img { width: 100%; display: block; background: #121720; }
+.gif-card figcaption { padding: 10px 13px 12px; margin: 0; font: 13px/1.45 var(--sans); color: var(--muted); border-top: 1px solid var(--rule); }
+.gif-card figcaption b { color: var(--ink); display: block; margin-bottom: 2px; }
 
 /* simulations */
 .sim { border: 1px solid var(--rule); border-radius: 6px; padding: 12px; margin: 1.5em 0; background: var(--paper);

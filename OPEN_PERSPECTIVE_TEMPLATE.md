@@ -208,7 +208,40 @@ Run `python3 tools/page_to_md.py` before every push so `PERSPECTIVE.md` matches 
 - [ ] No sideways page scroll at 390 px; no console errors; the light/dark toggle works and every sim, key and diagram reads well in both modes
 - [ ] References have DOIs or URLs and read-status tags; no invented entries
 - [ ] AI credit, date, licences and the issues link are in the footer and README
+- [ ] If the page includes a narrated video, verify A/V durations match, WebVTT captions load, and a decoded-audio check shows zero periodic dropouts
 - [ ] The Pages deploy for the last commit succeeded
+
+---
+
+## 13. Narrated walkthrough videos, clean voiceover, and behavior GIFs (optional)
+
+An Open Perspective page can include a calm, ~2–3 minute narrated video (`#video`, linked from a pill button near the top) plus 3–4 short looping GIFs of standout agent behaviors (useful both on the page and near the top of `README.md` for GitHub visitors).
+
+### Visual and editorial style (Disney Research / ETH Zürich pattern)
+
+- **Audio-first timeline locking.** Synthesize every spoken segment *first*, measure its exact duration, and size each video scene from those durations plus natural breathing pauses (`0.5–0.8 s` between sentences, `1.8 s` for quiet chapter title cards). Never force a narrator to rush over fixed clip lengths.
+- **Calm, measured voiceover.** Use a warm, steady neural voice slightly slowed down (for example `edge-tts` with `en-US-BrianNeural` at `--rate="-6%"`, adding a polite ~1 s pause + retry backoff between calls). Keep sentences plain, direct, and honest—include kills and limitations in the narration just as plainly as passes.
+- **Uncluttered motion.** Open with a clean title card, crossfade into live footage under the intro thesis, separate acts with minimalist chapter divider cards (`01 / 05`, `02 / 05`, …), and use crisp side-by-side labels (`With X` vs. `Without X`) with animated progress/metric bars rather than walls of dense text.
+- **Dense trails & smooth pacing.** Capture simulation states at calm viewing speed (`2×–3×` real time) and store dense ring-buffer trails (every 2–3 physics ticks) so motion arcs render as smooth curves instead of jagged polygons.
+- **Always ship WebVTT captions and web-streamable MP4.** Encode as `1280×720` @ `30 FPS` `H.264` (`yuv420p`, `crf 22–23`) + `48 kHz` stereo `AAC` (`128 kbps`) with `movflags=+faststart` (so browsers start playing immediately), a crisp `poster.jpg`, and a synced `<track kind="captions" src="...vtt" srclang="en" label="English" default>`.
+
+### Ensuring clean, pop-free voiceover audio (critical PyAV / FFmpeg checklist)
+
+When building narrated videos programmatically with `PyAV` (`av`) and `Pillow`, one subtle FFmpeg memory-layout behavior will ruin the voiceover if missed:
+
+1. **Always slice resampled PCM planes to exact sample byte counts (`[: out_f.samples * 2]`).** FFmpeg aligns audio plane buffers to SIMD boundaries, so `bytes(out_f.planes[0])` is routinely **longer** than `out_f.samples * bytes_per_sample` (e.g., 128 trailing zero bytes per 24 ms frame). Appending the full buffer injects periodic ~1–2 ms silence dropouts ~40 times per second—making the narrator sound like they are speaking through a spinning fan. Always extract strictly `bytes(out_f.planes[0])[: out_f.samples * 2]` (for `s16` mono).
+2. **Apply 5 ms anti-pop micro-fades on every segment.** Ramp the first and last `240` samples (5 ms at 48 kHz) of each synthesized clip linearly from/to zero so segment joins never produce DC clicks.
+3. **Feed exact `frame_size` chunks into the AAC encoder.** Pad the master PCM buffer with trailing silence to a multiple of `astream.codec_context.frame_size` (typically `1024` samples), increment `af.pts` cleanly by `chunk_samples`, and when calling `af.planes[0].update(...)`, zero-pad only if `af.planes[0].buffer_size > len(chunk)`.
+4. **Run a post-encode audio continuity audit before shipping.** Decode the finished `.mp4` back through `PyAV` and verify:
+   - `video_duration ≈ audio_duration` (within `< 0.05 s`),
+   - active speech RMS energy is present (~65–80% of chunks active), and
+   - there are **zero** periodic short zero-runs (`20–300` samples spaced every `~1024–1152` samples) during active speech.
+
+### Looping behavior GIFs
+
+- Capture 3–4 short (4–6 s) real clips that show distinct qualitative behaviors (sweeping navigation arcs, nimble micro-adjustments, live map building, or recovery from a sudden dynamics change).
+- Render at `560 px` width, `15–20 FPS`, quantized to a shared `96`-color adaptive palette (`dither=NONE`, `optimize=True`, ~1 s hold on the final frame) so each GIF stays crisp and under `~250 KB`.
+- Embed them in a 2×2 grid on the page *and* in a 2×2 Markdown table near the top of `README.md`.
 
 ---
 
@@ -217,5 +250,6 @@ Run `python3 tools/page_to_md.py` before every push so `PERSPECTIVE.md` matches 
 - 2026-12-04: First version, from *Five Fields in 2D* (Von Simmons with Claude Opus 5.5).
 - 2026-12-04: Added the light/dark toggle with a pixel-art icon under the ☰ button (`lib/theme.js`).
 - 2026-12-04: Added the required text version for agents, `PERSPECTIVE.md`, generated by `tools/page_to_md.py` and checked in CI.
+- 2026-12-06: Added Section 13 documenting Disney-Research-style narrated walkthrough videos, clean PyAV/AAC audio practices (SIMD plane slicing, micro-fades, continuity audit), WebVTT captions, and looping behavior GIFs (from *Curious Manipulation in 2D*, Von Simmons with Gemini).
 
-*Template derived from Five Fields in 2D and Slugbot (Von Simmons and Claude Opus 5.5, 2026). CC BY 4.0.*
+*Template derived from Five Fields in 2D, Slugbot, and Curious Manipulation in 2D (Von Simmons with Claude Opus 5.5 and Gemini, 2026). CC BY 4.0.*
