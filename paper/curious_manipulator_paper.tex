@@ -1,0 +1,371 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,textwidth=6.5in,textheight=9.25in,top=0.75in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{url}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\setlength{\parskip}{3pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.0ex \@plus -.5ex \@minus -.2ex}{0.9ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.4ex \@plus -.5ex \@minus -.2ex}{0.5ex}{\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.0ex \@plus -.5ex \@minus -.2ex}{0.4ex}{\normalfont\normalsize\itshape}}
+\makeatother
+\setlength{\abovecaptionskip}{4pt}\setlength{\belowcaptionskip}{6pt}
+\setlength{\bibsep}{1pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+\fancypagestyle{first}{\fancyhf{}\fancyfoot[L]{\footnotesize Open Perspective Technical Paper, December 6, 2026. Live page: \url{https://corellialab.github.io/curious_tpush/} $\cdot$ Source: \url{https://github.com/CorelliaLab/curious_tpush}. Text CC BY 4.0; code MIT.}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\SE}{\mathrm{SE}(2)}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\softmax}{\operatorname{softmax}}
+
+\title{\vspace{-1.4em}\textbf{Curious Manipulation by Coaching, Touch, and Frozen Physics Memory}\\[0.25em]
+\large A White-Box Factorized Control Study in Non-Convex Planar Pushing:\\
+Lineage from \texttt{mode\_switch\_g}, Five Falsifiable Kill Tests (K1--K5), and a 30-Seed Ablation Audit}
+
+\author{Von Simmons\thanks{Independent researcher. Contact / critique: \url{https://github.com/CorelliaLab/curious_tpush/issues}.} \quad with \quad Gemini\thanks{Google DeepMind (AI collaborator: simulation engineering, verification harnesses, literature synthesis, drafting, and site).}}
+\date{December 6, 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{first}
+
+\begin{abstract}
+\noindent\textbf{Epistemic scope.} This paper documents what we \emph{intended} to build, how we formalized and stress-tested it across five pre-registered kill criteria (K1--K5), what our automated leak checks and 516 held-out simulation runs reported, and which mechanisms failed to earn statistically significant lift. Because this codebase was built iteratively with an AI collaborator across several overlapping subfields, we avoid sweeping definitive claims; every simulation, leak guard, raw JSON trace, and runner is published so readers and independent agents can inspect and evaluate every result directly.
+
+\smallskip
+\noindent\textbf{Summary.} In our preceding Open Perspective (\texttt{mode\_switch\_g}~\cite{simmons2026modeswitch}), a discrete multi-slot memory archive failed to beat a single fast adaptive learner in low-dimensional 2D navigation because relearning from scratch took only $\sim$2~seconds. Here we move directly to the harder regime predicted by that failure: demonstration-free, non-convex planar pushing (\textsc{Push-T} and unseen shapes) under sparse rewards and abrupt hidden physics changes (shifted centers of gravity, low-friction ice, and wind gusts). Rather than training a black-box neural policy from offline human demonstrations or millions of reinforcement learning steps, we investigate a compact white-box factorized control architecture designed to learn by \emph{coaching} (a 5-chapter adaptive textbook), map unknown object silhouettes strictly from kinematic touch, maintain a Soft-MOSAIC multi-slot physics memory bank with maturity freezing, regulate precision via coupled Boredom/Focus homeostasis, and compile recurring contact sequences into live-checked procedural skills.
+
+\smallskip
+\noindent\textbf{Empirical outcomes (K1--K5).} After auditing an initial 10-demo exploratory prototype for six hidden oracle leaks~\cite{simmons2026modeswitch}, we excised all shape, overlap, gust, contact, and wrench oracles (verified by automated static leak guards with $0$ violations) and ran all five kill tests:
+\begin{enumerate}
+  \item \textbf{K1 (Leak excision, PASS):} Removing ground-truth shape overlap and gust flags left our touch-grid agent (\texttt{K1b}) outperforming leaked Demo~10 on 16 fresh held-out seeds ($7.06$ vs.\ $6.13$ full goals), whereas a shape-blind pose surrogate (\texttt{K1a}) collapsed to $0.00$.
+  \item \textbf{K2 (0-wrench control \& native Chipmunk2D \texttt{PushT-v0}, PASS):} Porting the factorized core to native \texttt{libchipmunk.so.7} (\texttt{Chipmunk2D 7.0.3}) + \texttt{Shapely} using only 5D state (zero demos, zero neural networks, zero wrench sensor) reached \textbf{80.0\%} ($40/50$) strict $>95\%$ overlap with all weights \emph{frozen} after 25 episodes ($5{,}576$ steps) and \textbf{88.0\%} ($44/50$) continual-online ($12{,}487$ steps), versus $0\%$ for standard online RL (\textsc{PPO/SAC/TD3}) and $4{,}000{,}000$ steps for online diffusion RL (\textsc{ESM})~\cite{ma2026esm}.
+  \item \textbf{K3 (Zero-edit unseen shapes, PASS):} Dropping four unseen shapes (\texttt{L}, \texttt{C}, \texttt{U}, \texttt{I}) into the zero-oracle simulator with zero agent edits yielded $4/4$ blank-slate transfer across 12 held-out seeds (mapping $63$--$79$ solid cells, reaching Textbook Ch.~$3.75$--$4.25$, and solving $4.00$--$6.33$ multi-regime goals per 360~s run).
+  \item \textbf{K4 (Ice escape fix, KILL):} Making Demo~10's \texttt{joltEscape} respect learned coasting friction did \emph{not} beat Demo~09 on 30 fresh held-out seeds (Suite~1: $6.70$ vs.\ $7.10$; Suite~2: $6.97$ vs.\ $7.83$; Ice: $1.03$ vs.\ $1.23$). Demo~10's earlier 8-seed jump was dev-seed variance.
+  \item \textbf{K5 (30-seed held-out factorial ablation, AUDITED):} Across 516 runs on fresh seeds \texttt{5001..5552}, exactly \textbf{two} modules carried massive, statistically significant weight ($p<0.0001$): the \textbf{Multi-Slot Physics Bank} ($+6.70 \pm 1.61^*$ S1, $+6.13 \pm 1.10^*$ S2 vs.\ perpetually plastic Single-Slot Fast RLS, which collapsed to $0.00$ / $0.83$) and \textbf{Boredom+Focus homeostasis} ($+5.07 \pm 1.69^*$ S1, $+4.83 \pm 1.26^*$ S2). In contrast, \textbf{Reconsolidation} ($+0.00 / -0.03$), \textbf{Frustration} ($-0.40 / -0.87$), and the \textbf{Procedural Skill Bank} ($-1.03 \pm 1.86$ S1, $+0.70 \pm 1.45$ S2) did not achieve statistically significant lift and are flagged as prune or redesign candidates.
+\end{enumerate}
+\end{abstract}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../site/figures/hero_strip.png}
+  \caption{\textbf{Blank-slate progression captured directly from \texttt{K2-thru-K5/sim.js} (held-out seed \texttt{5001}, zero oracles).} Left to right: (1) early blank-slate body/contact poking at $1.2\,$s; (2) touch-painted occupancy silhouette and sparse goal pad discovery ($22\,$s, Ch.~2); (3) coached precision alignment ($93\,$s, Ch.~3, 16 solves); (4) unannounced physics switch to \emph{Weighted Base} ($240\,$s, Multi-Slot Bank holding 2 specialist physics cards); (5) zero-edit transfer onto an unseen \texttt{L}-block ($119\,$s, Ch.~3) from a fresh blank slate.}
+  \label{fig:hero}
+\end{figure}
+
+% ============================================================================
+\section{Motivation and Lineage from \texttt{mode\_switch\_g}}
+\label{sec:lineage}
+
+This study is the direct empirical successor to \texttt{CorelliaLab/mode\_switch\_g}~\cite{simmons2026modeswitch} (which itself grew out of the multi-field plasticity audit in \texttt{CorelliaLab/five\_fields}~\cite{simmons2026fivefields}). In \texttt{mode\_switch\_g}, we tested a five-step confusion-driven mode-switching loop---low-plasticity exploitation, symmetric CUSUM surprise detection, active exploratory probing, model archiving, and recall---in two 2D worlds (four-corner foraging and circle tracking under wind, rocks, and flipped actuators).
+
+That study reached its pre-registered stop rule cleanly: active probing beat passive memory banks twice, and low-plasticity coasting preserved rock-avoidance maps ($8\times$ fewer collisions), yet the full discrete archive loop \emph{lost} on primary return-window error to a fair single continuous adaptive learner. The post-mortem identified the exact structural boundary: in low-dimensional 2D point-mass dynamics, a single continuous learner can re-identify a flipped motor matrix from scratch in $\sim 1.8\,$s, so the detection delay and open-loop probe burst of a discrete archive cost more than recall saved. The closing boundary map of \texttt{mode\_switch\_g} pointed to three concrete next steps:
+\begin{enumerate}
+  \item Replace hard binary alarm switches with \textbf{soft, continuous surprise modulation} (Soft-MOSAIC blending rather than brittle on/off mode flips).
+  \item Move to a \textbf{genuinely non-convex, contact-rich domain} where relearning from scratch is slow and where transient contact impulses actively corrupt a perpetually plastic single model.
+  \item Evaluate whether \textbf{coaching (curriculum shaping)} and \textbf{online tactile/skill accumulation} let a compact white-box controller solve sparse-reward manipulation from a blank slate without demonstrations or million-step deep RL.
+\end{enumerate}
+
+Planar non-prehensile pushing of a concave T-block (\textsc{Push-T})~\cite{florence2022,chi2023} is an ideal crucible for these questions. Pushing a concave body into a tight $\SE$ target pose requires breaking contact, circling around concave lobes, balancing simultaneous translation and rotation around an unknown center of mass/friction~\cite{mason1986,goyal1991,lynch1996,hogan2020}, and throttling down into millimeter-scale finishing nudges. Crucially, recent online RL evaluations on standard \texttt{pymunk} \textsc{Push-T} show that standard off-policy and on-policy RL baselines (\textsc{PPO, TD3, SAC, QVPO, DACER, QSM}) score \textbf{0\%} even after $4{,}000{,}000$ environment steps with a reverse curriculum, while specialized online diffusion RL (\textsc{ESM}) solves the task only after $4{,}000{,}000$ steps~\cite{ma2026esm}.
+
+We progressed through a 10-demo exploratory prototype arc (\texttt{demos/01}--\texttt{10}), froze Demo~10 untouched to run a 69-source literature and leak audit (\texttt{survey/}), exposed six hidden cheats/leaks (L1--L6), and formulated five sequential falsifiable kill tests (\textbf{K1--K5}). The present paper reports the complete leak-free unification (\texttt{K2-thru-K5/}) and native \texttt{Chipmunk2D} port (\texttt{K2\_pymunk\_port/}).
+
+% ============================================================================
+\section{What We Set Out to Build: Factorized White-Box Architecture}
+\label{sec:architecture}
+
+Across robotics, control theory, developmental psychology, and cognitive architectures, individual pieces of our system are well known~\cite{haruno2001,elfes1989,bohg2017,ugur2015,hogan1985,oudeyer2007,jauffret2013,konidaris2009,anderson2004,laird2012}. What we aimed to test is whether coupling them inside one transparent, zero-neural-network, CPU-rate ($\le 60\,\text{Hz}$) factorized loop lets an agent: (i) learn by \emph{coaching} (graduated tasks and sparse binary reward pings) rather than offline human demonstrations, (ii) discover arbitrary unseen object shapes strictly by bumping into them, (iii) adapt live across abrupt hidden physics shifts, and (iv) accumulate mastery on the job.
+
+\subsection{Zero-Oracle Sensing Contract and Kinematic Contact Estimation (K1--K3)}
+\label{sec:sensing}
+
+At step $t$, the environment in \texttt{K2-thru-K5/sim.js} exposes \emph{only} rigid-body kinematics and neutral visual landmarks:
+\begin{equation}
+  o_t = \big(p_t, \dot{p}_t, q_t, \dot{q}_t, \mathcal{P}_{\text{green}}, \mathcal{P}_{\text{blue}}, r_t\big),
+\end{equation}
+where $p_t \in \R^2$ is pusher position, $q_t = (x_t, y_t, \theta_t) \in \SE$ is the object's center pose, $\mathcal{P}_{\text{green}}, \mathcal{P}_{\text{blue}} \in \SE$ are two neutral visual landmark pads (only one of which currently triggers the binary sparse reward $r_t \in \{0, 1\}$, and which can be swapped live), and neither object polygon vertices, ground-truth overlap (IoU), wind-gust flags, contact booleans, nor contact wrenches $(f_x, f_y, \tau_0)$ are returned. Similarly, the native \texttt{Chipmunk2D} port (\texttt{K2\_pymunk\_port/agent.py}) observes strictly the standard 5D \texttt{PushT-v0} state $(p_x, p_y, x, y, \theta)$ plus the target pose.
+
+\paragraph{Kinematic contact and impulse estimation (\texttt{estimateKinematicContact}).}
+Because K2 removes the wrench sensor, the agent infers contact purely from proprioceptive and kinematic residuals. First, an online effector dynamics model predicts free-space pusher acceleration $\hat{a}_p = B_p u_{t-1} - \mu_p \dot{p}_{t-1}$. Any mismatch between predicted and observed pusher acceleration, $r_p = \hat{a}_p - a_{p,t}$, measures reaction force exerted back on the pusher; simultaneously, the object's observed acceleration residual relative to free damping is $r_o = \dot{v}_o + \hat{\mu}_o v_o$ (plus angular acceleration $|\dot{\omega}_t|$). Contact is declared when both kinematic evidence and object proximity indicate an active interaction, yielding an estimated local contact force $\hat{f}_{\text{loc}} = R(\theta_t)^\top (\alpha_p r_p + \alpha_o \hat{m} r_o)$ and lever-arm torque $\hat{\tau}_0 = \ell_x \hat{f}_{y,\text{loc}} - \ell_y \hat{f}_{x,\text{loc}}$ where $(\ell_x, \ell_y) = R(\theta_t)^\top (p_t - [x_t, y_t]^\top)$ is the pusher's object-local offset.
+
+In \texttt{K2\_pymunk\_port}, where \texttt{gym-pusht}'s kinematic pusher obeys an unmodeled critically damped PD controller ($k_p=100, k_v=20$, $10$ substeps at $0.01\,$s), a 2-parameter bounded-trace \texttt{OnlineEffectorLearner} learns the discrete one-step pusher response $[c_{\text{pos}}, c_{\text{vel}}]$ online from free motion ($\approx[0.30, 0.27]$ within 20 steps) and inverts it for sub-pixel closed-loop micro-nudges.
+
+\subsection{Soft-MOSAIC Multi-Slot Physics Memory Bank with Maturity Freezing}
+\label{sec:mosaic}
+
+To handle abrupt, unannounced changes in mass distribution, rotational pivot, friction, and actuator polarity (\emph{Normal}, \emph{Weighted Tip}, \emph{Weighted Base}, \emph{Casters+Ice}, \emph{Swapped Controls}), the agent maintains up to $K_{\max} = 6$ local linear physics cards $\{\mathcal{M}_k\}_{k=1}^{K}$ (inspired by MOSAIC~\cite{wolpert1998,haruno2001} and contextual inference~\cite{heald2021}). Each card models planar object acceleration in body-local coordinates via Huber-weighted Recursive Least Squares (RLS) over the estimated kinematic wrench and velocity features $\phi_t$:
+\begin{equation}
+  \hat{a}_{o,\text{loc}}^{(k)} = \Theta_k^\top \phi_t, \qquad
+  K_t = \frac{P_{k,t-1}\phi_t}{\lambda_k + \phi_t^\top P_{k,t-1}\phi_t}, \qquad
+  \Theta_{k,t} = \Theta_{k,t-1} + \eta_k w_{\text{Huber}}(e_t) K_t e_t^\top,
+\end{equation}
+with symmetrized constant-trace covariance regularization $P_k \leftarrow \frac{1}{2}(P_k + P_k^\top)$ (preventing covariance windup over $>10{,}000$ correlated steps) and responsibility weights $w_k = \softmax_k(-\beta \bar{e}_k^2)$ blending predictions across cards.
+
+\paragraph{Why maturity freezing matters (the K5 discovery).}
+Each card tracks its own experience count and decays its learning plasticity $\eta_k$ toward a low frozen floor once calibrated. When prediction surprise $\bar{e}_{\min}$ spikes persistently across all existing cards, the bank spawns a fresh high-plasticity card (up to $K_{\max}=6$) rather than overwriting calibrated cards. In the K5 ablation (\S\ref{sec:k5}), we pit this Multi-Slot Bank directly against a fair \textbf{Single-Slot Fast RLS} baseline ($K_{\max}=1$, fixed fast forgetting $\lambda=0.96$, $\eta=0.55$). In \texttt{K2\_pymunk\_port}, the viscous linear model is replaced by a 12-feature polynomial quasi-static limit-surface regressor~\cite{goyal1991,zhou2016} mapping local contact position and push direction directly to $(\Delta x_{\text{loc}}, \Delta y_{\text{loc}}, \Delta \theta)$ under dry friction, gated to clean pushing contacts away from arena walls to avoid grazing-collision poisoning.
+
+\subsection{Touch-Built Local Geometry, Dijkstra Circling, and Affordances}
+\label{sec:touch}
+
+The agent is never given CAD geometry or keypoints of the pushed object. Instead, it maintains a $19 \times 19$ local occupancy grid $G \in [0, 1]^{19 \times 19}$ (\texttt{bumpGrid}, expanded to $39 \times 39$ in \texttt{K2\_pymunk\_port}) in the object's body frame~\cite{elfes1989,bohg2017}:
+\begin{itemize}
+  \item \textbf{Free-space carving:} Every tick with no detected contact carves a pusher-radius disk around $(\ell_x, \ell_y)$ toward $0$.
+  \item \textbf{Solid painting:} Detected contact paints solid probability along the inward contact normal behind the pusher boundary.
+  \item \textbf{Self-overlap without an oracle (K1b):} Whenever the agent estimates alignment with a target pose $\hat{g}$, it computes overlap strictly between its \emph{own} painted occupancy cells $\{c_i : G(c_i) > \tau\}$ transformed to $q_t$ and the same cells transformed to $\hat{g}$ (\texttt{estimateLearnedGridOverlap}), completely eliminating ground-truth polygon IoU calls.
+  \item \textbf{Dijkstra circling \& STM$\to$LTM affordances:} To reach the opposite side of a concave object without snagging, a 2D Dijkstra planner routes around inflated solid cells in body-local coordinates. Reliable contact spots are stored as short-term memory (STM) affordances~\cite{sahin2007,ugur2015} and promoted to long-term memory (LTM, strength $\ge 0.72$) when repeated pushes produce predictable, goal-helpful motion.
+\end{itemize}
+
+\subsection{Homeostatic Modulators: Boredom, Focus, and Frustration}
+\label{sec:drives}
+
+The full Demo~10 / \texttt{K2-thru-K5} agent implements four coupled internal state variables:
+\begin{enumerate}
+  \item \textbf{Surprise} (prediction error across physics cards): drives exploratory probing and new-card spawning.
+  \item \textbf{Focus} (fine-motor precision gain): rises when estimated target alignment is close and scales push force down into gentle compliant micro-nudges~\cite{hogan1985} while backing off on sudden contact force spikes.
+  \item \textbf{Boredom} (short-window stall detector~\cite{schmidhuber1991,oudeyer2007,yu2019}): rises when pose cost stops improving over a rolling window, directly \emph{inhibiting} Focus so the agent does not freeze in gentle oscillation and encouraging patch exploration.
+  \item \textbf{Frustration \& \texttt{joltEscape}} (Demo~10 addition~\cite{jauffret2013}): tracks a strictly non-relaxing episode-best pose cost so periodic limit cycles cannot fool short-window Boredom. When Frustration saturates, it commits to walking around the object and delivering an escape jolt. For \textbf{K4}, we bounded the escape impulse, horizon, and coasting penalty by the card's learned damping $\hat{\mu}_{\text{eff}}$ and stopping distance $\|v_o\|/\hat{\mu}_{\text{eff}}$ to test whether one unified setting could fix Demo~10's Ice regression.
+\end{enumerate}
+
+\subsection{Procedural Skill Bank and Coaching (5-Chapter Adaptive Textbook)}
+\label{sec:coaching}
+
+\paragraph{Live-checked procedural skills.}
+Recurring contact push syllables that reduce goal cost are segmented via an eligibility trace~\cite{gerstner2018} and compiled into multi-step macros (up to 32 skills) parameterized in a scale-invariant polar-log relative-goal frame~\cite{sutton1999,konidaris2009}. Critically, skill geometry is stored globally while per-card reliability is tracked separately, and every candidate skill must beat a 2-step reactive planner in a live mental rollout through the \emph{currently active} physics card before executing.
+
+\paragraph{Learning by coaching instead of demonstrations.}
+In Suite~1 (sparse-reward curriculum), the agent is not told which landmark pad gives reward, nor is it given any expert trajectories. A \texttt{GoalModel} maintains weights over 6 relational distance/angle channels (green pad, blue pad, and relative poses) updated solely when the binary sparse reward $r_t = 1$ fires. An automated coach (\textbf{5-Chapter Adaptive Textbook}) scaffolds task difficulty using only observable trial outcomes (shaping~\cite{bengio2009,florensa2017,narvekar2020}): Ch.~1 (\emph{1-Tap Shaping}, short distance, $\text{IoU} \ge 0.48$), Ch.~2 (\emph{Slide \& Sight}, $\text{IoU} \ge 0.62$), Ch.~3 (\emph{Spin \& Pivot}, full orientation), Ch.~4 (\emph{Weak-Spot Drills}, prioritizing whichever of \texttt{slide}, \texttt{pivot90}, \texttt{flip180}, or \texttt{dock} currently has the slowest solve time, strict $\text{IoU} \ge 0.78$), and Ch.~5 (\emph{Live Physics Switches}, cycling hidden regimes mid-episode).
+
+% ============================================================================
+\section{Pre-Registered Kill-Test Protocol (K1--K5) and Static Leak Guard}
+\label{sec:protocol}
+
+Before executing any K2--K5 evaluation runs, we froze hyperparameters and pre-registered five sequential falsifiable kill tests (Table~\ref{tab:scoreboard}), paired with an automated \textbf{Static Leak Guard} executed inside \texttt{verify.js} and \texttt{K2\_pymunk\_port/verify.py}.
+
+\paragraph{Static Leak Guard enforcement.}
+Every verification run parses the complete \texttt{// === AGENT CODE START === .. // === AGENT CODE END ===} region of \texttt{K2-thru-K5/sim.js} (and all of \texttt{K2\_pymunk\_port/agent.py}) and aborts immediately if any forbidden oracle token appears:
+\begin{quote}\small\ttfamily
+computeTIoU, computeShapeIoU, computePoseCost, T\_BOXES, T\_KEYPOINTS, SHAPE\_DEFS, pointInBoxesLocal, world.shape*, world.iou*, world.blueIou, world.gust*, world.inContact, obs.inContact, world.contact*, obs.fxLoc, obs.fyLoc, obs.tau0 \quad (JS);\\
+shapely, TEE\_VERTS, coverage, block\_cog, n\_contacts, cpBody, cpSpace \quad (Python).
+\end{quote}
+Both guards pass with \textbf{0 violations}.
+
+\paragraph{Held-out evaluation protocol.}
+All K3, K4, and K5 benchmarks ran on fresh, never-tuned held-out seeds (\texttt{5001 + 19*i}, $i=0\dots 29$ for 30 seeds in K4/K5; $i=0\dots 11$ for 12 seeds $\times$ 5 shapes in K3), totaling \textbf{516 full simulation runs} ($500.4\,$s wall-clock via 2-worker parallel execution in \texttt{K2-thru-K5/verify.js}, saved verbatim in \texttt{K2-thru-K5/benchmark\_results.json}). We report means with 95\% $t$-confidence intervals ($t_{0.975,29}=2.045$, $t_{0.975,11}=2.201$) and paired seed-by-seed differences (\texttt{Full $-$ Arm}); a module counts as earning statistically significant lift only when its 95\% paired CI excludes zero.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Executive Kill-Test Scoreboard (K1--K5).} Every verdict reflects held-out seeds never used for tuning.}
+\label{tab:scoreboard}
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X l@{}}
+\toprule
+\textbf{Test} & \textbf{Pre-Registered Question} & \textbf{Held-Out Empirical Result} & \textbf{Verdict} \\
+\midrule
+\textbf{K1} & Excise shape/IoU (L1) \& gust (L2) oracles (\texttt{K1\_leak\_excision/}) & Touch-grid \texttt{K1b} scored $7.06$ FullGoals vs.\ leaked Demo~10 $6.13$ (16 fresh seeds); blind pose proxy \texttt{K1a} collapsed to $0.00$. & \textbf{PASS} \\
+\addlinespace
+\textbf{K2} & Excise wrench/contact sensors (L3/L4) \& beat $\ge 50\%$ strict $>95\%$ overlap on native \texttt{Chipmunk2D} within $\le 200\text{k}$ steps & 0 leak violations; 0-wrench JS held $6.97$--$7.83$ S2; native \texttt{Chipmunk2D} hit \textbf{80.0\% frozen} ($5{,}576$ steps) / \textbf{88.0\% online} ($12{,}487$ steps) on 50 held-out eps. & \textbf{PASS} \\
+\addlinespace
+\textbf{K3} & Swap unseen shapes (\texttt{L, C, U, I}) with zero agent edits (12 seeds) & \textbf{4/4 unseen shapes} built touch maps ($63$--$79$ cells), graduated to Ch.~$3.75$--$4.25$, and scored $4.00$--$6.33$ on 4-regime stress. & \textbf{PASS} \\
+\addlinespace
+\textbf{K4} & Make coast-bounded \texttt{joltEscape} beat Demo~09 on S1, S2 Total, \emph{and} Ice (30 seeds) & Coast-bounded Jolt trailed Demo~09 on S1 ($6.70$ vs.\ $7.10$), S2 ($6.97$ vs.\ $7.83$), and Ice ($1.03$ vs.\ $1.23$); Old Jolt also tied Demo~09. & \textbf{KILL} \\
+\addlinespace
+\textbf{K5} & 30-seed factorial ablation with 95\% CIs; prune dead weight (516 runs) & \textbf{2 massive pillars ($p<0.0001$):} Multi-Slot Bank ($+6.70^*$/$+6.13^*$) \& Boredom+Focus ($+5.07^*$/$+4.83^*$). \textbf{3 neutral/prune:} Reconsolidation, Frustration, Skills. & \textbf{AUDITED} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{K1: Leak Excision Proves the Touch Map Is Load-Bearing}
+\label{sec:k1}
+
+In \texttt{K1\_leak\_excision/verify.js}, removing every ground-truth \texttt{computeTIoU} and \texttt{world.gustActive} call revealed a crisp split across 16 fresh held-out seeds (\texttt{1001..1256}, zero retuning):
+\begin{itemize}
+  \item \textbf{Blind pose surrogate (\texttt{K1a}):} Replacing ground-truth IoU with a radial Gaussian over $(dx, dy, d\theta)$ collapsed Suite~1 full goals to \textbf{$0.00$} and Suite~2 to \textbf{$0.06$}, because a radially symmetric cost triggered premature holding at $\text{IoU} \approx 0.71 < 0.78$.
+  \item \textbf{Touch-grid self-IoU (\texttt{K1b}):} Evaluating overlap strictly over the agent's own touch-painted \texttt{bumpGrid} scored \textbf{$7.06 \pm 3.04$} FullGoals on Suite~1 (beating untouched leaked Demo~10 at $6.13 \pm 3.28$) and $5.94 \pm 3.34$ on Suite~2 (within $5.9\%$ of leaked Demo~10 at $6.31 \pm 2.52$, tying Ice at $0.81$).
+  \item \textbf{Early warning of Leak L6:} On those 16 fresh seeds, Demo~09 (Frustration OFF) already beat leaked Demo~10 ($7.50$ vs.\ $6.13$ S1; $6.88$ vs.\ $6.31$ S2), foreshadowing the K4 kill.
+\end{itemize}
+
+\subsection{K2: Zero-Wrench Control and Standard Chipmunk2D \texttt{PushT-v0}}
+\label{sec:k2}
+
+Excising the wrench and contact sensor inside \texttt{K2-thru-K5/sim.js} preserved full performance ($6.70$--$7.73$ S1, $6.97$--$7.83$ S2 across 30 fresh seeds). The harder benchmark test is \texttt{K2\_pymunk\_port/}, which ports the factorized loop directly to native \texttt{libchipmunk.so.7} (\texttt{Chipmunk2D 7.0.3}) + \texttt{Shapely 2.0.3}, bit-faithful to \texttt{huggingface/gym-pusht} (\texttt{PushT-v0}: $512\times 512\,\text{px}$ arena, quasi-static damping $0.0$, pusher $R=15\,\text{px}$ with $k_p=100, k_v=20$, $10\,\text{Hz}$ control, T-block $\text{CoG}=(0,45)$, max $300$ steps, strict $>0.95$ Shapely polygon area coverage).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../site/figures/fig_k2_pymunk.png}
+  \caption{\textbf{K2 native \texttt{Chipmunk2D 7.0.3} \texttt{PushT-v0} results (strict $>95\%$ Shapely overlap, 5D state only, 0 demos, 0 wrench sensor)} alongside published state-space Push-T baselines~\cite{chi2023,cadene2024lerobot,ma2026esm}. Frozen evaluation at 25 episodes ($5{,}576$ steps) clears the 50\% K2 bar at \textbf{80.0\%}; continual online evaluation reaches \textbf{88.0\%} ($12{,}487$ total steps).}
+  \label{fig:k2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{K2 Standing Against Published State-Space Push-T Benchmarks.} Notice the apples-to-apples boundary: our K2 agent observes 5D state (not raw RGB pixels), matching state-space RL and state-space Diffusion Policy.}
+\label{tab:k2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l l r c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Method} & \textbf{Supervision / Pretraining} & \textbf{Online Steps} & \textbf{Wrench} & \textbf{Reported Push-T Score} \\
+\midrule
+Diffusion Policy~\cite{chi2023,cadene2024lerobot} & 206 human demos (offline BC) & 0 & No & $0.95$ max cov / $71$--$75\%$ strict $>95\%$ \\
+VQ-BeT~\cite{lee2024vqbet,cadene2024lerobot} & 206 human demos (offline BC) & 0 & No & $63.8\%$ strict $>95\%$ (LeRobot) \\
+DINO-WM~\cite{zhou2025dinowm} & DINOv2 + offline rollouts & 0 & No & $0.90$ (RGB world-model MPC) \\
+PPO / SAC / TD3~\cite{ma2026esm} & 0 demos (reverse curriculum) & $4{,}000{,}000$ & No & \textbf{0\%} \\
+ESM Diffusion RL~\cite{ma2026esm} & 0 demos (reverse curriculum) & $4{,}000{,}000$ & No & $100\%$ \\
+\midrule
+\textbf{K2 Frozen (15 eps)} & \textbf{0 demos, 0 NNs (5D state)} & $3{,}791$ & \textbf{No} & $44.0\%$ ($22/50$, $0.686$ avg max cov) \\
+\textbf{K2 Frozen (25 eps)} & \textbf{0 demos, 0 NNs (5D state)} & \textbf{5,576} & \textbf{No} & \textbf{80.0\%} ($40/50$, $0.895$ avg max cov) \\
+\textbf{K2 Continual Online} & \textbf{0 demos, 0 NNs (5D state)} & \textbf{12,487} & \textbf{No} & \textbf{88.0\%} ($44/50$, $0.952$ avg max cov) \\
+\textbf{K2 Shifted CoG} & Unannounced $(0,45)\to(0,85)$ & 20 eps & \textbf{No} & \textbf{45.0\%} ($9/20$, $0.801$ avg max cov) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:k2} and Table~\ref{tab:k2} summarize the K2 port. Three engineering findings stood out during the port: (1) learning the unmodeled pusher PD lag online (\texttt{OnlineEffectorLearner}) prevented ballistic overshooting past the $1.8\,\text{px} / 1.7^\circ$ $>95\%$ tolerance; (2) constant-trace symmetrized RLS eliminated covariance blowup after $10{,}000+$ steps; and (3) gating limit-surface RLS updates to clean pushes away from walls lifted strict $>95\%$ success from an initial $24\%$ (poisoned by tangential grazing collisions) to \textbf{80.0\% frozen / 88.0\% online}---roughly $320\times$--$700\times$ fewer environment steps than online diffusion RL~\cite{ma2026esm}. Remaining misses ($12\%$ stationary) are mostly $85$--$94\%$ near-misses hitting the 300-step cap during final rotational trim; on the bonus shifted-CoG stress test, surprise-gated RLS thawing recovered $45.0\%$ strict $>95\%$ overlap without reset.
+
+\subsection{K3: Zero-Edit Unseen Shape Transfer (\texttt{T, L, C, U, I})}
+\label{sec:k3}
+
+To verify that touch-built geometry and kinematic pushing did not secretly overfit to the T-block, we dropped four unseen compound shapes into \texttt{K2-thru-K5/sim.js}---an asymmetric \texttt{L}-block, a deep concave \texttt{C}-bracket, a deep \texttt{U}-fork, and a symmetric \texttt{I}-beam dogbone---with \textbf{zero edits to the agent}, starting from a completely blank touch grid on 12 held-out seeds (\texttt{5001..5210}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../site/figures/fig_k3_shapes.png}
+  \caption{\textbf{K3 zero-edit unseen shape transfer across 12 held-out seeds (\texttt{5001..5210}, $\pm 95\%$ CI).} Every unseen shape (\texttt{L, C, U, I}) built a dense local touch silhouette ($63$--$79$ cells), graduated into high textbook chapters (Ch.~$3.75$--$4.25$), and solved multi-regime pushing including \emph{Casters+Ice}.}
+  \label{fig:k3}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{K3 Unseen Shape Benchmark (12 Held-Out Seeds \texttt{5001..5210}).} Zero agent code edits across all 5 shapes.}
+\label{tab:k3}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Shape} & \textbf{S1 Total} & \textbf{S1 Full ($\pm 95\%$ CI)} & \textbf{Max Ch.} & \textbf{Cells} & \textbf{Skills} & \textbf{S2 Total ($\pm 95\%$ CI)} & \textbf{S2 Ice} \\
+\midrule
+\textbf{T-Block} (ref.) & 25.83 & $7.00 \pm 2.87$ & 4.17 & 61.7 & 14.1 & $6.83 \pm 1.54$ & 1.00 \\
+\textbf{L-Block} (unseen) & \textbf{26.42} & \textbf{$6.42 \pm 1.81$} & \textbf{4.25} & 63.1 & 13.3 & \textbf{$6.33 \pm 1.41$} & 0.92 \\
+\textbf{C-Bracket} (unseen) & 21.83 & $3.25 \pm 1.96$ & 3.75 & 76.8 & 11.3 & $5.08 \pm 1.64$ & 0.92 \\
+\textbf{U-Fork} (unseen) & 22.67 & $4.83 \pm 2.17$ & 3.75 & 79.0 & 12.2 & $4.50 \pm 1.71$ & 0.83 \\
+\textbf{I-Beam} (unseen) & 22.83 & $3.83 \pm 1.91$ & 3.75 & 75.8 & 12.5 & $4.00 \pm 1.25$ & \textbf{1.00} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four unseen shapes passed cleanly (Figure~\ref{fig:k3}, Table~\ref{tab:k3}). Asymmetric \texttt{L}-blocks nearly matched the reference \texttt{T}-block ($6.42$ vs.\ $7.00$ S1; $6.33$ vs.\ $6.83$ S2). Deep concave (\texttt{C}, \texttt{U}) and $180^\circ$-symmetric (\texttt{I}) shapes required slightly longer maneuvering per full-precision solve yet still averaged $21.8$--$22.8$ total curriculum solves and $4.00$--$5.08$ multi-regime solves (including $0.83$--$1.00$ solves on \emph{Casters+Ice}).
+
+\subsection{K4 (Ice Fix Kill) and K5 (30-Seed Factorial Ablation)}
+\label{sec:k5}
+
+To separate load-bearing architecture from small-sample overfitting, we ran a 7-arm factorial ablation on 30 fresh held-out seeds (\texttt{5001..5552}) across both Suite~1 (400~s Sparse Curriculum) and Suite~2 (360~s 4-Regime Stress: Normal $\to$ Heavy Stem $\to$ Heavy Bar $\to$ Casters+Ice). Figure~\ref{fig:k5} and Tables~\ref{tab:k5s1}--\ref{tab:k5s2} report every arm verbatim from \path{K2-thru-K5/benchmark_results.json}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../site/figures/fig_k5_ablation.png}
+  \caption{\textbf{K5 30-seed held-out factorial ablation (paired \texttt{Full $-$ Arm $\pm 95\%$ CI}, seeds \texttt{5001..5552}).} Only \textbf{Multi-Slot Physics Memory} and \textbf{Boredom + Focus homeostasis} achieve statistically significant positive lift ($p < 0.0001$ on both suites). \textbf{Procedural Skills}, \textbf{Reconsolidation}, \textbf{K4 Coast-Bounded Jolt}, and \textbf{Frustration} all span zero.}
+  \label{fig:k5}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{K4/K5 Suite 1 — 400\,s Sparse-Reward Curriculum (30 Held-Out Seeds \texttt{5001..5552}).} Asterisk ($^*$) marks paired 95\% CI excluding zero.}
+\label{tab:k5s1}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Ablation Arm} & \textbf{Full Goals ($\pm 95\%$ CI)} & \textbf{Ch.5 ($\pm 95\%$ CI)} & \textbf{Stalls $>45\,$s} & \textbf{Paired Full $-$ Arm} \\
+\midrule
+Full \texttt{K2-thru-K5} (0-oracle, K4) & $6.70 \pm 1.61$ & $0.90 \pm 0.52$ & 1.27 & \emph{(reference)} \\
+w/o Frustration (Demo~09 equiv.) & $7.10 \pm 1.41$ & $0.67 \pm 0.39$ & 1.40 & $-0.40 \pm 1.38$ \\
+w/o K4 Coast Bound (Old Jolt) & $7.37 \pm 1.54$ & $1.00 \pm 0.59$ & 1.13 & $-0.67 \pm 1.03$ \\
+w/o Procedural Skills & $7.73 \pm 1.31$ & $0.90 \pm 0.53$ & 1.37 & $-1.03 \pm 1.86$ \\
+w/o Reconsolidation & $6.70 \pm 1.61$ & $0.90 \pm 0.52$ & 1.23 & $+0.00 \pm 0.00$ \\
+\textbf{w/o Boredom + Focus} & $\mathbf{1.63 \pm 0.64}$ & $\mathbf{0.00 \pm 0.00}$ & 1.13 & $\mathbf{+5.07 \pm 1.69^*}$ \\
+\textbf{Single-Slot Fast RLS (no Bank)} & $\mathbf{0.00 \pm 0.00}$ & $\mathbf{0.00 \pm 0.00}$ & 0.10 & $\mathbf{+6.70 \pm 1.61^*}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{K4/K5 Suite 2 — 360\,s 4-Regime Stress (30 Held-Out Seeds \texttt{5001..5552}).} Phases: Normal (N), Heavy Stem (HS), Heavy Bar (HB), Casters+Ice (Ice).}
+\label{tab:k5s2}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Ablation Arm} & \textbf{Total ($\pm 95\%$ CI)} & \textbf{N} & \textbf{HS} & \textbf{HB} & \textbf{Ice ($\pm 95\%$ CI)} & \textbf{Paired Full $-$ Arm} \\
+\midrule
+Full \texttt{K2-thru-K5} (0-oracle, K4) & $6.97 \pm 1.05$ & 2.10 & 1.60 & 2.23 & $1.03 \pm 0.37$ & \emph{(reference)} \\
+w/o Frustration (Demo~09 equiv.) & $7.83 \pm 1.01$ & 2.27 & 2.03 & 2.30 & $1.23 \pm 0.37$ & $-0.87 \pm 1.13$ \\
+w/o K4 Coast Bound (Old Jolt) & $7.33 \pm 0.83$ & 1.90 & 1.70 & 2.37 & $1.37 \pm 0.30$ & $-0.37 \pm 0.94$ \\
+w/o Procedural Skills & $6.27 \pm 1.12$ & 1.63 & 1.53 & 2.27 & $0.83 \pm 0.43$ & $+0.70 \pm 1.45$ \\
+w/o Reconsolidation & $7.00 \pm 0.94$ & 2.10 & 1.80 & 2.10 & $1.00 \pm 0.34$ & $-0.03 \pm 0.58$ \\
+\textbf{w/o Boredom + Focus} & $\mathbf{2.13 \pm 0.71}$ & 0.83 & 0.40 & 0.83 & $\mathbf{0.07 \pm 0.09}$ & $\mathbf{+4.83 \pm 1.26^*}$ \\
+\textbf{Single-Slot Fast RLS (no Bank)} & $\mathbf{0.83 \pm 0.35}$ & 0.63 & 0.20 & 0.00 & $\mathbf{0.00 \pm 0.00}$ & $\mathbf{+6.13 \pm 1.10^*}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Key finding 1: The \texttt{mode\_switch\_g} flip (Multi-Slot Bank $+6.70^* / +6.13^*$).}
+In \texttt{mode\_switch\_g}, Single-Slot Fast RLS beat discrete multi-slot archiving nearly $2\times$. Here in contact-rich planar pushing, replacing the Multi-Slot Bank with perpetually plastic Single-Slot Fast RLS \emph{collapsed} Suite~1 from $6.70 \to 0.00$ and Suite~2 from $6.97 \to 0.83$ (and $0.00$ on Heavy Bar and Ice). Without maturity-frozen specialist cards, noisy contact impacts and brief grazing transients continually overwrite calibrated $\SE$ mobility estimates.
+
+\paragraph{Key finding 2: Boredom + Focus homeostasis is equally load-bearing ($+5.07^* / +4.83^*$).}
+Removing Boredom+Focus collapsed Suite~1 from $6.70 \to 1.63$ (Ch.~5 $= 0.00$) and Suite~2 from $6.97 \to 2.13$ (Ice $= 0.07$). Without overshoot-triggered precision damping (\texttt{Focus}) balanced by stall-triggered gain release (\texttt{Boredom}), the pusher either hammers past the $\text{IoU} \ge 0.78$ target window or stalls indefinitely.
+
+\paragraph{Key finding 3: K4 KILL and the three prune candidates.}
+On 30 fresh seeds, Demo~10's flagship Frustration / \texttt{joltEscape} layer failed to beat Demo~09 both with K4 coasting bounds ($-0.40 \pm 1.38$ S1, $-0.87 \pm 1.13$ S2) and without them (\texttt{Old Jolt}: $7.37$ S1 vs.\ $7.10$, $7.33$ S2 vs.\ $7.83$). Demo~10's earlier 8-seed lift was small-sample variance (Leak L6). Likewise, \textbf{Reconsolidation} had zero measurable effect ($+0.00 / -0.03$) whenever bank capacity ($K_{\max}=6$) already exceeds the number of active regimes ($4$), and the \textbf{Procedural Skill Bank} was statistically neutral ($-1.03 \pm 1.86$ S1, $+0.70 \pm 1.45$ S2)---hinting at minor macro overhead in early curriculum and a modest, non-significant positive trend under multi-regime stress.
+
+% ============================================================================
+\section{Novelty Audit, What Earned Its Keep, and Honest Boundaries}
+\label{sec:discussion}
+
+We checked every major capability we set out to build against our 69-source literature survey (\path{survey/paper/curious_manipulator_survey.pdf}):
+\begin{itemize}
+  \item \textbf{Not novel in principle:} Learning by coaching/shaping instead of demonstrations~\cite{bengio2009,florensa2017,narvekar2020,oudeyer2007}, tactile occupancy mapping and affordances~\cite{elfes1989,bohg2017,ugur2015,baldassarre2019}, Soft-MOSAIC multi-model adaptive control~\cite{wolpert1998,haruno2001,narendra1997,heald2021}, admittance focusing~\cite{hogan1985}, frustration deadlock breakers~\cite{jauffret2013}, and online skill compilation~\cite{sutton1999,konidaris2009,anderson2004,laird2012} all have decades of precedent.
+  \item \textbf{What \emph{is} empirically substantive:} Stripping away the three dead-weight/neutral modules leaves a remarkably small \textbf{three-pillar white-box core}---(1) \emph{touch-built local geometry \& affordances}, (2) \emph{maturity-frozen Soft-MOSAIC multi-slot physics memory}, and (3) \emph{Boredom+Focus fine-motor homeostasis}---that bypasses the 4-million-step online RL exploration wall on concave \textsc{Push-T} by $>300\times$ in native \texttt{Chipmunk2D} and transfers untouched to four unseen shapes.
+  \item \textbf{Honest limitations:} (a) K2 observes clean 5D rigid-body state rather than raw RGB pixels; (b) K3 unseen-shape testing ran in our viscous JS engine, not yet in dry-friction \texttt{Chipmunk2D}; (c) the sparse \texttt{GoalModel} chooses among 6 pre-structured relational channels rather than discovering arbitrary reward functions from pixels; and (d) our \texttt{K2\_pymunk\_port} bonus shifted-CoG test ($45\%$) did not yet include the full multi-slot bank from \texttt{K2-thru-K5}, leaving a clean next experiment.
+\end{itemize}
+
+% ============================================================================
+\section{Evaluate It Yourself: Reproducibility and Open Questions}
+\label{sec:repro}
+
+Every claim, table, and figure in this paper can be checked independently from the repository root:
+\begin{itemize}
+  \item \textbf{K2--K5 516-run verification \& Static Leak Guard:} \texttt{node K2-thru-K5/verify.js} $\to$ \path{K2-thru-K5/benchmark_results.json}.
+  \item \textbf{K2 Native Chipmunk2D \texttt{PushT-v0} verification:} \path{python3 K2_pymunk_port/verify.py} (includes Static Leak Guard on \texttt{agent.py}).
+  \item \textbf{K1 Leak Excision verification:} \texttt{node K1\_leak\_excision/verify.js}.
+  \item \textbf{Figures \& hero strip regeneration:} \path{node tools/capture_hero_snapshots.js} followed by \path{python3 tools/generate_figures.py}.
+  \item \textbf{Interactive browser labs:} Live Open Perspective at \url{https://corellialab.github.io/curious_tpush/}, full 60~FPS K2--K5 lab at \texttt{K2-thru-K5/}, and native Chipmunk2D replay viewer at \texttt{K2\_pymunk\_port/}.
+\end{itemize}
+
+\paragraph{Open questions (not yet run).}
+(1) Does porting the pruned 3-pillar core (with Multi-Slot Bank, without Frustration or Reconsolidation) into \texttt{K2\_pymunk\_port} lift live Shifted-CoG recovery from $45\%$ toward $80\%+$ and transfer to unseen \texttt{L/C/U/I} shapes under dry Coulomb friction? (2) Does Reconsolidation become statistically load-bearing only when memory capacity is strictly starved ($K_{\max} = 2 < N_{\text{regimes}}$)? (3) Can a lightweight vision front-end (e.g.\ rigid pose tracking from monocular RGB) feed the same 3-pillar controller on a physical tabletop pusher?
+
+\bibliographystyle{plainnat}
+\bibliography{../survey/paper/refs}
+
+\end{document}
