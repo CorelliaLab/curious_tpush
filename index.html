@@ -18,7 +18,7 @@
 
 <header class="title" id="top">
   <h1>Curious Manipulation in 2D</h1>
-  <p class="sub">Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when physics suddenly breaks?</p>
+  <p class="sub">Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?</p>
   <p class="sub2">An Open Perspective with live 2D simulations</p>
   <div class="meta">
     Von Simmons with Gemini · December 6, 2026 · follows <a href="https://github.com/CorelliaLab/mode_switch_g"><em>Mode Switch in 2D</em></a><sup class="cite"><a href="#ref-modeswitch">[1]</a></sup> and the 69-source audit <a href="survey/paper/curious_manipulator_survey.pdf"><em>Curious Manipulator Survey</em></a><sup class="cite"><a href="#ref-survey">[2]</a></sup> ·
@@ -74,6 +74,27 @@
   </video>
   <figcaption><b>Narrated walkthrough rendered directly from real simulation runs (0 mockups, synced English captions included).</b> Regenerable via <code>node tools/capture_video_tracks.js &amp;&amp; python3 tools/generate_narration.py &amp;&amp; python3 tools/render_video.py</code>. Direct files: <a href="site/media/curious_manipulator.mp4"><code>curious_manipulator.mp4</code></a> · <a href="site/media/curious_manipulator.vtt"><code>captions (.vtt)</code></a>.</figcaption>
 </figure>
+
+<h2 id="behaviors">Signature behaviors in motion</h2>
+<p>Four short, looping clips captured directly from real zero-oracle runs—highlighting how the controller handles large sweeping maneuvers, delicate fine-motor finishing, unknown concave shapes, and abrupt changes in dynamics:</p>
+<div class="gif-grid">
+  <figure class="gif-card">
+    <img src="site/media/gifs/sweep_circle.gif" alt="Pusher executing a large sweeping concave circling maneuver around the T-block along its touch-grid Dijkstra path and pushing into the goal." loading="lazy">
+    <figcaption><b>Sweeping concave circling</b>Disengages cleanly, follows its own touch-grid Dijkstra arc (amber) all the way around a lobe, and drives the T-block onto the pad.</figcaption>
+  </figure>
+  <figure class="gif-card">
+    <img src="site/media/gifs/nimble_finish.gif" alt="Pusher performing nimble sub-pixel alternating micro-adjustments on dry-friction Chipmunk2D PushT-v0 until overlap crosses 95 percent." loading="lazy">
+    <figcaption><b>Nimble sub-pixel finishing (Chipmunk2D)</b>Alternates tiny, damped nudges using its online-learned pusher PD inverse until Shapely overlap crosses strict <code>&gt;95%</code>.</figcaption>
+  </figure>
+  <figure class="gif-card">
+    <img src="site/media/gifs/touch_sculpt.gif" alt="Blank-slate agent bumping around an unseen U-fork and sculpting its local occupancy silhouette from 0 to 73 cells with zero code edits." loading="lazy">
+    <figcaption><b>Sculpting an unseen U-fork by touch</b>Starts at <code>0</code> cells with zero edits, carves free space, paints 73 solid cells, and promotes green LTM push spots live.</figcaption>
+  </figure>
+  <figure class="gif-card">
+    <img src="site/media/gifs/dynamics_shift.gif" alt="Unannounced Weighted Base shift plus external wind gust spikes Physics Surprise, spawns Card #2, and recovers to score a goal." loading="lazy">
+    <figcaption><b>Sudden dynamics shift + gust recovery</b>An unannounced weight shift and wind gust spike Surprise, spawn specialist Card #2, and recover smoothly into a solve.</figcaption>
+  </figure>
+</div>
 
 <h2 id="design">The design at a glance</h2>
 <p>This diagram shows the full system we set out to build, drawn like a control-engineering schematic so readers from different fields can see what talks to what. Each box is one clear role; each arrow is a signal. Small tags on each block show how it fared in the K1–K5 kill tests (blue = passed / load-bearing; red = killed or neutral prune candidate).</p>
@@ -507,10 +528,11 @@
   <a class="lab-card" href="demos/10_frustration_cycle_breaker/">
     <div class="tag">Archive · Demos 01–10</div>
     <h4>Frozen Exploratory Arc</h4>
-    <p>The untouched exploratory prototypes (<a href="demos/01_manipulation_dynamics/" style="color:inherit;text-decoration:underline">01</a>–<a href="demos/09_curriculum_goal_discovery/" style="color:inherit;text-decoration:underline">09</a> &amp; 10) audited before K1–K5—kept intact so anyone can diff what changed.</p>
+    <p>The untouched exploratory stepping-stone prototypes (Demos 01 through 10) audited before K1–K5—kept intact so anyone can diff what changed.</p>
     <span class="go">Open Frozen Demo 10 →</span>
   </a>
 </div>
+<p class="note">Individual stepping-stone prototypes: <a href="demos/01_manipulation_dynamics/">01</a> · <a href="demos/02_boredom_surprise/">02</a> · <a href="demos/03_boredom_reconsolidation/">03</a> · <a href="demos/04_multijoint_locomotion/">04</a> · <a href="demos/05_pusht_dynamics/">05</a> · <a href="demos/06_pusht_emergent_skills/">06</a> · <a href="demos/07_pusht_fine_control/">07</a> · <a href="demos/08_pusht_skill_accumulation/">08</a> · <a href="demos/09_curriculum_goal_discovery/">09</a> · <a href="demos/10_frustration_cycle_breaker/">10</a>.</p>
 
 <h2 id="learned">What we learned (a discussion, not a final verdict)</h2>
 <p>Stepping back across all 516 held-out runs, the native Chipmunk2D port, and our 69-source audit, here is our honest reading of what happened—offered as a discussion for readers to test, not a closed conclusion:</p>

@@ -4,7 +4,7 @@
 
 # Curious Manipulation in 2D
 
-**Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when physics suddenly breaks?**
+**Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?**
 
 *An Open Perspective with live 2D simulations*
 
@@ -39,6 +39,18 @@ This project crosses robotics, control theory, reinforcement learning, and cogni
 A calm, narrated ~3-minute walkthrough rendered directly from real held-out simulation trajectories (`K2-thru-K5/sim.js` and native `Chipmunk2D 7.0.3`): blank-slate coaching & live touch mapping, zero-edit unseen `L` and `U` shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from `mode_switch_g`, strict `>95%` overlap on standard `PushT-v0` without a wrench sensor, and our honest K1–K5 audit.
 
 **Narrated walkthrough rendered directly from real simulation runs (0 mockups, synced English captions included).** Regenerable via `node tools/capture_video_tracks.js && python3 tools/generate_narration.py && python3 tools/render_video.py`. Direct files: [`curious_manipulator.mp4`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.mp4) · [`captions (.vtt)`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.vtt).
+
+## Signature behaviors in motion
+
+Four short, looping clips captured directly from real zero-oracle runs—highlighting how the controller handles large sweeping maneuvers, delicate fine-motor finishing, unknown concave shapes, and abrupt changes in dynamics:
+
+**Sweeping concave circling**Disengages cleanly, follows its own touch-grid Dijkstra arc (amber) all the way around a lobe, and drives the T-block onto the pad.
+
+**Nimble sub-pixel finishing (Chipmunk2D)**Alternates tiny, damped nudges using its online-learned pusher PD inverse until Shapely overlap crosses strict `>95%`.
+
+**Sculpting an unseen U-fork by touch**Starts at `0` cells with zero edits, carves free space, paints 73 solid cells, and promotes green LTM push spots live.
+
+**Sudden dynamics shift + gust recovery**An unannounced weight shift and wind gust spike Surprise, spawn specialist Card #2, and recover smoothly into a solve.
 
 ## The design at a glance
 
@@ -256,7 +268,9 @@ The inline simulations above show compact slices of the system. If you want the 
 - **[K2–K5 Full 60 FPS Lab](https://corellialab.github.io/curious_tpush/K2-thru-K5/)** — Complete Demo 10 organism with 0 oracles, 5 shapes (`T/L/C/U/I`), 5-Chapter Textbook, Live Touch Map, Drive Meters, Blank Slate reset, and live K4/K5 ablation toggles.
 - **[Native PushT-v0 Viewer](https://corellialab.github.io/curious_tpush/K2_pymunk_port/)** — Inspect real recorded `libchipmunk.so.7` + `Shapely` runs (blank-slate Ep 1→15, 88% stationary, 45% shifted CoG) with live touch-map & meter overlays.
 - **[K1a vs. K1b Lab](https://corellialab.github.io/curious_tpush/K1_leak_excision/)** — Compare blind pose proxy (`K1a`, collapses to 0.00) directly against touch-grid self-IoU (`K1b`) with zero shape or gust oracles.
-- **[Frozen Exploratory Arc](https://corellialab.github.io/curious_tpush/demos/10_frustration_cycle_breaker/)** — The untouched exploratory prototypes ([01](https://corellialab.github.io/curious_tpush/demos/01_manipulation_dynamics/)–[09](https://corellialab.github.io/curious_tpush/demos/09_curriculum_goal_discovery/) & 10) audited before K1–K5—kept intact so anyone can diff what changed.
+- **[Frozen Exploratory Arc](https://corellialab.github.io/curious_tpush/demos/10_frustration_cycle_breaker/)** — The untouched exploratory stepping-stone prototypes (Demos 01 through 10) audited before K1–K5—kept intact so anyone can diff what changed.
+
+*Individual stepping-stone prototypes: [01](https://corellialab.github.io/curious_tpush/demos/01_manipulation_dynamics/) · [02](https://corellialab.github.io/curious_tpush/demos/02_boredom_surprise/) · [03](https://corellialab.github.io/curious_tpush/demos/03_boredom_reconsolidation/) · [04](https://corellialab.github.io/curious_tpush/demos/04_multijoint_locomotion/) · [05](https://corellialab.github.io/curious_tpush/demos/05_pusht_dynamics/) · [06](https://corellialab.github.io/curious_tpush/demos/06_pusht_emergent_skills/) · [07](https://corellialab.github.io/curious_tpush/demos/07_pusht_fine_control/) · [08](https://corellialab.github.io/curious_tpush/demos/08_pusht_skill_accumulation/) · [09](https://corellialab.github.io/curious_tpush/demos/09_curriculum_goal_discovery/) · [10](https://corellialab.github.io/curious_tpush/demos/10_frustration_cycle_breaker/).*
 
 ## What we learned (a discussion, not a final verdict)
 
