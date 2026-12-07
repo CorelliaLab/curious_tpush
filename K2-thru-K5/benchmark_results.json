@@ -1,0 +1,321 @@
+{
+  "generatedAt": "2026-12-07T01:07:13.428Z",
+  "elapsedSec": 500.4,
+  "seeds30": [
+    5001,
+    5020,
+    5039,
+    5058,
+    5077,
+    5096,
+    5115,
+    5134,
+    5153,
+    5172,
+    5191,
+    5210,
+    5229,
+    5248,
+    5267,
+    5286,
+    5305,
+    5324,
+    5343,
+    5362,
+    5381,
+    5400,
+    5419,
+    5438,
+    5457,
+    5476,
+    5495,
+    5514,
+    5533,
+    5552
+  ],
+  "k3Seeds12": [
+    5001,
+    5020,
+    5039,
+    5058,
+    5077,
+    5096,
+    5115,
+    5134,
+    5153,
+    5172,
+    5191,
+    5210
+  ],
+  "k3Summary": {
+    "T": {
+      "s1Goals": 25.83,
+      "s1Full": 7,
+      "s1FullCI": 2.87,
+      "s1Ch": 4.17,
+      "s1Cells": 61.7,
+      "s1Skills": 14.1,
+      "s2Tot": 6.83,
+      "s2TotCI": 1.54,
+      "s2Ice": 1
+    },
+    "L": {
+      "s1Goals": 26.42,
+      "s1Full": 6.42,
+      "s1FullCI": 1.81,
+      "s1Ch": 4.25,
+      "s1Cells": 63.1,
+      "s1Skills": 13.3,
+      "s2Tot": 6.33,
+      "s2TotCI": 1.41,
+      "s2Ice": 0.92
+    },
+    "C": {
+      "s1Goals": 21.83,
+      "s1Full": 3.25,
+      "s1FullCI": 1.96,
+      "s1Ch": 3.75,
+      "s1Cells": 76.8,
+      "s1Skills": 11.3,
+      "s2Tot": 5.08,
+      "s2TotCI": 1.64,
+      "s2Ice": 0.92
+    },
+    "U": {
+      "s1Goals": 22.67,
+      "s1Full": 4.83,
+      "s1FullCI": 2.17,
+      "s1Ch": 3.75,
+      "s1Cells": 79,
+      "s1Skills": 12.2,
+      "s2Tot": 4.5,
+      "s2TotCI": 1.71,
+      "s2Ice": 0.83
+    },
+    "I": {
+      "s1Goals": 22.83,
+      "s1Full": 3.83,
+      "s1FullCI": 1.91,
+      "s1Ch": 3.75,
+      "s1Cells": 75.8,
+      "s1Skills": 12.5,
+      "s2Tot": 4,
+      "s2TotCI": 1.25,
+      "s2Ice": 1
+    }
+  },
+  "k5S1": {
+    "full": {
+      "label": "Full K2-thru-K5 (0-oracle, K4)",
+      "full": 6.7,
+      "fullCI": 1.61,
+      "ch5": 0.9,
+      "ch5CI": 0.52,
+      "stalls45": 1.27,
+      "deltaVsFull": 0,
+      "deltaCI": 0,
+      "sig": false
+    },
+    "no_frust": {
+      "label": "w/o Frustration (Demo 09 eq.)",
+      "full": 7.1,
+      "fullCI": 1.41,
+      "ch5": 0.67,
+      "ch5CI": 0.39,
+      "stalls45": 1.4,
+      "deltaVsFull": -0.4,
+      "deltaCI": 1.38,
+      "sig": false
+    },
+    "old_jolt": {
+      "label": "w/o K4 Coast Bound (Old Jolt)",
+      "full": 7.37,
+      "fullCI": 1.54,
+      "ch5": 1,
+      "ch5CI": 0.59,
+      "stalls45": 1.13,
+      "deltaVsFull": -0.67,
+      "deltaCI": 1.03,
+      "sig": false
+    },
+    "no_skills": {
+      "label": "w/o Procedural Skills",
+      "full": 7.73,
+      "fullCI": 1.31,
+      "ch5": 0.9,
+      "ch5CI": 0.53,
+      "stalls45": 1.37,
+      "deltaVsFull": -1.03,
+      "deltaCI": 1.86,
+      "sig": false
+    },
+    "no_recon": {
+      "label": "w/o Reconsolidation",
+      "full": 6.7,
+      "fullCI": 1.61,
+      "ch5": 0.9,
+      "ch5CI": 0.52,
+      "stalls45": 1.23,
+      "deltaVsFull": 0,
+      "deltaCI": 0,
+      "sig": false
+    },
+    "no_bf": {
+      "label": "w/o Boredom + Focus",
+      "full": 1.63,
+      "fullCI": 0.64,
+      "ch5": 0,
+      "ch5CI": 0,
+      "stalls45": 1.13,
+      "deltaVsFull": 5.07,
+      "deltaCI": 1.69,
+      "sig": true
+    },
+    "single_rls": {
+      "label": "Single-Slot Fast RLS (no Bank)",
+      "full": 0,
+      "fullCI": 0,
+      "ch5": 0,
+      "ch5CI": 0,
+      "stalls45": 0.1,
+      "deltaVsFull": 6.7,
+      "deltaCI": 1.61,
+      "sig": true
+    }
+  },
+  "k5S2": {
+    "full": {
+      "label": "Full K2-thru-K5 (0-oracle, K4)",
+      "total": 6.97,
+      "totalCI": 1.05,
+      "phases": [
+        2.1,
+        1.6,
+        2.23,
+        1.03
+      ],
+      "iceCI": 0.37,
+      "stalls45": 2.97,
+      "deltaVsFull": 0,
+      "deltaCI": 0,
+      "sig": false,
+      "iceDeltaVsFull": 0,
+      "iceDeltaCI": 0,
+      "iceSig": false
+    },
+    "no_frust": {
+      "label": "w/o Frustration (Demo 09 eq.)",
+      "total": 7.83,
+      "totalCI": 1.01,
+      "phases": [
+        2.27,
+        2.03,
+        2.3,
+        1.23
+      ],
+      "iceCI": 0.37,
+      "stalls45": 2.87,
+      "deltaVsFull": -0.87,
+      "deltaCI": 1.13,
+      "sig": false,
+      "iceDeltaVsFull": -0.2,
+      "iceDeltaCI": 0.48,
+      "iceSig": false
+    },
+    "old_jolt": {
+      "label": "w/o K4 Coast Bound (Old Jolt)",
+      "total": 7.33,
+      "totalCI": 0.83,
+      "phases": [
+        1.9,
+        1.7,
+        2.37,
+        1.37
+      ],
+      "iceCI": 0.3,
+      "stalls45": 2.93,
+      "deltaVsFull": -0.37,
+      "deltaCI": 0.94,
+      "sig": false,
+      "iceDeltaVsFull": -0.33,
+      "iceDeltaCI": 0.42,
+      "iceSig": false
+    },
+    "no_skills": {
+      "label": "w/o Procedural Skills",
+      "total": 6.27,
+      "totalCI": 1.12,
+      "phases": [
+        1.63,
+        1.53,
+        2.27,
+        0.83
+      ],
+      "iceCI": 0.43,
+      "stalls45": 2.6,
+      "deltaVsFull": 0.7,
+      "deltaCI": 1.45,
+      "sig": false,
+      "iceDeltaVsFull": 0.2,
+      "iceDeltaCI": 0.53,
+      "iceSig": false
+    },
+    "no_recon": {
+      "label": "w/o Reconsolidation",
+      "total": 7,
+      "totalCI": 0.94,
+      "phases": [
+        2.1,
+        1.8,
+        2.1,
+        1
+      ],
+      "iceCI": 0.34,
+      "stalls45": 2.63,
+      "deltaVsFull": -0.03,
+      "deltaCI": 0.58,
+      "sig": false,
+      "iceDeltaVsFull": 0.03,
+      "iceDeltaCI": 0.4,
+      "iceSig": false
+    },
+    "no_bf": {
+      "label": "w/o Boredom + Focus",
+      "total": 2.13,
+      "totalCI": 0.71,
+      "phases": [
+        0.83,
+        0.4,
+        0.83,
+        0.07
+      ],
+      "iceCI": 0.09,
+      "stalls45": 2.03,
+      "deltaVsFull": 4.83,
+      "deltaCI": 1.26,
+      "sig": true,
+      "iceDeltaVsFull": 0.97,
+      "iceDeltaCI": 0.37,
+      "iceSig": true
+    },
+    "single_rls": {
+      "label": "Single-Slot Fast RLS (no Bank)",
+      "total": 0.83,
+      "totalCI": 0.35,
+      "phases": [
+        0.63,
+        0.2,
+        0,
+        0
+      ],
+      "iceCI": 0,
+      "stalls45": 1.27,
+      "deltaVsFull": 6.13,
+      "deltaCI": 1.1,
+      "sig": true,
+      "iceDeltaVsFull": 1.03,
+      "iceDeltaCI": 0.37,
+      "iceSig": true
+    }
+  }
+}
