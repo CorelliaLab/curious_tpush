@@ -6,19 +6,46 @@
   <title>K2 — Chipmunk2D (pymunk) Push-T Without Wrench or Shape Oracles</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --card: #111827;
+      --card-border: #1e293b;
+      --content: #0f172a;
+      --border: #334155;
+      --primary: #a855f7;
+      --primary-foreground: #ffffff;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+    html.light {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --content: #f1f5f9;
+      --border: #cbd5e1;
+      --primary: #7c3aed;
+      --primary-foreground: #ffffff;
+      --success: #059669;
+      --error: #dc2626;
+    }
     body {
-      background: #0b1120;
-      color: #e2e8f0;
+      background: var(--background);
+      color: var(--foreground);
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
   </style>
 </head>
-<body class="antialiased min-h-screen p-4 sm:p-6">
-  <div class="max-w-6xl mx-auto space-y-5">
-    <header class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-800">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 sm:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Header (K1-style controls + K2 verdict badge) -->
+    <header class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
       <div class="space-y-1">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-          <a href="../" class="text-purple-400 hover:underline">&larr; Curious Manipulator Home</a>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+          <a href="../" class="text-[var(--primary)] hover:underline">&larr; Curious Manipulator Home</a>
           <span>&middot;</span>
           <a href="../K1_leak_excision/" class="hover:underline">K1 Live Demo</a>
           <span>&middot;</span>
@@ -28,96 +55,208 @@
           <span>&middot;</span>
           <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Demos · 0 Wrench · 0 Shape Oracle</span>
         </div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight">
           K2 — Standard Chipmunk2D (pymunk) Push-T at Strict 95% Overlap
         </h1>
-        <p class="text-xs text-slate-400 max-w-3xl">
-          Real <code>libchipmunk.so.7</code> quasi-static physics (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, 10 Hz control, exact Shapely 95% coverage). Agent sees <strong>only</strong> 5D poses <code>[agent_x, agent_y, block_x, block_y, block_angle]</code> and learns a touch-built <code>bump_grid</code> + 12-feature polynomial limit-surface Huber-RLS + local kernel model online from step 0.
+        <p class="text-xs text-[var(--muted-foreground)] max-w-4xl">
+          Real <code>libchipmunk.so.7</code> quasi-static physics (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, 10 Hz control smoothly interpolated at 60 FPS, exact Shapely <code>&gt;95%</code> coverage). Switch to <strong>From Blank Slate</strong> to watch the agent start at <strong>0 cells · 0 push spots · 0 RLS updates</strong> and paint the unknown T-block into existence purely from 5D pose deltas.
         </p>
       </div>
-      <div id="verdictBadge" class="px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700">
-        Loading replays.json...
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <div id="verdictBadge" class="px-3 py-1.5 rounded-md font-mono font-bold bg-[var(--card)] border border-[var(--border)]">
+          Loading...
+        </div>
+        <button id="btnPlay" class="px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Pause</button>
+        <button id="btnStepBack" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono" title="Step back 1 action">&larr;</button>
+        <button id="btnStepFwd" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono" title="Step forward 1 action">&rarr;</button>
+        <button id="btnSpeed" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono">1.5&times;</button>
+        <button id="btnRestart" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Restart</button>
+        <button id="btnTheme" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer" title="Toggle light/dark theme">Theme</button>
       </div>
     </header>
 
-    <!-- KPI Strip -->
+    <!-- KPI Strip (preserved from K2 screenshot!) -->
     <section class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-        <div class="text-slate-400">Strict &gt;95% Success (50 eps)</div>
+      <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Strict &gt;95% Success (50 eps)</div>
         <div id="kpiSucc" class="text-xl font-bold font-mono text-emerald-400 mt-0.5">—</div>
-        <div class="text-[11px] text-slate-500">K2 target: &ge; 50%</div>
+        <div id="kpiSuccSub" class="text-[11px] text-[var(--muted-foreground)]">K2 target: &ge; 50%</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-        <div class="text-slate-400">Avg Max Coverage</div>
+      <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Avg Max Coverage</div>
         <div id="kpiCov" class="text-xl font-bold font-mono text-sky-400 mt-0.5">—</div>
-        <div class="text-[11px] text-slate-500">Exact Shapely polygon</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">Exact Shapely polygon</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-        <div class="text-slate-400">Online Train / Total Steps</div>
+      <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Online Train / Total Steps</div>
         <div id="kpiSteps" class="text-xl font-bold font-mono text-purple-400 mt-0.5">—</div>
-        <div class="text-[11px] text-slate-500">K2 budget: &le; 200k (RL: 4M)</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">K2 budget: &le; 200k (RL: 4M)</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-        <div class="text-slate-400">Avg Episode Length</div>
+      <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Avg Episode Length</div>
         <div id="kpiLen" class="text-xl font-bold font-mono text-amber-400 mt-0.5">—</div>
-        <div class="text-[11px] text-slate-500">Max 300 steps @ 10 Hz</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">Max 300 steps @ 10 Hz</div>
       </div>
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-        <div class="text-slate-400">Shifted CoG (0,85) Bonus</div>
+      <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Shifted CoG (0,85) Bonus</div>
         <div id="kpiShift" class="text-xl font-bold font-mono text-pink-400 mt-0.5">—</div>
-        <div class="text-[11px] text-slate-500">20 eps live adaptation</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">20 eps live adaptation</div>
       </div>
     </section>
 
-    <!-- Main Viewer -->
+    <!-- K1 / Demo 10 Mode, Blank-Slate & Overlay Control Bar -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">Mode:</span>
+          <button id="btnModeBlank" class="px-2.5 py-1 rounded-md border font-medium cursor-pointer transition">From Blank Slate (Ep 1 &rarr; 10)</button>
+          <button id="btnModeStat" class="px-2.5 py-1 rounded-md border font-medium cursor-pointer transition">Stationary Eval (50 eps)</button>
+          <button id="btnModeShift" class="px-2.5 py-1 rounded-md border font-medium cursor-pointer transition">Shifted CoG (0,85)</button>
+          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Episode:</span>
+          <select id="epSelect" class="bg-[var(--content)] border border-[var(--border)] rounded px-2 py-1 text-xs"></select>
+          <label class="inline-flex items-center gap-1.5 ml-2 text-[var(--muted-foreground)] cursor-pointer select-none" title="Automatically advance through episodes in the current mode">
+            <input id="chkAutoNext" type="checkbox" checked class="accent-[var(--primary)]" />
+            Auto-Advance
+          </label>
+        </div>
+        <div id="modeClock" class="font-mono text-[var(--primary)]">Step 0</div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+          <span class="font-medium text-[var(--foreground)]">Overlays:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkMentalMap" type="checkbox" checked class="accent-amber-400" />
+            Mental Map (on T)
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkAffs" type="checkbox" checked class="accent-cyan-400" />
+            Push Spots &amp; Arrow
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkPath" type="checkbox" checked class="accent-sky-400" />
+            Dijkstra Path
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkGhost" type="checkbox" checked class="accent-purple-400" />
+            Ghost Prediction
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkTrail" type="checkbox" checked class="accent-blue-400" />
+            Trail
+          </label>
+        </div>
+        <div id="modeDesc" class="text-[var(--muted-foreground)]"></div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Left = 60 FPS Arena + Demo 10 Meters, Right = Live Touch Map & Model Guts -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- Left: Exact Chipmunk2D Replay Canvas -->
-      <div class="lg:col-span-7 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="font-semibold text-white">Real Chipmunk2D Rollout</span>
-            <select id="epSelect" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"></select>
+      <!-- Left Column: Smooth 60 FPS Chipmunk2D Arena + Demo 10 Narration & Meters -->
+      <div class="lg:col-span-7 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3 flex flex-col justify-between">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="stageDot" class="inline-block w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+              <span id="arenaTitle" class="font-semibold text-sm">Real Chipmunk2D Rollout</span>
+              <span id="stageBadge" class="px-2 py-0.5 rounded font-mono text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">EXPLORE</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-mono tabular-nums">
+              <span id="lblStep" class="text-[var(--muted-foreground)]">Step 0 / 300</span>
+              <span id="lblCov" class="font-bold text-emerald-400">Cov: 0.0%</span>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 text-xs">
-            <button id="btnPlay" class="px-3 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium cursor-pointer">Pause</button>
-            <button id="btnRestart" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">Restart</button>
-            <button id="btnSpeed" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono cursor-pointer">2&times;</button>
+
+          <canvas id="cvArena" width="512" height="512" class="w-full max-w-[512px] mx-auto rounded-lg border border-[var(--border)] bg-slate-950 block"></canvas>
+
+          <!-- Coverage Bar + Scrubber -->
+          <div class="space-y-1">
+            <div class="relative h-2.5 rounded-full bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
+              <div id="covBar" class="h-full bg-emerald-500" style="width:0%"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-white/90" style="left:95%" title="Strict 95% Shapely overlap bar"></div>
+            </div>
+            <input id="scrubber" type="range" min="0" max="1" step="0.1" value="0" class="w-full accent-[var(--primary)] cursor-pointer" />
+          </div>
+
+          <!-- Demo 10 Live Narration Strip -->
+          <div id="narrationBox" class="text-xs px-3 py-2 rounded-md bg-[var(--content)] border border-[var(--card-border)] font-medium flex items-center justify-between gap-2">
+            <span id="narrationText" class="truncate">Loading Chipmunk2D replay telemetry...</span>
+            <span id="thawAlert" class="hidden shrink-0 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">⚡ RLS THAWED</span>
           </div>
         </div>
 
-        <canvas id="cvArena" width="512" height="512" class="w-full max-w-[512px] mx-auto rounded-lg border border-slate-700 bg-slate-950 block"></canvas>
+        <!-- Demo 10 4-Drive Meters + Internal State Guts -->
+        <div class="space-y-2 pt-1">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="flex justify-between text-[var(--muted-foreground)]"><span>Surprise</span><span id="mSurp" class="font-mono font-semibold text-purple-400">0%</span></div>
+              <div class="h-1.5 mt-1.5 rounded-full bg-slate-800/70 overflow-hidden"><div id="mSurpB" class="h-full" style="width:0%;background:#a855f7;"></div></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="flex justify-between text-[var(--muted-foreground)]"><span>Frust</span><span id="mFrust" class="font-mono font-semibold text-orange-400">0%</span></div>
+              <div class="h-1.5 mt-1.5 rounded-full bg-slate-800/70 overflow-hidden"><div id="mFrustB" class="h-full" style="width:0%;background:#f97316;"></div></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="flex justify-between text-[var(--muted-foreground)]"><span>Bore</span><span id="mBore" class="font-mono font-semibold text-rose-400">0%</span></div>
+              <div class="h-1.5 mt-1.5 rounded-full bg-slate-800/70 overflow-hidden"><div id="mBoreB" class="h-full" style="width:0%;background:#ef4444;"></div></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="flex justify-between text-[var(--muted-foreground)]"><span>Focus</span><span id="mFoc" class="font-mono font-semibold text-teal-400">0%</span></div>
+              <div class="h-1.5 mt-1.5 rounded-full bg-slate-800/70 overflow-hidden"><div id="mFocB" class="h-full" style="width:0%;background:#14b8a6;"></div></div>
+            </div>
+          </div>
 
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs font-mono">
-            <span id="lblFrame" class="text-slate-300">Step 0 / 300</span>
-            <span id="lblCov" class="font-bold text-emerald-400">Coverage: 0.0%</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="text-[10px] font-sans text-[var(--muted-foreground)]">Learned PD [c_pos, c_vel]</div>
+              <div id="gPD" class="font-semibold text-sky-400 mt-0.5">[0.30, 0.25]</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="text-[10px] font-sans text-[var(--muted-foreground)]">Limit-Surface RLS</div>
+              <div id="gRLS" class="font-semibold text-emerald-400 mt-0.5">0 updates</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="text-[10px] font-sans text-[var(--muted-foreground)]">Model EMA Error</div>
+              <div id="gEMA" class="font-semibold text-purple-400 mt-0.5">1.00</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="text-[10px] font-sans text-[var(--muted-foreground)]">Active Push Step</div>
+              <div id="gPush" class="font-semibold text-amber-400 mt-0.5">—</div>
+            </div>
           </div>
-          <div class="relative h-2.5 rounded-full bg-slate-800 overflow-hidden">
-            <div id="covBar" class="h-full bg-emerald-500 transition-all duration-75" style="width:0%"></div>
-            <div class="absolute top-0 bottom-0 w-0.5 bg-white/80" style="left:95%" title="95% strict success bar"></div>
-          </div>
-          <input id="scrubber" type="range" min="0" max="1" value="0" class="w-full accent-purple-500 cursor-pointer" />
         </div>
       </div>
 
-      <!-- Right: Agent's Learned Internal Mind (Touch Map + Affordances) -->
-      <div class="lg:col-span-5 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col justify-between">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">Agent's Learned Touch Map &amp; Affordances</h2>
-            <span id="lblMindStats" class="text-[11px] font-mono text-slate-400">—</span>
+      <!-- Right Column: Live-Updating Touch Map & Affordances Panel (from K2 screenshot #2!) -->
+      <div class="lg:col-span-5 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3 flex flex-col justify-between">
+        <div class="space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Agent's Learned Touch Map &amp; Affordances</h2>
+              <div id="mindLiveTag" class="text-[11px] font-mono text-amber-400 mt-0.5">Live Developmental Snapshot</div>
+            </div>
+            <span id="lblMindStats" class="text-[11px] font-mono text-[var(--muted-foreground)] text-right">—</span>
           </div>
-          <p class="text-xs text-slate-400">
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
             Reconstructed strictly from observed 5D pose deltas (<code>||&Delta;p|| &gt; 0.25 px</code>) with <strong>zero</strong> wrench sensor and <strong>zero</strong> CAD shape prior. Faint dashed outline shows the true T-block for visual comparison only.
           </p>
-          <canvas id="cvMind" width="360" height="360" class="w-full max-w-[360px] mx-auto rounded-lg border border-slate-700 bg-slate-950 block"></canvas>
+          <canvas id="cvMind" width="380" height="380" class="w-full max-w-[380px] mx-auto rounded-lg border border-[var(--border)] bg-slate-950 block"></canvas>
         </div>
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 space-y-1">
-          <div class="font-semibold text-slate-200">Legend</div>
-          <div class="flex flex-wrap gap-x-4 gap-y-1">
-            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400/80 mr-1"></span>Touch-painted solid cells</span>
-            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 mr-1"></span>Learned push affordances</span>
-            <span><span class="inline-block w-3 border-t border-dashed border-slate-400 align-middle mr-1"></span>True T (reference only)</span>
+
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-xs text-[var(--muted-foreground)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">Legend</div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+              <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400/85 mr-1.5 align-middle"></span>Touch-painted solid cells</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 mr-1.5 align-middle"></span>Learned push affordances</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-fuchsia-400 mr-1.5 align-middle"></span>Active chosen push spot</span>
+              <span><span class="inline-block w-3 border-t-2 border-dashed border-purple-400 align-middle mr-1.5"></span>Model ghost prediction</span>
+              <span><span class="inline-block w-3 border-t-2 border-sky-400 align-middle mr-1.5"></span>Dijkstra circling path</span>
+              <span><span class="inline-block w-3 border-t border-dashed border-slate-400 align-middle mr-1.5"></span>True T (reference only)</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)] text-[11px] text-[var(--muted-foreground)] leading-relaxed">
+            <strong class="text-[var(--foreground)]">Why this matters:</strong> In <em>From Blank Slate</em> mode, watch Episode 1 start at <code>0 cells · 0 spots</code>. Every twitch of the unknown object paints amber cells into the local frame, carves free lanes, clusters push pins, and fits the 12-feature limit surface — reaching strict <code>&gt;95%</code> overlap by Episode 10 (~2.7k steps, zero demos).
           </div>
         </div>
       </div>
@@ -129,14 +268,27 @@
       const TEE_V1 = [[-60, 30], [60, 30], [60, 0], [-60, 0]];
       const TEE_V2 = [[-15, 30], [-15, 120], [15, 120], [15, 30]];
       const GOAL = [256, 256, Math.PI / 4];
+      const STAGE_META = [
+        { name: 'EXPLORE', color: '#a855f7', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+        { name: 'APPROACH', color: '#38bdf8', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+        { name: 'ENGAGE', color: '#f59e0b', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        { name: 'PUSH', color: '#10b981', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      ];
+      const MODE_INFO = {
+        blank: 'Blank-slate developmental arc: starts at step 0 with 0 cells, 0 push spots, 0 RLS updates -> first strict >95% solve by Ep 10.',
+        stationary: '50 held-out standard gym-pusht episodes (seeds 5000..5049): 88.0% continual / 80.0% frozen strict >95% Shapely overlap.',
+        shifted: 'Live unannounced hidden-CoG shift (0,45) -> (0,85) with no reset: watch Surprise spike, RLS thaw, and recovery.',
+      };
 
       let data = null;
-      let allReplays = [];
+      let curMode = 'blank';
       let curIdx = 0;
-      let frameIdx = 0;
+      let playhead = 0.0; // Continuous float frame index for silky 60 FPS interpolation!
       let playing = true;
-      let speed = 2;
-      let lastTick = 0;
+      let speeds = [0.5, 1.0, 1.5, 2.5, 4.0];
+      let speedIdx = 2;
+      let lastTs = null;
+      let pauseAtEndTimer = 0;
 
       const cvArena = document.getElementById('cvArena');
       const ctxA = cvArena.getContext('2d');
@@ -144,6 +296,42 @@
       const ctxM = cvMind.getContext('2d');
       const epSelect = document.getElementById('epSelect');
       const scrubber = document.getElementById('scrubber');
+
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function lerpAngle(a, b, t) {
+        let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+        return a + d * t;
+      }
+      function localToWorld(lx, ly, bx, by, bth) {
+        const c = Math.cos(bth), s = Math.sin(bth);
+        return [bx + c * lx - s * ly, by + s * lx + c * ly];
+      }
+
+      function getModeList() {
+        if (!data) return [];
+        if (curMode === 'blank') return data.blank_slate_replays || [];
+        if (curMode === 'shifted') return data.shifted_replays || [];
+        return data.stationary_replays || [];
+      }
+
+      function getCurrentReplay() {
+        const list = getModeList();
+        return list[Math.min(curIdx, Math.max(0, list.length - 1))] || null;
+      }
+
+      function getActiveMind(rep, frameInt) {
+        if (!rep) return { cells: [], affs: [] };
+        if (rep.mind_snaps && rep.mind_snaps.length > 0) {
+          let snap = rep.mind_snaps[0];
+          for (let i = 0; i < rep.mind_snaps.length; i++) {
+            if (rep.mind_snaps[i].f <= frameInt) snap = rep.mind_snaps[i];
+            else break;
+          }
+          return snap;
+        }
+        if (rep.mind_end) return rep.mind_end;
+        return { cells: data.learned_solid_cells || [], affs: data.learned_affordances || [] };
+      }
 
       function drawT(ctx, px, py, ang, fill, stroke, lineW, dashed, scale = 1, ox = 0, oy = 0) {
         ctx.save();
@@ -158,145 +346,433 @@
           });
           ctx.closePath();
           if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.strokeWidth = lineW; ctx.lineWidth = lineW; ctx.stroke(); }
         }
         ctx.restore();
       }
 
-      function drawArenaFrame() {
-        const rep = allReplays[curIdx];
-        if (!rep) return;
-        const fr = rep.frames[Math.min(frameIdx, rep.frames.length - 1)];
-        const [ax, ay, bx, by, bth, cov] = fr;
+      function findNearestKey(dict, fInt, maxBack = 3) {
+        if (!dict) return null;
+        for (let k = fInt; k >= Math.max(0, fInt - maxBack); k--) {
+          if (dict[String(k)]) return dict[String(k)];
+        }
+        return null;
+      }
 
+      function buildNarration(stgId, fr, mind, rep, fInt) {
+        const [, , , , , cov, , surp, frust, bore, foc, affIdx, , pushMag, rlsN, emaErr, cPos, cVel, thawed] = fr;
+        if (thawed) {
+          return `⚡ SURPRISE SPIKE (EMA ${emaErr.toFixed(2)}): Physics shift detected -> thawing RLS covariance & clearing stale skills!`;
+        }
+        if (cov > 0.95) {
+          return `✓ STRICT >95% OVERLAP REACHED (${(cov * 100).toFixed(1)}%) in ${fInt} steps! Zero demos, zero wrench sensor.`;
+        }
+        if (stgId === 0) {
+          return `EXPLORE: Gently poking unknown object to map silhouette (${mind.cells.length} touch cells, ${mind.affs.length} spots, ${rlsN} RLS updates)...`;
+        }
+        if (stgId === 1) {
+          return `APPROACH: Circling inflated 30 px safety halo via Dijkstra to standoff for spot #${affIdx} (PD [${cPos.toFixed(2)}, ${cVel.toFixed(2)}])`;
+        }
+        if (stgId === 2) {
+          return `ENGAGE: Soft-touch glide straight onto contact spot #${affIdx} (avoiding ballistic ramming)`;
+        }
+        if (foc > 0.35) {
+          return `FOCUS PUSH: Precision ${pushMag.toFixed(1)} px micro-nudge on spot #${affIdx} (Focus ${Math.round(foc * 100)}%, Cov ${(cov * 100).toFixed(1)}%)`;
+        }
+        if (frust > 0.35) {
+          return `PUSH (FRUSTRATED ${Math.round(frust * 100)}%): Pushing spot #${affIdx} (${pushMag.toFixed(1)} px) — nearing face-switch cooldown`;
+        }
+        return `PUSH: Closed-loop ${pushMag.toFixed(1)} px push on spot #${affIdx} using learned 12-feature limit surface (EMA ${emaErr.toFixed(2)})`;
+      }
+
+      function drawMind(mind, activeAffIdx, activePushAng, stgId, rlsN, isBlankArc) {
+        const isLight = document.documentElement.classList.contains('light');
+        ctxM.clearRect(0, 0, 380, 380);
+        ctxM.fillStyle = isLight ? '#0f172a' : '#0b1220';
+        ctxM.fillRect(0, 0, 380, 380);
+
+        const cx = 190, cy = 152, sc = 1.12;
+        ctxM.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctxM.lineWidth = 1;
+        ctxM.beginPath(); ctxM.moveTo(0, cy); ctxM.lineTo(380, cy); ctxM.moveTo(cx, 0); ctxM.lineTo(cx, 380); ctxM.stroke();
+
+        // Learned touch-painted solid cells
+        for (const [lx, ly, val] of mind.cells) {
+          ctxM.fillStyle = `rgba(251, 191, 36, ${Math.min(0.88, val * 0.88).toFixed(2)})`;
+          ctxM.fillRect(cx + (lx - 5) * sc, cy + (ly - 5) * sc, 10 * sc, 10 * sc);
+        }
+
+        // Faint dashed true T-block (reference only)
+        drawT(ctxM, 0, 0, 0, null, 'rgba(226, 232, 240, 0.45)', 1.3, true, sc, cx, cy);
+
+        // Blank-slate watermark when empty
+        if (mind.cells.length === 0) {
+          ctxM.fillStyle = 'rgba(148, 163, 184, 0.7)';
+          ctxM.font = '12px ui-monospace, monospace';
+          ctxM.textAlign = 'center';
+          ctxM.fillText('BLANK SLATE — 0 TOUCH CELLS YET', cx, cy + 165);
+        }
+
+        // Learned push affordances
+        mind.affs.forEach((a, idx) => {
+          const [rx, ry, nx, ny] = a;
+          const x = cx + rx * sc;
+          const y = cy + ry * sc;
+          const isActive = (idx === activeAffIdx && stgId >= 1);
+          ctxM.beginPath();
+          ctxM.arc(x, y, isActive ? 5.2 : 3.2, 0, Math.PI * 2);
+          ctxM.fillStyle = isActive ? '#e879f9' : '#22d3ee';
+          ctxM.fill();
+          if (isActive) {
+            ctxM.strokeStyle = '#ffffff';
+            ctxM.lineWidth = 1.6;
+            ctxM.stroke();
+          }
+          ctxM.beginPath();
+          ctxM.moveTo(x - nx * (isActive ? 20 : 14), y - ny * (isActive ? 20 : 14));
+          ctxM.lineTo(x, y);
+          ctxM.strokeStyle = isActive ? '#f0abfc' : 'rgba(34, 211, 238, 0.75)';
+          ctxM.lineWidth = isActive ? 2.4 : 1.5;
+          ctxM.stroke();
+        });
+
+        document.getElementById('lblMindStats').textContent =
+          `${mind.cells.length} cells · ${mind.affs.length} spots · ${rlsN} RLS`;
+        document.getElementById('mindLiveTag').textContent = isBlankArc
+          ? 'Live Developmental Growth (Painting from Step 0!)'
+          : 'Live Active-Spot Sync (Magenta = Chosen Push Face)';
+      }
+
+      function renderFrame() {
+        const rep = getCurrentReplay();
+        if (!rep || !rep.frames || rep.frames.length === 0) return;
+
+        const maxF = rep.frames.length - 1;
+        const clamped = Math.max(0, Math.min(playhead, maxF));
+        const f0 = Math.floor(clamped);
+        const f1 = Math.min(maxF, f0 + 1);
+        const alpha = clamped - f0;
+
+        const fr0 = rep.frames[f0];
+        const fr1 = rep.frames[f1];
+
+        // Smooth 60 FPS interpolated physics state
+        const ax = lerp(fr0[0], fr1[0], alpha);
+        const ay = lerp(fr0[1], fr1[1], alpha);
+        const bx = lerp(fr0[2], fr1[2], alpha);
+        const by = lerp(fr0[3], fr1[3], alpha);
+        const bth = lerpAngle(fr0[4], fr1[4], alpha);
+        const cov = lerp(fr0[5], fr1[5], alpha);
+
+        // Discrete/smoothed telemetry from current keyframe
+        const fr = fr1;
+        const stgId = fr[6];
+        const surp = lerp(fr0[7], fr1[7], alpha);
+        const frust = lerp(fr0[8], fr1[8], alpha);
+        const bore = lerp(fr0[9], fr1[9], alpha);
+        const foc = lerp(fr0[10], fr1[10], alpha);
+        const affIdx = fr[11];
+        const pushAng = fr[12];
+        const pushMag = fr[13];
+        const rlsN = fr[14];
+        const emaErr = fr[15];
+        const cPos = fr[16];
+        const cVel = fr[17];
+        const thawed = fr[18];
+
+        const mind = getActiveMind(rep, f1);
+        const showMental = document.getElementById('chkMentalMap').checked;
+        const showAffs = document.getElementById('chkAffs').checked;
+        const showPath = document.getElementById('chkPath').checked;
+        const showGhost = document.getElementById('chkGhost').checked;
+        const showTrail = document.getElementById('chkTrail').checked;
+
+        // Draw Arena
         ctxA.clearRect(0, 0, 512, 512);
         ctxA.fillStyle = '#0f172a';
         ctxA.fillRect(0, 0, 512, 512);
 
-        // Grid
+        // Background grid
         ctxA.strokeStyle = 'rgba(148, 163, 184, 0.08)';
         ctxA.lineWidth = 1;
         for (let g = 64; g < 512; g += 64) {
           ctxA.beginPath(); ctxA.moveTo(g, 0); ctxA.lineTo(g, 512); ctxA.stroke();
           ctxA.beginPath(); ctxA.moveTo(0, g); ctxA.lineTo(512, g); ctxA.stroke();
         }
-        // Arena border
         ctxA.strokeStyle = '#334155';
         ctxA.lineWidth = 4;
         ctxA.strokeRect(5, 5, 501, 501);
 
-        // Pusher trail (last 35 frames)
-        const t0 = Math.max(0, frameIdx - 35);
-        if (frameIdx > t0) {
-          ctxA.beginPath();
-          for (let k = t0; k <= frameIdx; k++) {
-            const p = rep.frames[k];
-            if (k === t0) ctxA.moveTo(p[0], p[1]);
-            else ctxA.lineTo(p[0], p[1]);
+        // Smooth fading pusher trail
+        if (showTrail && f0 > 0) {
+          const tStart = Math.max(0, f0 - 38);
+          for (let k = tStart; k < f0; k++) {
+            const pA = rep.frames[k];
+            const pB = rep.frames[k + 1];
+            const fade = ((k - tStart + 1) / (f0 - tStart + 1)) * 0.45;
+            ctxA.beginPath();
+            ctxA.moveTo(pA[0], pA[1]);
+            ctxA.lineTo(pB[0], pB[1]);
+            ctxA.strokeStyle = `rgba(56, 189, 248, ${fade.toFixed(2)})`;
+            ctxA.lineWidth = 2.2;
+            ctxA.stroke();
           }
-          ctxA.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-          ctxA.lineWidth = 2;
+          ctxA.beginPath();
+          ctxA.moveTo(fr0[0], fr0[1]);
+          ctxA.lineTo(ax, ay);
+          ctxA.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctxA.lineWidth = 2.2;
           ctxA.stroke();
         }
 
         // Goal T-pad
-        drawT(ctxA, GOAL[0], GOAL[1], GOAL[2], 'rgba(16, 185, 129, 0.22)', '#10b981', 2, true);
+        drawT(ctxA, GOAL[0], GOAL[1], GOAL[2], 'rgba(16, 185, 129, 0.20)', '#10b981', 2, true);
+
+        // Model Ghost Prediction overlay (Demo 10 style!)
+        if (showGhost) {
+          const pred = findNearestKey(rep.preds, f1, 1);
+          if (pred) {
+            drawT(ctxA, pred[0], pred[1], pred[2], 'rgba(168, 85, 247, 0.16)', '#c084fc', 1.8, true);
+          }
+        }
+
         // Moving T-block
         const hit95 = cov > 0.95;
-        drawT(ctxA, bx, by, bth, hit95 ? 'rgba(16, 185, 129, 0.65)' : 'rgba(148, 163, 184, 0.55)', hit95 ? '#34d399' : '#e2e8f0', 2, false);
+        drawT(ctxA, bx, by, bth, hit95 ? 'rgba(16, 185, 129, 0.62)' : 'rgba(148, 163, 184, 0.48)', hit95 ? '#34d399' : '#e2e8f0', 2, false);
+
+        // Mental Map Overlay directly on the live moving T-block!
+        if (showMental && mind.cells.length > 0) {
+          ctxA.save();
+          ctxA.translate(bx, by);
+          ctxA.rotate(bth);
+          for (const [lx, ly, val] of mind.cells) {
+            ctxA.fillStyle = `rgba(251, 191, 36, ${Math.min(0.45, val * 0.42).toFixed(2)})`;
+            ctxA.fillRect(lx - 5, ly - 5, 10, 10);
+          }
+          ctxA.restore();
+        }
+
+        // Learned Push Spots + Active Push Arrow on the live moving T-block!
+        if (showAffs && mind.affs.length > 0) {
+          mind.affs.forEach((a, idx) => {
+            const [rx, ry, nx, ny] = a;
+            const [wx, wy] = localToWorld(rx, ry, bx, by, bth);
+            const isActive = (idx === affIdx && stgId >= 1);
+            ctxA.beginPath();
+            ctxA.arc(wx, wy, isActive ? 4.8 : 2.3, 0, Math.PI * 2);
+            ctxA.fillStyle = isActive ? '#e879f9' : 'rgba(34, 211, 238, 0.65)';
+            ctxA.fill();
+            if (isActive) {
+              ctxA.strokeStyle = '#ffffff';
+              ctxA.lineWidth = 1.5;
+              ctxA.stroke();
+              // Draw planned push direction vector
+              const dirAng = Math.atan2(ny, nx) + pushAng;
+              const arrowLen = Math.max(18, Math.min(48, pushMag * 2.2));
+              const [ex, ey] = localToWorld(rx + Math.cos(dirAng) * arrowLen, ry + Math.sin(dirAng) * arrowLen, bx, by, bth);
+              ctxA.beginPath();
+              ctxA.moveTo(wx, wy);
+              ctxA.lineTo(ex, ey);
+              ctxA.strokeStyle = '#f0abfc';
+              ctxA.lineWidth = 2.6;
+              ctxA.stroke();
+              // Arrowhead
+              const hAng = Math.atan2(ey - wy, ex - wx);
+              ctxA.beginPath();
+              ctxA.moveTo(ex, ey);
+              ctxA.lineTo(ex - 7 * Math.cos(hAng - 0.5), ey - 7 * Math.sin(hAng - 0.5));
+              ctxA.lineTo(ex - 7 * Math.cos(hAng + 0.5), ey - 7 * Math.sin(hAng + 0.5));
+              ctxA.closePath();
+              ctxA.fillStyle = '#f0abfc';
+              ctxA.fill();
+            }
+          });
+        }
+
+        // Dijkstra Circling Path Overlay
+        if (showPath && (stgId === 1 || stgId === 2)) {
+          const pathPts = findNearestKey(rep.paths, f1, 3);
+          if (pathPts && pathPts.length >= 2) {
+            ctxA.beginPath();
+            ctxA.moveTo(ax, ay);
+            for (let k = 1; k < pathPts.length; k++) {
+              ctxA.lineTo(pathPts[k][0], pathPts[k][1]);
+            }
+            ctxA.strokeStyle = stgId === 2 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+            ctxA.lineWidth = 2.2;
+            ctxA.setLineDash([5, 4]);
+            ctxA.stroke();
+            ctxA.setLineDash([]);
+            const lastP = pathPts[pathPts.length - 1];
+            ctxA.beginPath();
+            ctxA.arc(lastP[0], lastP[1], 4, 0, Math.PI * 2);
+            ctxA.fillStyle = stgId === 2 ? '#fbbf24' : '#38bdf8';
+            ctxA.fill();
+          }
+        }
 
         // Circular pusher (radius 15)
         ctxA.beginPath();
         ctxA.arc(ax, ay, 15, 0, Math.PI * 2);
-        ctxA.fillStyle = '#3b82f6';
+        ctxA.fillStyle = stgId === 3 ? '#10b981' : (stgId === 0 ? '#a855f7' : '#3b82f6');
         ctxA.fill();
-        ctxA.strokeStyle = '#bfdbfe';
-        ctxA.lineWidth = 2;
+        ctxA.strokeStyle = '#e0f2fe';
+        ctxA.lineWidth = 2.2;
         ctxA.stroke();
 
-        // Update HUD
-        document.getElementById('lblFrame').textContent =
-          `Step ${frameIdx} / ${rep.frames.length - 1} (${rep.tag}, seed ${rep.seed})`;
-        const covPct = (cov * 100).toFixed(1);
+        // Update HUD & Demo 10 Meters
+        const meta = STAGE_META[stgId] || STAGE_META[0];
+        document.getElementById('stageDot').style.background = meta.color;
+        const sb = document.getElementById('stageBadge');
+        sb.textContent = meta.name;
+        sb.className = `px-2 py-0.5 rounded font-mono text-[11px] font-semibold border ${meta.cls}`;
+        document.getElementById('arenaTitle').textContent = `${rep.label} (seed ${rep.seed})`;
+        document.getElementById('lblStep').textContent = `Step ${f1} / ${maxF}`;
+        document.getElementById('modeClock').textContent = `Cum Env Step ${(rep.cum_steps_start + f1).toLocaleString()}`;
+
         const lblCov = document.getElementById('lblCov');
-        lblCov.textContent = `Coverage: ${covPct}% ${hit95 ? '✓ >95% SUCCESS' : ''}`;
+        lblCov.textContent = `Cov: ${(cov * 100).toFixed(1)}%${hit95 ? ' ✓' : ''}`;
         lblCov.className = hit95 ? 'font-bold text-emerald-400' : 'font-bold text-sky-400';
         document.getElementById('covBar').style.width = Math.min(100, cov * 100).toFixed(1) + '%';
-        scrubber.max = Math.max(1, rep.frames.length - 1);
-        scrubber.value = frameIdx;
+        scrubber.max = Math.max(1, maxF);
+        scrubber.value = clamped.toFixed(1);
+
+        document.getElementById('narrationText').textContent = buildNarration(stgId, fr, mind, rep, f1);
+        document.getElementById('thawAlert').classList.toggle('hidden', !thawed);
+
+        // 4 Emotion / Drive Meters
+        const pS = Math.round(Math.min(1, Math.max(0, surp)) * 100);
+        const pF = Math.round(Math.min(1, Math.max(0, frust)) * 100);
+        const pB = Math.round(Math.min(1, Math.max(0, bore)) * 100);
+        const pFc = Math.round(Math.min(1, Math.max(0, foc)) * 100);
+        document.getElementById('mSurp').textContent = pS + '%';
+        document.getElementById('mSurpB').style.width = pS + '%';
+        document.getElementById('mFrust').textContent = pF + '%';
+        document.getElementById('mFrustB').style.width = pF + '%';
+        document.getElementById('mBore').textContent = pB + '%';
+        document.getElementById('mBoreB').style.width = pB + '%';
+        document.getElementById('mFoc').textContent = pFc + '%';
+        document.getElementById('mFocB').style.width = pFc + '%';
+
+        // Model Guts
+        document.getElementById('gPD').textContent = `[${cPos.toFixed(2)}, ${cVel.toFixed(2)}]`;
+        document.getElementById('gRLS').textContent = `${rlsN} updates`;
+        document.getElementById('gEMA').textContent = emaErr.toFixed(2);
+        document.getElementById('gPush').textContent = stgId === 3 ? `${pushMag.toFixed(1)} px (spot #${affIdx})` : '—';
+
+        // Live-updated Touch Map & Affordances panel
+        drawMind(mind, affIdx, pushAng, stgId, rlsN, curMode === 'blank');
       }
 
-      function drawMind() {
-        if (!data) return;
-        ctxM.clearRect(0, 0, 360, 360);
-        ctxM.fillStyle = '#0f172a';
-        ctxM.fillRect(0, 0, 360, 360);
-
-        const cx = 180, cy = 145, sc = 1.1;
-        // Axes
-        ctxM.strokeStyle = 'rgba(148,163,184,0.12)';
-        ctxM.beginPath(); ctxM.moveTo(0, cy); ctxM.lineTo(360, cy); ctxM.moveTo(cx, 0); ctxM.lineTo(cx, 360); ctxM.stroke();
-
-        // Learned touch-painted solid cells
-        for (const [lx, ly, val] of data.learned_solid_cells) {
-          ctxM.fillStyle = `rgba(251, 191, 36, ${Math.min(0.85, val * 0.85).toFixed(2)})`;
-          ctxM.fillRect(cx + (lx - 5) * sc, cy + (ly - 5) * sc, 10 * sc, 10 * sc);
-        }
-
-        // Reference dashed true T-block (visualization only!)
-        drawT(ctxM, 0, 0, 0, null, 'rgba(226, 232, 240, 0.55)', 1.4, true, sc, cx, cy);
-
-        // Learned push affordances
-        for (const a of data.learned_affordances) {
-          const x = cx + a.rx * sc;
-          const y = cy + a.ry * sc;
-          ctxM.beginPath();
-          ctxM.arc(x, y, 3.2, 0, Math.PI * 2);
-          ctxM.fillStyle = '#22d3ee';
-          ctxM.fill();
-          ctxM.beginPath();
-          ctxM.moveTo(x - a.nx * 14, y - a.ny * 14);
-          ctxM.lineTo(x, y);
-          ctxM.strokeStyle = 'rgba(34, 211, 238, 0.75)';
-          ctxM.lineWidth = 1.6;
-          ctxM.stroke();
-        }
-      }
-
-      function loop(ts) {
-        if (playing && allReplays.length > 0 && ts - lastTick >= 100 / speed) {
-          lastTick = ts;
-          const rep = allReplays[curIdx];
-          if (frameIdx < rep.frames.length - 1) {
-            frameIdx++;
+      function syncModeUI() {
+        const btns = {
+          blank: document.getElementById('btnModeBlank'),
+          stationary: document.getElementById('btnModeStat'),
+          shifted: document.getElementById('btnModeShift'),
+        };
+        for (const [m, b] of Object.entries(btns)) {
+          if (m === curMode) {
+            b.className = 'px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer transition';
           } else {
-            frameIdx = 0;
+            b.className = 'px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-85 font-medium cursor-pointer transition';
           }
-          drawArenaFrame();
         }
-        requestAnimationFrame(loop);
+        document.getElementById('modeDesc').textContent = MODE_INFO[curMode];
+
+        const list = getModeList();
+        epSelect.innerHTML = list.map((r, i) =>
+          `<option value="${i}">${r.label} — ${r.success ? '✓' : '·'} ${(r.max_cov * 100).toFixed(1)}% (${r.steps} steps)</option>`
+        ).join('');
+
+        if (curMode === 'stationary') {
+          const firstSucc = list.findIndex(r => r.success);
+          curIdx = firstSucc >= 0 ? firstSucc : 0;
+        } else {
+          curIdx = 0;
+        }
+        epSelect.value = String(curIdx);
+        playhead = 0.0;
+        pauseAtEndTimer = 0;
+        renderFrame();
       }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000.0);
+        lastTs = ts;
+
+        const rep = getCurrentReplay();
+        if (playing && rep && rep.frames.length > 1) {
+          const maxF = rep.frames.length - 1;
+          if (playhead < maxF) {
+            // 10 Hz physics played smoothly at 60 FPS * speed multiplier
+            playhead = Math.min(maxF, playhead + dt * 10.0 * speeds[speedIdx]);
+            renderFrame();
+          } else {
+            pauseAtEndTimer += dt;
+            if (pauseAtEndTimer > 1.2) {
+              pauseAtEndTimer = 0;
+              const list = getModeList();
+              if (document.getElementById('chkAutoNext').checked && list.length > 1) {
+                curIdx = (curIdx + 1) % list.length;
+                epSelect.value = String(curIdx);
+              }
+              playhead = 0.0;
+              renderFrame();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Wire controls
+      document.getElementById('btnModeBlank').addEventListener('click', () => { curMode = 'blank'; syncModeUI(); });
+      document.getElementById('btnModeStat').addEventListener('click', () => { curMode = 'stationary'; syncModeUI(); });
+      document.getElementById('btnModeShift').addEventListener('click', () => { curMode = 'shifted'; syncModeUI(); });
 
       epSelect.addEventListener('change', () => {
         curIdx = parseInt(epSelect.value, 10) || 0;
-        frameIdx = 0;
-        drawArenaFrame();
+        playhead = 0.0;
+        pauseAtEndTimer = 0;
+        renderFrame();
       });
       scrubber.addEventListener('input', () => {
-        frameIdx = parseInt(scrubber.value, 10) || 0;
-        drawArenaFrame();
+        playhead = parseFloat(scrubber.value) || 0;
+        renderFrame();
       });
       document.getElementById('btnPlay').addEventListener('click', () => {
         playing = !playing;
         document.getElementById('btnPlay').textContent = playing ? 'Pause' : 'Play';
       });
+      document.getElementById('btnStepBack').addEventListener('click', () => {
+        playing = false;
+        document.getElementById('btnPlay').textContent = 'Play';
+        playhead = Math.max(0, Math.floor(playhead) - 1);
+        renderFrame();
+      });
+      document.getElementById('btnStepFwd').addEventListener('click', () => {
+        const rep = getCurrentReplay();
+        if (!rep) return;
+        playing = false;
+        document.getElementById('btnPlay').textContent = 'Play';
+        playhead = Math.min(rep.frames.length - 1, Math.floor(playhead) + 1);
+        renderFrame();
+      });
       document.getElementById('btnRestart').addEventListener('click', () => {
-        frameIdx = 0;
-        drawArenaFrame();
+        playhead = 0.0;
+        pauseAtEndTimer = 0;
+        renderFrame();
       });
       document.getElementById('btnSpeed').addEventListener('click', () => {
-        speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
-        document.getElementById('btnSpeed').textContent = speed + '×';
+        speedIdx = (speedIdx + 1) % speeds.length;
+        document.getElementById('btnSpeed').textContent = speeds[speedIdx] + '×';
+      });
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        document.documentElement.classList.toggle('light');
+        renderFrame();
+      });
+      ['chkMentalMap', 'chkAffs', 'chkPath', 'chkGhost', 'chkTrail'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderFrame);
       });
 
       fetch('./replays.json')
@@ -307,31 +783,22 @@
           const pass = d.verdict === 'PASS';
           badge.textContent = `K2 VERDICT: ${d.verdict}`;
           badge.className = pass
-            ? 'px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-            : 'px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+            ? 'px-3 py-1.5 rounded-md font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+            : 'px-3 py-1.5 rounded-md font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
 
           document.getElementById('kpiSucc').textContent = (d.stationary_50ep.success_rate * 100).toFixed(1) + '%';
+          if (d.frozen_25ep) {
+            document.getElementById('kpiSuccSub').textContent = `Frozen: ${(d.frozen_25ep.success_rate * 100).toFixed(0)}% @ ${(d.frozen_25ep.train_steps / 1000).toFixed(1)}k (bar ≥50%)`;
+          }
           document.getElementById('kpiCov').textContent = (d.stationary_50ep.avg_max_cov * 100).toFixed(1) + '%';
           document.getElementById('kpiSteps').textContent = `${(d.train_steps / 1000).toFixed(1)}k / ${(d.total_steps / 1000).toFixed(1)}k`;
           document.getElementById('kpiLen').textContent = d.stationary_50ep.avg_steps.toFixed(1) + ' steps';
           document.getElementById('kpiShift').textContent = (d.shifted_cog_20ep.success_rate * 100).toFixed(1) + '%';
-          document.getElementById('lblMindStats').textContent =
-            `${d.learned_solid_cells.length} cells · ${d.learned_affordances.length} spots · ${d.rls_updates} RLS`;
 
-          allReplays = [
-            ...d.stationary_replays.map((r, i) => Object.assign({ tag: `Stationary #${i + 1}` }, r)),
-            ...d.shifted_replays.map((r, i) => Object.assign({ tag: `Shifted CoG #${i + 1}` }, r)),
-          ];
-          epSelect.innerHTML = allReplays.map((r, i) =>
-            `<option value="${i}">${r.tag} (seed ${r.seed}) — ${r.success ? '✓' : '✗'} ${(r.max_cov * 100).toFixed(1)}% in ${r.steps} steps</option>`
-          ).join('');
-          const firstSucc = allReplays.findIndex(r => r.success);
-          curIdx = firstSucc >= 0 ? firstSucc : 0;
-          epSelect.value = String(curIdx);
-
-          drawMind();
-          drawArenaFrame();
-          requestAnimationFrame(loop);
+          // Start on "From Blank Slate" so visitors immediately see it build its touch map from 0!
+          curMode = (d.blank_slate_replays && d.blank_slate_replays.length > 0) ? 'blank' : 'stationary';
+          syncModeUI();
+          requestAnimationFrame(tick);
         })
         .catch(err => {
           document.getElementById('verdictBadge').textContent = 'Error loading replays.json';

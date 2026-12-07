@@ -280,6 +280,12 @@ class CuriousPushTAgent:
         self.no_progress_steps = 0
         self.aff_cooldowns = {}
 
+        # Read-only telemetry for interactive Mind HUD & replay overlays (zero effect on control/learning)
+        self.last_stage_label = "explore"
+        self.last_path_world = []
+        self.last_pred_pose = None
+        self.last_thawed = False
+
     def _loc_to_cell(self, lx, ly):
         gx = int(np.clip(math.floor((lx + self.GRID_HALF) / self.GRID_CELL), 0, self.GRID_N - 1))
         gy = int(np.clip(math.floor((ly + self.GRID_HALF) / self.GRID_CELL), 0, self.GRID_N - 1))
@@ -434,6 +440,9 @@ class CuriousPushTAgent:
                 clear = False
                 break
         if clear:
+            wx0, wy0 = local_to_world(start_lx, start_ly, bx, by, bth)
+            wx1, wy1 = local_to_world(goal_lx, goal_ly, bx, by, bth)
+            self.last_path_world = [[round(wx0, 1), round(wy0, 1)], [round(wx1, 1), round(wy1, 1)]]
             return (goal_lx, goal_ly)
 
         inf = self._inf_cost
@@ -474,6 +483,7 @@ class CuriousPushTAgent:
                     heapq.heappush(pq, (nd, nx, ny))
 
         if prev[g_idx] < 0:
+            self.last_path_world = []
             return (goal_lx, goal_ly)
 
         path = [g_idx]
@@ -482,6 +492,17 @@ class CuriousPushTAgent:
             cur = prev[cur]
             path.append(cur)
         path.reverse()
+
+        # Store compact world-space polyline for live overlay visualization
+        stride = max(1, len(path) // 8)
+        pts = []
+        for k in range(0, len(path), stride):
+            plx_p, ply_p = self._cell_to_loc(path[k] % N, path[k] // N)
+            wpx, wpy = local_to_world(plx_p, ply_p, bx, by, bth)
+            pts.append([round(wpx, 1), round(wpy, 1)])
+        wgx, wgy = local_to_world(goal_lx, goal_ly, bx, by, bth)
+        pts.append([round(wgx, 1), round(wgy, 1)])
+        self.last_path_world = pts
 
         look = 2 if self.focus > 0.35 else 3
         idx = min(len(path) - 1, look)
@@ -493,6 +514,7 @@ class CuriousPushTAgent:
     def observe_transition(self, prev_obs, action, obs, goal_pose):
         self.total_steps += 1
         self.ep_steps += 1
+        self.last_thawed = False
 
         pax, pay, pbx, pby, pbth = prev_obs
         ax, ay, bx, by, bth = obs
@@ -543,6 +565,7 @@ class CuriousPushTAgent:
                         self.model.thaw_for_shift()
                         self.last_thaw_update = self.model.n_updates
                         self.skills.clear()
+                        self.last_thawed = True
             else:
                 # Accidental graze during approach: gently mark obstacle cell so Dijkstra routes wider next time,
                 # but NEVER poison the limit-surface RLS model or affordance bank with tangential grazes!
@@ -781,6 +804,7 @@ class CuriousPushTAgent:
 
     def act(self, obs, goal_pose, eval_mode=False):
         ax, ay, bx, by, bth = obs
+        self.last_pred_pose = None
 
         need_explore = (
             (not eval_mode and self.total_steps < self.explore_steps)
@@ -788,6 +812,7 @@ class CuriousPushTAgent:
             or self.model.n_updates < 50
         )
         if need_explore:
+            self.last_stage_label = "explore"
             action = self._curious_probe_action(obs)
             self.prev_obs = obs.copy()
             self.prev_action = action.copy()
@@ -812,6 +837,7 @@ class CuriousPushTAgent:
             choice, cur_cost = self._choose_best_push(obs, goal_pose)
             self.replan_counter = 0
             if choice is None:
+                self.last_stage_label = "explore"
                 action = self._curious_probe_action(obs)
                 self.prev_obs = obs.copy()
                 self.prev_action = action.copy()
@@ -856,11 +882,14 @@ class CuriousPushTAgent:
                 self.aff_cooldowns[self.active_aff_idx] = self.ep_steps + 20
                 self.active_aff_idx = -1
                 self.stage_timer = 0
+                self.last_stage_label = "approach"
+                self.last_path_world = []
                 action = np.array([ax, ay], dtype=np.float64)
                 self.prev_obs = obs.copy()
                 self.prev_action = action.copy()
                 return action
             else:
+                self.last_stage_label = "approach"
                 wp_lx, wp_ly = self._plan_path_local(plx, ply, aff["sx"], aff["sy"], bx, by, bth)
                 wx, wy = local_to_world(wp_lx, wp_ly, bx, by, bth)
                 step_cap = 24.0 if self.focus > 0.35 else 32.0
@@ -877,16 +906,36 @@ class CuriousPushTAgent:
                 self.stage_timer = 0
                 self.push_steps_done = 0
             else:
+                self.last_stage_label = "engage"
                 wx, wy = local_to_world(aff["ex"], aff["ey"], bx, by, bth)
+                self.last_path_world = [[round(float(ax), 1), round(float(ay), 1)], [round(wx, 1), round(wy, 1)]]
                 action = self._step_toward_world(ax, ay, wx, wy, max_step=12.0)
                 self.prev_obs = obs.copy()
                 self.prev_action = action.copy()
                 return action
 
         # Stage 3: Calibrated Closed-Loop Push using Learned Effector PD Inversion!
+        self.last_stage_label = "push"
+        self.last_path_world = []
         push_dir_ang = math.atan2(aff["ny"], aff["nx"]) + self.active_push_ang
-        des_lx = plx + math.cos(push_dir_ang) * self.active_push_mag
-        des_ly = ply + math.sin(push_dir_ang) * self.active_push_mag
+        ux_cmd = math.cos(push_dir_ang) * self.active_push_mag
+        uy_cmd = math.sin(push_dir_ang) * self.active_push_mag
+        # Read-only ghost pose prediction from learned limit-surface model for HUD visualization
+        p_out = self.model.predict_batch(
+            np.array([aff["rx"]], dtype=np.float64),
+            np.array([aff["ry"]], dtype=np.float64),
+            np.array([ux_cmd], dtype=np.float64),
+            np.array([uy_cmd], dtype=np.float64),
+        )[0]
+        c0, s0 = math.cos(bth), math.sin(bth)
+        self.last_pred_pose = [
+            round(float(bx + c0 * p_out[0] - s0 * p_out[1]), 2),
+            round(float(by + s0 * p_out[0] + c0 * p_out[1]), 2),
+            round(float(wrap_angle(bth + p_out[2])), 4),
+        ]
+
+        des_lx = plx + ux_cmd
+        des_ly = ply + uy_cmd
         wx, wy = local_to_world(des_lx, des_ly, bx, by, bth)
         action = self._step_toward_world(ax, ay, wx, wy, max_step=max(1.0, self.active_push_mag * 1.15))
 
