@@ -1,49 +1,84 @@
-# Adaptive Dynamics — Exploratory Demo Series (Demos 01–10)
+# Curious Manipulation in 2D
 
-This directory packages a 10-demo exploratory research arc investigating **online, demonstration-free, zero-pretraining adaptive motor learning, dynamics identification, emergent skill accumulation, and autonomous sparse-reward goal discovery** in 2D physics environments.
+**Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when physics suddenly breaks?**
 
-It directly follows up on the open conclusions from [`CorelliaLab/mode_switch_g`](https://github.com/CorelliaLab/mode_switch_g) and was built iteratively as interactive HTML/JS/Node prototypes before moving to formalization in a dedicated repository.
+An [Open Perspective](OPEN_PERSPECTIVE_TEMPLATE.md) with live 2D simulations following [`CorelliaLab/mode_switch_g`](https://github.com/CorelliaLab/mode_switch_g) (and citing [`CorelliaLab/five_fields`](https://github.com/CorelliaLab/five_fields)), with a pill-button and hero-strip header inspired by [`CorelliaLab/slugbot_recursive`](https://corellialab.github.io/slugbot_recursive/).
 
-## Reading Order (For Agents & Researchers)
+> **Epistemic note — evaluate it for yourself:** This project crosses control theory, robotics, reinforcement learning, and cognitive modeling, and was built iteratively with an AI collaborator. We present this repository as **what we intended to build and test**, together with every automated leak guard, 516 held-out simulation runs, and all passes *and* kills—so readers and coding agents can inspect the code and judge every result directly.
 
-| Document | Purpose |
-| :--- | :--- |
-| [`OVERALL_SUMMARY.md`](OVERALL_SUMMARY.md) | **Start here.** High-level synthesis of the entire 10-demo arc, core discoveries, quantitative progression, honest boundaries/tradeoffs, and formalization recommendations. |
-| [`SYSTEM_BLOCK_DIAGRAM.md`](SYSTEM_BLOCK_DIAGRAM.md) | Control-style system architecture block diagram (Mermaid + ASCII + "The Diagram in Words" + signal/timescale interfaces + ablation map), styled after `mode_switch_g`. |
-| [`MECHANISMS_EXPLAINED.md`](MECHANISMS_EXPLAINED.md) | Plain-language explanation of every mechanism in the full agent (Demo 10), why each exists, what fails without it, and exact symbol references into `sim.js`. |
-| [`DEMO_FINDINGS.md`](DEMO_FINDINGS.md) | Chronological findings for Demos 01–10: hypotheses, architectural deltas, emergent bugs discovered & fixed, verified headless multi-seed benchmarks, and honest boundaries. |
-| [`demos/`](demos/) | All 10 self-contained, runnable prototypes (`01_manipulation_dynamics` through `10_frustration_cycle_breaker`), each with `sim.js`, `index.html`, `verify.js`, and `README.md`. |
+---
 
-## Directory Structure
+## Quick Links (Start Here)
 
-```text
-adaptive_dynamics/
-├── README.md                         # This index
-├── OVERALL_SUMMARY.md                # Cross-series synthesis & formalization roadmap
-├── DEMO_FINDINGS.md                  # Per-demo hypotheses, bugs fixed, and verified numbers
-├── MECHANISMS_EXPLAINED.md           # Plain-language guide to all agent mechanisms
-├── SYSTEM_BLOCK_DIAGRAM.md           # Control block diagram (Mermaid + ASCII + interfaces)
-└── demos/
-    ├── 01_manipulation_dynamics/     # Soft-MOSAIC + 2D pushing dynamics (no per-regime scripts)
-    ├── 02_boredom_surprise/          # Continuous Boredom meter + stuck-trap escape
-    ├── 03_boredom_reconsolidation/   # Decoupled True Boredom + Memory Reconsolidation
-    ├── 04_multijoint_locomotion/     # Non-convex 4-joint PBD crawler gait discovery & recall
-    ├── 05_pusht_dynamics/            # Push-T online SE(2) mobility tensor + pivot discovery
-    ├── 06_pusht_emergent_skills/     # Zero hardcoded patches/orbit: touch grid + STM->LTM spots
-    ├── 07_pusht_fine_control/        # Focus modulator + closed-loop tactile admittance
-    ├── 08_pusht_skill_accumulation/  # Basal stigmergic procedural skills + chaining + compilation
-    ├── 09_curriculum_goal_discovery/ # Sparse-reward GoalModel + 5-chapter curriculum + elastic bank
-    └── 10_frustration_cycle_breaker/ # Two-timescale Frustration + friction-scaled committed escape
-```
+- **Live Open Perspective (interactive page & inline sims):** https://corellialab.github.io/curious_tpush/
+- **Companion Technical Paper (dense PDF, 11 pp., K1–K5 full math & stats):** [`paper/curious_manipulator_paper.pdf`](paper/curious_manipulator_paper.pdf) ([LaTeX source](paper/curious_manipulator_paper.tex))
+- **69-Source Literature & Leak Audit Survey (PDF, 20 pp.):** [`survey/paper/curious_manipulator_survey.pdf`](survey/paper/curious_manipulator_survey.pdf) ([`survey/SUMMARY.md`](survey/SUMMARY.md) · [`survey/REFERENCES_AUDIT.md`](survey/REFERENCES_AUDIT.md))
+- **Text version of the perspective (AI agents, start here):** [`PERSPECTIVE.md`](PERSPECTIVE.md)
+- **Plain-language pre-K1 audit summary:** [`PLAIN_SUMMARY.md`](PLAIN_SUMMARY.md)
+- **Direct predecessor repository (lineage):** [`CorelliaLab/mode_switch_g`](https://github.com/CorelliaLab/mode_switch_g) (and earlier lineage [`CorelliaLab/five_fields`](https://github.com/CorelliaLab/five_fields))
 
-## Running Headless Verifications
+### Live Full-Screen Browser Labs (GitHub Pages)
 
-Every demo includes a deterministic, headless Node.js benchmark (`verify.js`) with zero external dependencies (Node 18+):
+| Lab | Online URL | Local Folder & Results |
+| :--- | :--- | :--- |
+| **Unified K2–K5 60 FPS Lab** *(latest — 0 oracles, T/L/C/U/I, Textbook, Touch Map, K4/K5 toggles)* | https://corellialab.github.io/curious_tpush/K2-thru-K5/ | [`K2-thru-K5/`](K2-thru-K5/) · [`RESULTS.md`](K2-thru-K5/RESULTS.md) · [`benchmark_results.json`](K2-thru-K5/benchmark_results.json) |
+| **K2 Native Chipmunk2D (`PushT-v0`) Viewer** *(0 wrench sensor, `>95%` Shapely overlap)* | https://corellialab.github.io/curious_tpush/K2_pymunk_port/ | [`K2_pymunk_port/`](K2_pymunk_port/) · [`RESULTS.md`](K2_pymunk_port/RESULTS.md) |
+| **K1 Leak Excision Lab** *(K1a blind pose vs. K1b touch-grid self-IoU)* | https://corellialab.github.io/curious_tpush/K1_leak_excision/ | [`K1_leak_excision/`](K1_leak_excision/) · [`RESULTS.md`](K1_leak_excision/RESULTS.md) |
+| **Frozen Exploratory Prototype Arc (Demos 01–10)** | https://corellialab.github.io/curious_tpush/demos/10_frustration_cycle_breaker/ | [`demos/`](demos/) · [`OVERALL_SUMMARY.md`](OVERALL_SUMMARY.md) · [`DEMO_FINDINGS.md`](DEMO_FINDINGS.md) · [`MECHANISMS_EXPLAINED.md`](MECHANISMS_EXPLAINED.md) · [`SYSTEM_BLOCK_DIAGRAM.md`](SYSTEM_BLOCK_DIAGRAM.md) |
+
+---
+
+## Kill-Test Scoreboard (K1–K5 Complete)
+
+| Test | Question | Held-Out Outcome | Verdict |
+| :--- | :--- | :--- | :---: |
+| **Static Leak Guard** | Zero shape, IoU, gust, contact, or wrench oracles in agent code? | `0` violations across 21 forbidden JS tokens & 7 Python tokens | **PASS** |
+| **K1** ([`K1_leak_excision/`](K1_leak_excision/RESULTS.md)) | Patch ground-truth overlap (L1) & gust flag (L2) | Touch-grid `K1b` beat leaked Demo 10 on 16 fresh seeds (`7.06` vs `6.13`); blind pose proxy `K1a` collapsed to `0.00` | **PASS** |
+| **K2** ([`K2_pymunk_port/`](K2_pymunk_port/RESULTS.md) + [`K2-thru-K5/`](K2-thru-K5/RESULTS.md)) | Excise wrench sensor & clear `≥50%` at strict `>95%` overlap on native `Chipmunk2D` within `≤200k` steps | **80.0% frozen** (`5,576` steps) / **88.0% online** (`12,487` steps) on 50 held-out `PushT-v0` eps (5D state, 0 demos, 0 NNs) | **PASS** |
+| **K3** ([`K2-thru-K5/`](K2-thru-K5/RESULTS.md)) | Zero-edit unseen shapes (`L, C, U, I`) from blank slate | **4/4 unseen shapes** mapped `63–79` solid cells, reached Ch.`3.75–4.25`, solved `4.00–6.33` multi-regime goals (12 fresh seeds) | **PASS** |
+| **K4** ([`K2-thru-K5/`](K2-thru-K5/RESULTS.md)) | Make coasting-bounded `joltEscape` beat Demo 09 on S1, S2 Total, & Ice | Trailed Demo 09 across 30 fresh seeds (`S1 6.70 vs 7.10`, `S2 6.97 vs 7.83`, `Ice 1.03 vs 1.23`); Demo 10's 8-seed lift was variance | **KILL** |
+| **K5** ([`K2-thru-K5/`](K2-thru-K5/RESULTS.md)) | 30-seed held-out factorial ablation (516 runs, 95% CIs) | **Keep (p < 0.0001):** Multi-Slot Physics Bank (`+6.70*` / `+6.13*`) & Boredom+Focus (`+5.07*` / `+4.83*`). **Prune / Neutral:** Frustration, Reconsolidation, Procedural Skill Macros | **AUDITED** |
+
+---
+
+## Evaluate It Yourself (Reproduction Commands)
+
+All benchmarks, leak guards, figures, and derived docs regenerate cleanly from the repository root:
 
 ```bash
-node adaptive_dynamics/demos/05_pusht_dynamics/verify.js
-node adaptive_dynamics/demos/09_curriculum_goal_discovery/verify.js
-node adaptive_dynamics/demos/10_frustration_cycle_breaker/verify.js
+# 1. Run K2-thru-K5 Static Leak Guard + 516-run K3/K4/K5 benchmark (Node 18+, ~8 min on 2 cores)
+node K2-thru-K5/verify.js
+
+# 2. Run K2 Native Chipmunk2D PushT-v0 Static Leak Guard & 50-ep eval (requires libchipmunk + shapely)
+python3 K2_pymunk_port/verify.py
+
+# 3. Run K1 Leak Excision Static Leak Guard & 16-seed benchmark
+node K1_leak_excision/verify.js
+
+# 4. Regenerate hero progression strip & all PNG data figures
+node tools/capture_hero_snapshots.js && python3 tools/generate_figures.py
+
+# 5. Regenerate PERSPECTIVE.md from index.html (or check sync with --check)
+python3 tools/page_to_md.py
 ```
 
-Every `index.html` is a standalone interactive browser simulation (uses sibling `sim.js`).
+---
+
+## Repository Map
+
+| Path | What it is |
+| :--- | :--- |
+| [`index.html`](index.html) & [`site/`](site/) | Interactive Open Perspective page (`style.css`, `lib/`, `sims/perspective_sims.js`, data-rendered PNG `figures/`). |
+| [`PERSPECTIVE.md`](PERSPECTIVE.md) | Full text version of the Open Perspective page, auto-generated by `tools/page_to_md.py`. |
+| [`paper/`](paper/) | Dense 11-page companion technical paper (`curious_manipulator_paper.pdf`, `.tex`, `.bbl`). |
+| [`survey/`](survey/) | 69-source literature & leak audit survey (`curious_manipulator_survey.pdf`, `refs.bib`, `SUMMARY.md`, `REFERENCES_AUDIT.md`). |
+| [`K2-thru-K5/`](K2-thru-K5/) | Unified zero-oracle 60 FPS organism (`sim.js`, `index.html`, `verify.js`, `benchmark_results.json`, `RESULTS.md`). |
+| [`K2_pymunk_port/`](K2_pymunk_port/) | Native `libchipmunk.so.7` + `Shapely` `PushT-v0` port (`agent.py`, `pusht_chipmunk_env.py`, `verify.py`, `replays.json`, `index.html`). |
+| [`K1_leak_excision/`](K1_leak_excision/) | K1 leak-excision experiment (`K1a` blind pose vs. `K1b` touch-grid self-IoU). |
+| [`demos/`](demos/) | Frozen exploratory stepping-stone prototypes (`01_manipulation_dynamics` through `10_frustration_cycle_breaker`). |
+| [`tools/`](tools/) | Deterministic generators: `capture_hero_snapshots.js`, `generate_figures.py`, `page_to_md.py`. |
+| [`OPEN_PERSPECTIVE_TEMPLATE.md`](OPEN_PERSPECTIVE_TEMPLATE.md) | Carried-forward Open Perspective specification from `CorelliaLab/five_fields`. |
+
+## Authors & Licenses
+
+Von Simmons (independent researcher; questions & critique: [open an issue](https://github.com/CorelliaLab/curious_tpush/issues)) provided the research direction, framing, and judgments; Gemini (Google DeepMind, AI collaborator) built the simulations, verification harnesses, survey, LaTeX paper, and interactive site. Code is MIT ([`LICENSE`](LICENSE)); text, figures, and papers are CC BY 4.0 ([`LICENSE-DOCS.md`](LICENSE-DOCS.md)).
