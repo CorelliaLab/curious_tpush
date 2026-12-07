@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-Render a broadcast-crisp 1280x720 @ 30 FPS H.264 MP4 highlight video
-(site/media/curious_manipulator.mp4) and poster frame (site/media/poster.jpg)
-directly from real simulation trajectories (/tmp/curious_video_tracks.json)
-and native Chipmunk2D PushT-v0 recordings (K2_pymunk_port/replays.json).
+Render the Disney-Research-style calm narrated highlight video:
+  - site/media/curious_manipulator.mp4  (1280x720 @ 30 FPS H.264 + 48kHz AAC stereo, +faststart)
+  - site/media/curious_manipulator.vtt  (Synced WebVTT English closed captions)
+  - site/media/poster.jpg               (Crisp poster thumbnail)
 
-Zero external media dependencies beyond Pillow + PyAV (libx264).
+Timeline is locked directly to the PyAV-measured voiceover durations in
+/tmp/curious_vo/manifest.json so every chapter title card, visual reveal,
+regime switch, and >95% overlap finish hits cleanly on the spoken beat.
 """
 import json
 import math
 import sys
+import textwrap
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import av
@@ -20,121 +23,194 @@ MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 W, H = 1280, 720
 FPS = 30
+AUDIO_RATE = 48000
 
 FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+FONT_SERIF_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
 FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
 _FONTS = {}
 def F(size, kind="reg"):
     key = (size, kind)
     if key not in _FONTS:
-        p = {"reg": FONT_REG, "bold": FONT_BOLD, "serif": FONT_SERIF, "mono": FONT_MONO}[kind]
+        p = {
+            "reg": FONT_REG, "bold": FONT_BOLD,
+            "serif": FONT_SERIF, "serif_reg": FONT_SERIF_REG,
+            "mono": FONT_MONO,
+        }[kind]
         _FONTS[key] = ImageFont.truetype(p, size)
     return _FONTS[key]
 
-# Palette (matching Open Perspective + dark lab canvases)
-PAPER   = (251, 250, 247)
-CARD    = (255, 253, 249)
-RULE    = (222, 219, 210)
-INK     = (29, 29, 27)
-MUTED   = (102, 100, 94)
-SLATE   = (17, 22, 31)
-SLATE2  = (22, 29, 41)
-BORDER  = (45, 58, 78)
-TEAL    = (47, 143, 136)
-TEAL_LT = (88, 184, 176)
-BLUE    = (43, 111, 179)
-BLUE_LT = (106, 168, 232)
-CORAL   = (198, 72, 48)
-CORAL_LT= (240, 134, 107)
-AMBER   = (228, 180, 87)
-GREEN   = (61, 138, 74)
-GREEN_LT= (121, 196, 135)
-WHITE   = (255, 255, 255)
+# Calm editorial palette (warm ivory paper + crisp deep slate canvases)
+PAPER    = (249, 247, 242)
+CARD     = (255, 254, 250)
+RULE     = (224, 220, 211)
+INK      = (28, 29, 31)
+MUTED    = (106, 104, 98)
+SLATE    = (18, 23, 32)
+SLATE2   = (24, 31, 43)
+BORDER   = (48, 60, 80)
+TEAL     = (44, 138, 131)
+TEAL_LT  = (88, 184, 176)
+BLUE     = (42, 108, 176)
+BLUE_LT  = (110, 172, 234)
+CORAL    = (196, 72, 49)
+CORAL_LT = (240, 134, 107)
+AMBER    = (228, 180, 87)
+GREEN    = (56, 134, 72)
+GREEN_LT = (121, 196, 135)
+WHITE    = (255, 255, 255)
 
 
-def draw_header(dr, act_tag, title, subtitle):
-    dr.rectangle([0, 0, W, 86], fill=PAPER)
-    dr.line([(0, 86), (W, 86)], fill=RULE, width=2)
-    # Tag pill
-    tw = dr.textlength(act_tag, font=F(13, "bold"))
-    dr.rounded_rectangle([32, 16, 52 + tw, 40], radius=12, fill=(227, 241, 239), outline=TEAL, width=1)
-    dr.text((42, 20), act_tag, fill=TEAL, font=F(13, "bold"))
-    dr.text((66 + tw, 14), title, fill=INK, font=F(24, "serif"))
-    dr.text((34, 52), subtitle, fill=MUTED, font=F(15, "reg"))
+def fmt_vtt_ts(sec):
+    h = int(sec // 3600)
+    m = int((sec % 3600) // 60)
+    s = sec % 60.0
+    return f"{h:02d}:{m:02d}:{s:06.3f}"
 
 
-def draw_footer_bar(dr, text, accent=TEAL, progress=0.0):
-    dr.rectangle([0, H - 46, W, H], fill=PAPER)
-    dr.line([(0, H - 46), (W, H - 46)], fill=RULE, width=2)
-    dr.rounded_rectangle([32, H - 35, 42, H - 15], radius=3, fill=accent)
-    dr.text((54, H - 35), text, fill=INK, font=F(15, "bold"))
-    # Subtle global progress bar at very bottom edge
-    if progress > 0:
-        dr.rectangle([0, H - 4, int(W * min(1.0, progress)), H], fill=accent)
+def decode_mp3_to_s16_mono_48k(mp3_path):
+    """Decode any MP3/WAV into raw 48kHz mono signed 16-bit PCM bytes (zero numpy)."""
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=AUDIO_RATE)
+    buf = bytearray()
+    with av.open(str(mp3_path)) as c:
+        for frame in c.decode(audio=0):
+            for out_f in resampler.resample(frame):
+                buf.extend(bytes(out_f.planes[0]))
+        for out_f in resampler.resample(None):
+            buf.extend(bytes(out_f.planes[0]))
+    return bytes(buf)
+
+
+def draw_minimal_topbar(dr, chapter_num, title, right_note=""):
+    dr.rectangle([0, 0, W, 56], fill=PAPER)
+    dr.line([(0, 56), (W, 56)], fill=RULE, width=1)
+    dr.text((32, 17), chapter_num, fill=TEAL, font=F(15, "mono"))
+    dr.text((68, 15), title, fill=INK, font=F(20, "serif"))
+    if right_note:
+        rw = dr.textlength(right_note, font=F(13, "reg"))
+        dr.text((W - rw - 32, 20), right_note, fill=MUTED, font=F(13, "reg"))
+
+
+def draw_progress_line(dr, progress, color=TEAL):
+    dr.rectangle([0, H - 3, int(W * max(0.0, min(1.0, progress))), H], fill=color)
+
+
+def make_chapter_card(num, title, subtitle):
+    """Calm, minimalist Disney-Research-style section divider card."""
+    img = Image.new("RGB", (W, H), PAPER)
+    dr = ImageDraw.Draw(img, "RGBA")
+    # Small accent bar
+    dr.rounded_rectangle([(W - 44) // 2, 248, (W + 44) // 2, 253], radius=2, fill=TEAL)
+    nw = dr.textlength(num, font=F(15, "mono"))
+    dr.text(((W - nw) / 2, 268), num, fill=TEAL, font=F(15, "mono"))
+    tw = dr.textlength(title, font=F(42, "serif"))
+    dr.text(((W - tw) / 2, 304), title, fill=INK, font=F(42, "serif"))
+    sw = dr.textlength(subtitle, font=F(19, "reg"))
+    dr.text(((W - sw) / 2, 372), subtitle, fill=MUTED, font=F(19, "reg"))
+    return img
+
+
+def make_title_card(hero_img):
+    img = Image.new("RGB", (W, H), PAPER)
+    dr = ImageDraw.Draw(img, "RGBA")
+
+    kicker = "CORELLIALAB  ·  OPEN PERSPECTIVE"
+    kw = dr.textlength(kicker, font=F(13, "bold"))
+    dr.text(((W - kw) / 2, 48), kicker, fill=TEAL, font=F(13, "bold"))
+
+    t1 = "Curious Manipulation in 2D"
+    w1 = dr.textlength(t1, font=F(46, "serif"))
+    dr.text(((W - w1) / 2, 80), t1, fill=INK, font=F(46, "serif"))
+
+    sub = "Learning to push unknown objects by coaching and touch alone"
+    ws = dr.textlength(sub, font=F(20, "serif_reg"))
+    dr.text(((W - ws) / 2, 142), sub, fill=MUTED, font=F(20, "serif_reg"))
+
+    pills = [
+        ("0 Human Demos", TEAL),
+        ("0 Shape Oracles", BLUE),
+        ("0 Wrench Sensors", CORAL),
+        ("60 FPS · 1 CPU", GREEN),
+    ]
+    total_w = sum(dr.textlength(p[0], font=F(14, "bold")) + 32 for p in pills) + 12 * (len(pills) - 1)
+    px = (W - total_w) / 2
+    for label, col in pills:
+        pw = dr.textlength(label, font=F(14, "bold")) + 32
+        dr.rounded_rectangle([px, 192, px + pw, 224], radius=16, fill=CARD, outline=col, width=2)
+        dr.text((px + 16, 199), label, fill=col, font=F(14, "bold"))
+        px += pw + 12
+
+    hs = hero_img.resize((1140, int(1140 * hero_img.height / hero_img.width)), Image.Resampling.LANCZOS)
+    hx = (W - hs.width) // 2
+    hy = 260
+    dr.rounded_rectangle([hx - 10, hy - 10, hx + hs.width + 10, hy + hs.height + 10], radius=14, fill=WHITE, outline=RULE, width=2)
+    img.paste(hs, (hx, hy))
+
+    by = "Von Simmons with Gemini  ·  516 Held-Out Runs  ·  corellialab.github.io/curious_tpush"
+    wb = dr.textlength(by, font=F(14, "reg"))
+    dr.text(((W - wb) / 2, H - 56), by, fill=MUTED, font=F(14, "reg"))
+    return img
 
 
 def poly_box(cx, cy, th, box, xf):
     ct, st = math.cos(th), math.sin(th)
     bx, by, hx, hy = box["cx"], box["cy"], box["hx"], box["hy"]
-    pts = []
-    for lx, ly in [(bx - hx, by - hy), (bx + hx, by - hy), (bx + hx, by + hy), (bx - hx, by + hy)]:
-        pts.append(xf(cx + ct * lx - st * ly, cy + st * lx + ct * ly))
-    return pts
+    return [
+        xf(cx + ct * lx - st * ly, cy + st * lx + ct * ly)
+        for lx, ly in [(bx - hx, by - hy), (bx + hx, by - hy), (bx + hx, by + hy), (bx - hx, by + hy)]
+    ]
 
 
-def draw_js_arena(dr, rect, frame, boxes, ax, ay, r_push, trail, label, badge_col=GREEN_LT):
+def draw_js_arena(dr, rect, frame, boxes, ax, ay, r_push, label, accent=GREEN_LT):
     x0, y0, x1, y1 = rect
-    dr.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=SLATE, outline=BORDER, width=2)
+    dr.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=SLATE, outline=BORDER, width=2)
     pad = 16
     scale = min((x1 - x0 - 2 * pad) / (2 * ax), (y1 - y0 - 44 - pad) / (2 * ay))
     mx = (x0 + x1) / 2
-    my = y0 + 34 + (y1 - y0 - 34 - pad) / 2
+    my = y0 + 36 + (y1 - y0 - 36 - pad) / 2
     xf = lambda wx, wy: (mx + wx * scale, my - wy * scale)
 
     tl, br = xf(-ax, ay), xf(ax, -ay)
     dr.rectangle([tl[0], tl[1], br[0], br[1]], fill=SLATE2, outline=CORAL_LT if frame["gust"] else BORDER, width=2 if frame["gust"] else 1)
 
-    # Pads
     green_act = (frame["pad"] == 0)
     bp = frame["bp"]
     for b in boxes:
         dr.polygon(poly_box(bp[0], bp[1], bp[2], b, xf),
-                   fill=(90, 155, 230, 36 if green_act else 76),
-                   outline=(106, 168, 232, 120 if green_act else 235))
+                   fill=(90, 155, 230, 34 if green_act else 76),
+                   outline=(106, 168, 232, 115 if green_act else 235))
     gp = frame["gp"]
     for b in boxes:
         dr.polygon(poly_box(gp[0], gp[1], gp[2], b, xf),
-                   fill=(88, 184, 176, 70 if green_act else 34),
+                   fill=(88, 184, 176, 68 if green_act else 32),
                    outline=(88, 184, 176, 240 if green_act else 110))
 
-    # Reward flash
     if frame["rf"] > 0.02:
         gpx, gpy = xf(gp[0], gp[1]) if green_act else xf(bp[0], bp[1])
         rr = (0.34 + (1.0 - frame["rf"]) * 0.28) * scale
-        dr.ellipse([gpx - rr, gpy - rr, gpx + rr, gpy + rr], outline=(121, 196, 135, int(220 * frame["rf"])), width=3)
+        dr.ellipse([gpx - rr, gpy - rr, gpx + rr, gpy + rr], outline=(121, 196, 135, int(225 * frame["rf"])), width=3)
 
-    # Pusher trail
+    # Smooth curved pusher trail from dense 3-tick ring buffer
+    trail = frame.get("tr") or []
     if len(trail) >= 2:
         tpts = [xf(tx, ty) for tx, ty in trail]
         for k in range(1, len(tpts)):
-            al = int(28 + 140 * (k / len(tpts)))
-            dr.line([tpts[k - 1], tpts[k]], fill=(239, 160, 96, al), width=2)
+            al = int(20 + 150 * (k / len(tpts)) ** 1.4)
+            dr.line([tpts[k - 1], tpts[k]], fill=(240, 166, 102, al), width=2)
 
-    # Object
     reg_cols = {
-        "normal": ((186, 214, 242, 72), (168, 203, 240, 255)),
-        "heavy_stem": ((236, 192, 116, 78), (232, 184, 97, 255)),
-        "heavy_bar": ((238, 148, 108, 78), (239, 148, 108, 255)),
-        "ice": ((146, 226, 246, 78), (134, 222, 245, 255)),
+        "normal": ((186, 214, 242, 74), (168, 203, 240, 255)),
+        "heavy_stem": ((236, 192, 116, 80), (232, 184, 97, 255)),
+        "heavy_bar": ((238, 148, 108, 80), (239, 148, 108, 255)),
+        "ice": ((146, 226, 246, 80), (134, 222, 245, 255)),
     }
     ofill, oout = reg_cols.get(frame["regId"], reg_cols["normal"])
     for b in boxes:
         dr.polygon(poly_box(frame["tx"], frame["ty"], frame["th"], b, xf), fill=ofill, outline=oout)
 
-    # Projected touch cells if present
     cells = frame.get("cells")
     if cells:
         ct, st = math.cos(frame["th"]), math.sin(frame["th"])
@@ -143,23 +219,21 @@ def draw_js_arena(dr, rect, frame, boxes, ax, ay, r_push, trail, label, badge_co
             wx = frame["tx"] + ct * lx - st * ly
             wy = frame["ty"] + st * lx + ct * ly
             cx, cy = xf(wx, wy)
-            dr.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=(88, 184, 176, int(min(175, 55 + 120 * v))))
+            dr.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=(88, 184, 176, int(min(170, 50 + 120 * v))))
 
-    # Pusher
     px, py = xf(frame["px"], frame["py"])
     pr = r_push * scale
     dr.ellipse([px - pr, py - pr, px + pr, py + pr], fill=CORAL_LT if frame["ic"] else CORAL, outline=WHITE, width=2)
 
-    # Top overlay bar inside canvas
-    dr.text((x0 + 14, y0 + 10), label, fill=(235, 233, 228), font=F(14, "bold"))
+    dr.text((x0 + 16, y0 + 11), label, fill=(238, 236, 232), font=F(14, "bold"))
     gt = f"Goals: {frame['goals']}   IoU: {int(frame['iou'] * 100)}%"
     gw = dr.textlength(gt, font=F(14, "mono"))
-    dr.text((x1 - gw - 14, y0 + 10), gt, fill=badge_col, font=F(14, "mono"))
+    dr.text((x1 - gw - 16, y0 + 11), gt, fill=accent, font=F(14, "mono"))
 
 
 def draw_touch_map(dr, rect, frame, boxes, grid_cell, title="Private Touch Map"):
     x0, y0, x1, y1 = rect
-    dr.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=SLATE, outline=BORDER, width=2)
+    dr.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=SLATE, outline=BORDER, width=2)
     pad = 16
     span = 1.12
     scale = min((x1 - x0 - 2 * pad), (y1 - y0 - 38 - pad)) / span
@@ -167,12 +241,10 @@ def draw_touch_map(dr, rect, frame, boxes, grid_cell, title="Private Touch Map")
     my = y0 + 30 + (y1 - y0 - 30 - pad) / 2
     xf = lambda lx, ly: (mx + lx * scale, my - ly * scale)
 
-    dr.line([(x0 + 12, my), (x1 - 12, my)], fill=(255, 255, 255, 22), width=1)
-    dr.line([(mx, y0 + 30), (mx, y1 - 12)], fill=(255, 255, 255, 22), width=1)
-
-    # Faint ground-truth outline for viewer verification
+    dr.line([(x0 + 12, my), (x1 - 12, my)], fill=(255, 255, 255, 20), width=1)
+    dr.line([(mx, y0 + 30), (mx, y1 - 12)], fill=(255, 255, 255, 20), width=1)
     for b in boxes:
-        dr.polygon(poly_box(0, 0, 0, b, xf), outline=(255, 255, 255, 58))
+        dr.polygon(poly_box(0, 0, 0, b, xf), outline=(255, 255, 255, 52))
 
     cells = frame.get("cells") or []
     cs = grid_cell * scale * 0.90
@@ -181,14 +253,12 @@ def draw_touch_map(dr, rect, frame, boxes, grid_cell, title="Private Touch Map")
         dr.rectangle([cx - cs / 2, cy - cs / 2, cx + cs / 2, cy + cs / 2],
                      fill=(88, 184, 176, int(min(235, 60 + 175 * v))))
 
-    # Dijkstra path
     path = frame.get("path") or []
     if len(path) >= 2:
         ppts = [xf(px, py) for px, py in path]
         for k in range(1, len(ppts)):
-            dr.line([ppts[k - 1], ppts[k]], fill=(228, 180, 87, 210), width=2)
+            dr.line([ppts[k - 1], ppts[k]], fill=(228, 180, 87, 215), width=2)
 
-    # Affordances
     affs = frame.get("affs") or []
     ltm_cnt = 0
     for rx, ry, is_ltm in affs:
@@ -198,7 +268,6 @@ def draw_touch_map(dr, rect, frame, boxes, grid_cell, title="Private Touch Map")
         r = 5 if is_ltm else 3.5
         dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=GREEN_LT if is_ltm else AMBER, outline=SLATE, width=1)
 
-    # Pusher in local object frame
     dx, dy = frame["px"] - frame["tx"], frame["py"] - frame["ty"]
     ct, st = math.cos(frame["th"]), math.sin(frame["th"])
     plx, ply = ct * dx + st * dy, -st * dx + ct * dy
@@ -206,90 +275,36 @@ def draw_touch_map(dr, rect, frame, boxes, grid_cell, title="Private Touch Map")
     if x0 + 8 < ppx < x1 - 8 and y0 + 28 < ppy < y1 - 8:
         dr.ellipse([ppx - 6, ppy - 6, ppx + 6, ppy + 6], fill=CORAL_LT, outline=WHITE, width=2)
 
-    dr.text((x0 + 12, y0 + 9), f"{title} ({len(cells)} cells · {ltm_cnt} LTM)", fill=(235, 233, 228), font=F(13, "bold"))
+    dr.text((x0 + 14, y0 + 10), f"{title} ({len(cells)} cells · {ltm_cnt} LTM)", fill=(238, 236, 232), font=F(13, "bold"))
 
 
 def draw_meters(dr, rect, frame):
     x0, y0, x1, y1 = rect
-    dr.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=CARD, outline=RULE, width=2)
-    dr.text((x0 + 14, y0 + 10), "LIVE INTERNAL METERS", fill=MUTED, font=F(12, "bold"))
+    dr.rounded_rectangle([x0, y0, x1, y1], radius=12, fill=CARD, outline=RULE, width=2)
+    dr.text((x0 + 16, y0 + 12), "INTERNAL DRIVE METERS", fill=MUTED, font=F(12, "bold"))
     meters = [
         ("Goal Confidence", frame["gconf"], TEAL),
         ("Focus (precision)", frame["focus"], BLUE),
         ("Boredom (stall)", frame["bored"], AMBER),
         ("Physics Surprise", min(1.0, frame["surp"]), CORAL),
     ]
-    row_y = y0 + 36
-    bar_x0 = x0 + 158
+    row_y = y0 + 40
+    bar_x0 = x0 + 160
     bar_x1 = x1 - 58
     for name, val, col in meters:
         v = max(0.0, min(1.0, val))
-        dr.text((x0 + 14, row_y), name, fill=INK, font=F(13, "bold"))
+        dr.text((x0 + 16, row_y), name, fill=INK, font=F(13, "bold"))
         dr.rounded_rectangle([bar_x0, row_y + 2, bar_x1, row_y + 15], radius=6, fill=(235, 232, 225))
         if v > 0.01:
             dr.rounded_rectangle([bar_x0, row_y + 2, bar_x0 + max(8, int((bar_x1 - bar_x0) * v)), row_y + 15], radius=6, fill=col)
         dr.text((bar_x1 + 8, row_y), f"{int(v * 100):3d}%", fill=MUTED, font=F(12, "mono"))
-        row_y += 28
+        row_y += 31
 
 
-def make_act1_title(hero_img):
+def render_k2_frame(frame, trail, cells, affs, ep_label, step_idx, total_steps, progress):
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img, "RGBA")
-    # Kicker
-    kicker = "OPEN PERSPECTIVE · ZERO-DEMO ADAPTIVE MANIPULATION"
-    kw = dr.textlength(kicker, font=F(14, "bold"))
-    dr.text(((W - kw) / 2, 46), kicker, fill=TEAL, font=F(14, "bold"))
-
-    t1 = "Curious Manipulation in 2D"
-    w1 = dr.textlength(t1, font=F(48, "serif"))
-    dr.text(((W - w1) / 2, 78), t1, fill=INK, font=F(48, "serif"))
-
-    sub = "Can a small transparent controller learn to push unknown shapes by coaching and touch alone?"
-    ws = dr.textlength(sub, font=F(20, "reg"))
-    dr.text(((W - ws) / 2, 142), sub, fill=MUTED, font=F(20, "reg"))
-
-    # 4 clean feature pills
-    pills = [
-        ("0 Human Demos", TEAL),
-        ("0 Shape Oracles", BLUE),
-        ("0 Wrench Sensors", CORAL),
-        ("60 FPS on 1 CPU", GREEN),
-    ]
-    total_w = sum(dr.textlength(p[0], font=F(15, "bold")) + 34 for p in pills) + 14 * (len(pills) - 1)
-    px = (W - total_w) / 2
-    for label, col in pills:
-        pw = dr.textlength(label, font=F(15, "bold")) + 34
-        dr.rounded_rectangle([px, 192, px + pw, 228], radius=18, fill=CARD, outline=col, width=2)
-        dr.text((px + 17, 200), label, fill=col, font=F(15, "bold"))
-        px += pw + 14
-
-    # Embedded hero strip card
-    hs = hero_img.resize((1140, int(1140 * hero_img.height / hero_img.width)), Image.Resampling.LANCZOS)
-    hx = (W - hs.width) // 2
-    hy = 264
-    dr.rounded_rectangle([hx - 10, hy - 10, hx + hs.width + 10, hy + hs.height + 10], radius=14, fill=WHITE, outline=RULE, width=2)
-    img.paste(hs, (hx, hy))
-
-    # Epistemic subtitle
-    ep = "What we set out to build, what passed, and what failed across 516 held-out runs — evaluate it yourself."
-    we = dr.textlength(ep, font=F(16, "bold"))
-    dr.text(((W - we) / 2, hy + hs.height + 36), ep, fill=INK, font=F(16, "bold"))
-
-    by = "CorelliaLab  ·  Von Simmons with Gemini  ·  corellialab.github.io/curious_tpush"
-    wb = dr.textlength(by, font=F(14, "reg"))
-    dr.text(((W - wb) / 2, H - 50), by, fill=MUTED, font=F(14, "reg"))
-    return img
-
-
-def make_act5_pymunk(frame, trail, cells, affs, ep_label, step_idx, total_steps, progress):
-    img = Image.new("RGB", (W, H), PAPER)
-    dr = ImageDraw.Draw(img, "RGBA")
-    draw_header(
-        dr,
-        "ACT 4 · K2 STANDARD BENCHMARK",
-        "Standard Chipmunk2D PushT-v0 — Zero Wrench Sensor",
-        "Native libchipmunk.so.7 dry-friction physics + strict >95% Shapely overlap · 5D state only · 0 demos · 0 neural nets",
-    )
+    draw_minimal_topbar(dr, "04", "Standard Dry-Friction Chipmunk2D PushT-v0", "5D state only · 0 wrench sensor · >95% Shapely overlap")
 
     TEE_V1 = [(-60, 30), (60, 30), (60, 0), (-60, 0)]
     TEE_V2 = [(-15, 30), (-15, 120), (15, 120), (15, 30)]
@@ -300,41 +315,47 @@ def make_act5_pymunk(frame, trail, cells, affs, ep_label, step_idx, total_steps,
             pts = [(ox + (x + ca * lx - sa * ly) * sc, oy + (y + sa * lx + ca * ly) * sc) for lx, ly in poly]
             dr.polygon(pts, fill=fill, outline=outline)
 
-    # Left: 512x512 Chipmunk2D arena
-    ax0, ay0, ax1, ay1 = 32, 104, 620, 654
-    dr.rounded_rectangle([ax0, ay0, ax1, ay1], radius=10, fill=SLATE, outline=BORDER, width=2)
-    sc = min((ax1 - ax0 - 28) / 512, (ay1 - ay0 - 60) / 512)
+    # Left: 512x512 Chipmunk2D arena + live overlap meter at bottom
+    ax0, ay0, ax1, ay1 = 32, 74, 628, 694
+    dr.rounded_rectangle([ax0, ay0, ax1, ay1], radius=12, fill=SLATE, outline=BORDER, width=2)
+    sc = min((ax1 - ax0 - 32) / 512, (ay1 - ay0 - 96) / 512)
     ox = (ax0 + ax1 - 512 * sc) / 2
-    oy = ay0 + 42 + (ay1 - ay0 - 42 - 14 - 512 * sc) / 2
+    oy = ay0 + 42 + (ay1 - ay0 - 96 - 512 * sc) / 2
     dr.rectangle([ox, oy, ox + 512 * sc, oy + 512 * sc], fill=SLATE2, outline=BORDER, width=1)
 
-    # Goal T
     draw_tee(256, 256, math.pi / 4, sc, ox, oy, (88, 184, 176, 62), (88, 184, 176, 245))
-    # Trail
     if len(trail) >= 2:
         tpts = [(ox + tx * sc, oy + ty * sc) for tx, ty in trail]
         for k in range(1, len(tpts)):
-            dr.line([tpts[k - 1], tpts[k]], fill=(239, 160, 96, int(35 + 145 * k / len(tpts))), width=2)
-    # Live T
-    draw_tee(frame[2], frame[3], frame[4], sc, ox, oy, (106, 168, 232, 76), (141, 180, 230, 255))
-    # Pusher
+            dr.line([tpts[k - 1], tpts[k]], fill=(240, 166, 102, int(28 + 150 * k / len(tpts))), width=2)
+    draw_tee(frame[2], frame[3], frame[4], sc, ox, oy, (106, 168, 232, 78), (141, 180, 230, 255))
     ppx, ppy = ox + frame[0] * sc, oy + frame[1] * sc
     pr = 15 * sc
     dr.ellipse([ppx - pr, ppy - pr, ppx + pr, ppy + pr], fill=CORAL, outline=WHITE, width=2)
 
     cov = frame[5]
-    dr.text((ax0 + 14, ay0 + 11), f"Chipmunk2D 7.0.3 · {ep_label} · step {step_idx}/{total_steps}", fill=(235, 233, 228), font=F(14, "bold"))
-    ct = f"Overlap: {cov * 100:.1f}%" + ("  PASS!" if cov >= 0.95 else "")
-    cw = dr.textlength(ct, font=F(14, "mono"))
-    dr.text((ax1 - cw - 14, ay0 + 11), ct, fill=GREEN_LT if cov >= 0.95 else AMBER, font=F(14, "mono"))
+    passed = cov >= 0.95
+    dr.text((ax0 + 16, ay0 + 12), f"Chipmunk2D 7.0.3 · {ep_label} · step {step_idx}/{total_steps}", fill=(238, 236, 232), font=F(14, "bold"))
+    ct = f"{cov * 100:.1f}%" + ("  PASS" if passed else "")
+    cw = dr.textlength(ct, font=F(15, "mono"))
+    dr.text((ax1 - cw - 16, ay0 + 11), ct, fill=GREEN_LT if passed else AMBER, font=F(15, "mono"))
 
-    # Right top: Learned local touch map + 48 affordances
-    mx0, my0, mx1, my1 = 644, 104, 1248, 430
-    dr.rounded_rectangle([mx0, my0, mx1, my1], radius=10, fill=SLATE, outline=BORDER, width=2)
-    msc = min((mx1 - mx0 - 40) / 360, (my1 - my0 - 52) / 320)
+    # Crisp animated overlap bar with 95% pass tick
+    bx0, by0, bx1, by1 = ax0 + 16, ay1 - 38, ax1 - 16, ay1 - 18
+    dr.rounded_rectangle([bx0, by0, bx1, by1], radius=8, fill=(32, 41, 56))
+    fill_w = max(8, int((bx1 - bx0) * min(1.0, cov)))
+    dr.rounded_rectangle([bx0, by0, bx0 + fill_w, by1], radius=8, fill=GREEN_LT if passed else TEAL_LT)
+    x95 = bx0 + int((bx1 - bx0) * 0.95)
+    dr.line([(x95, by0 - 4), (x95, by1 + 4)], fill=WHITE, width=2)
+    dr.text((x95 - 32, by0 - 18), "95%", fill=(215, 220, 228), font=F(11, "mono"))
+
+    # Right top: Learned touch map + 48 affordances
+    mx0, my0, mx1, my1 = 652, 74, 1248, 434
+    dr.rounded_rectangle([mx0, my0, mx1, my1], radius=12, fill=SLATE, outline=BORDER, width=2)
+    msc = min((mx1 - mx0 - 44) / 360, (my1 - my0 - 52) / 320)
     mcx = (mx0 + mx1) / 2
-    mcy = my0 + 36 + (my1 - my0 - 46) / 2 - 24 * msc
-    draw_tee(0, 0, 0, msc, mcx, mcy, None, (255, 255, 255, 65))
+    mcy = my0 + 38 + (my1 - my0 - 48) / 2 - 22 * msc
+    draw_tee(0, 0, 0, msc, mcx, mcy, None, (255, 255, 255, 62))
     for c in cells:
         cx, cy = mcx + c[0] * msc, mcy + c[1] * msc
         cs = 10 * msc
@@ -343,263 +364,354 @@ def make_act5_pymunk(frame, trail, cells, affs, ep_label, step_idx, total_steps,
     for a in affs:
         cx, cy = mcx + a[0] * msc, mcy + a[1] * msc
         dr.ellipse([cx - 3.5, cy - 3.5, cx + 3.5, cy + 3.5], fill=AMBER)
-    dr.text((mx0 + 14, my0 + 10), f"Private Touch Map ({len(cells)} cells · {len(affs)} push affordances)", fill=(235, 233, 228), font=F(14, "bold"))
+    dr.text((mx0 + 16, my0 + 11), f"Learned Touch Map ({len(cells)} cells · {len(affs)} affordances)", fill=(238, 236, 232), font=F(14, "bold"))
 
-    # Right bottom: Benchmark standing card
-    bx0, by0, bx1, by1 = 644, 446, 1248, 654
-    dr.rounded_rectangle([bx0, by0, bx1, by1], radius=10, fill=CARD, outline=RULE, width=2)
-    dr.text((bx0 + 18, by0 + 14), "WHY THIS MATTERS (5D STATE PushT-v0, >95% OVERLAP)", fill=TEAL, font=F(13, "bold"))
+    # Right bottom: Calm benchmark card
+    cx0, cy0, cx1, cy1 = 652, 452, 1248, 694
+    dr.rounded_rectangle([cx0, cy0, cx1, cy1], radius=12, fill=CARD, outline=RULE, width=2)
+    dr.text((cx0 + 20, cy0 + 16), "HELD-OUT STANDING (5D STATE PushT-v0, >95% OVERLAP)", fill=TEAL, font=F(13, "bold"))
     rows = [
         ("K2 Frozen (25 eps · 5,576 steps)", "80.0%  (40/50)", BLUE, True),
         ("K2 Continual Online (12,487 steps)", "88.0%  (44/50)", TEAL, True),
-        ("Standard Online RL (PPO/SAC/TD3 · 4M steps)", "0.0%", CORAL, False),
-        ("Online Diffusion RL (ESM · 4M steps)", "100.0%  (320x–700x more steps)", MUTED, False),
+        ("Standard Online RL (PPO / SAC / TD3 · 4M)", "0.0%", CORAL, False),
+        ("Online Diffusion RL (ESM · 4M steps)", "100.0%  (320× more steps)", MUTED, False),
     ]
-    ry = by0 + 46
+    ry = cy0 + 54
     for name, score, col, bold in rows:
-        dr.text((bx0 + 18, ry), name, fill=INK if bold else MUTED, font=F(14, "bold" if bold else "reg"))
+        dr.text((cx0 + 20, ry), name, fill=INK if bold else MUTED, font=F(14, "bold" if bold else "reg"))
         sw = dr.textlength(score, font=F(14, "mono"))
-        dr.text((bx1 - sw - 18, ry), score, fill=col, font=F(14, "mono"))
-        ry += 38
+        dr.text((cx1 - sw - 20, ry), score, fill=col, font=F(14, "mono"))
+        ry += 44
 
-    draw_footer_bar(dr, "K2 PASS · Static Leak Guard: 0 violations · 80% frozen in 5.6k steps, 88% online in 12.5k steps", accent=BLUE, progress=progress)
+    draw_progress_line(dr, progress, BLUE)
     return img
 
 
-def make_act6_outro(progress):
+def make_honest_outro(progress, highlight_right=False):
     img = Image.new("RGB", (W, H), PAPER)
     dr = ImageDraw.Draw(img, "RGBA")
 
-    t1 = "Honest Scoreboard — What Survived 516 Held-Out Runs"
-    w1 = dr.textlength(t1, font=F(34, "serif"))
-    dr.text(((W - w1) / 2, 42), t1, fill=INK, font=F(34, "serif"))
-    sub = "Pre-registered Kill Tests K1–K5 (fresh seeds 5001–5552, 95% CIs, 0 leak violations)"
-    ws = dr.textlength(sub, font=F(16, "reg"))
-    dr.text(((W - ws) / 2, 90), sub, fill=MUTED, font=F(16, "reg"))
+    t1 = "Honest Audit — 516 Held-Out Runs"
+    w1 = dr.textlength(t1, font=F(36, "serif"))
+    dr.text(((W - w1) / 2, 36), t1, fill=INK, font=F(36, "serif"))
+    sub = "Pre-registered Kill Tests K1–K5 (fresh seeds 5001–5552, 95% CIs, 0 static leak violations)"
+    ws = dr.textlength(sub, font=F(15, "reg"))
+    dr.text(((W - ws) / 2, 84), sub, fill=MUTED, font=F(15, "reg"))
 
     # Left card: KEEP / PASS
-    dr.rounded_rectangle([54, 138, 622, 514], radius=12, fill=CARD, outline=GREEN, width=2)
-    dr.rounded_rectangle([54, 138, 622, 182], radius=12, fill=(233, 245, 236))
-    dr.text((76, 150), "PROVEN & LOAD-BEARING (PASS / KEEP)", fill=GREEN, font=F(16, "bold"))
+    l_width = 2 if highlight_right else 3
+    r_width = 3 if highlight_right else 2
+    dr.rounded_rectangle([54, 128, 622, 514], radius=12, fill=CARD, outline=GREEN, width=l_width)
+    dr.rounded_rectangle([54, 128, 622, 174], radius=12, fill=(233, 245, 236))
+    dr.text((76, 141), "EARNED ITS KEEP (3-PILLAR CORE)", fill=GREEN, font=F(15, "bold"))
     keeps = [
-        ("K1 & K3 · Touch-Built Geometry", "Beat leaked Demo 10 (7.06 vs 6.13); 4/4 unseen shapes (L, C, U, I) solved cold with 0 edits."),
+        ("K1 & K3 · Touch-Built Geometry", "Beat leaked Demo 10 (7.06 vs 6.13); 4/4 unseen shapes (L, C, U, I) solved cold with 0 agent edits."),
         ("K2 · 0-Wrench Chipmunk2D PushT-v0", "80.0% frozen (5.6k steps) / 88.0% online (12.5k steps) at strict >95% Shapely overlap."),
-        ("K5 · Multi-Slot Frozen Physics Bank", "+6.70 ± 1.61* S1 / +6.13 ± 1.10* S2 vs Single-Slot Fast RLS (flips mode_switch_g!)."),
+        ("K5 · Multi-Slot Frozen Physics Bank", "+6.70 ± 1.61* S1 / +6.13 ± 1.10* S2 vs Single-Slot Fast RLS (flips mode_switch_g)."),
         ("K5 · Boredom + Focus Homeostasis", "+5.07 ± 1.69* S1 / +4.83 ± 1.26* S2 (essential for tight final alignment precision)."),
     ]
-    import textwrap
-    y = 200
+    y = 192
     for head, desc in keeps:
         dr.text((76, y), head, fill=INK, font=F(15, "bold"))
-        for li, line in enumerate(textwrap.wrap(desc, width=64)[:2]):
+        for li, line in enumerate(textwrap.wrap(desc, width=62)[:2]):
             dr.text((76, y + 22 + li * 18), line, fill=MUTED, font=F(13, "reg"))
-        y += 74
+        y += 76
 
     # Right card: KILL / PRUNE
-    dr.rounded_rectangle([658, 138, 1226, 514], radius=12, fill=CARD, outline=CORAL, width=2)
-    dr.rounded_rectangle([658, 138, 1226, 182], radius=12, fill=(251, 235, 231))
-    dr.text((680, 150), "KILLED OR NEUTRAL ON 30 SEEDS (HONEST PRUNE)", fill=CORAL, font=F(16, "bold"))
+    dr.rounded_rectangle([658, 128, 1226, 514], radius=12, fill=CARD, outline=CORAL, width=r_width)
+    dr.rounded_rectangle([658, 128, 1226, 174], radius=12, fill=(251, 235, 231))
+    dr.text((680, 141), "DID NOT HOLD UP ON 30 SEEDS (HONEST PRUNE)", fill=CORAL, font=F(15, "bold"))
     kills = [
         ("K4 KILL · Frustration / joltEscape", "Trailed Demo 09 across S1, S2 & Ice (1.03 vs 1.23); earlier 8-seed jump was dev-seed noise."),
         ("K5 PRUNE · Memory Reconsolidation", "+0.00 S1 / -0.03 S2 — redundant whenever bank capacity (6 cards) exceeds active regimes."),
         ("K5 NEUTRAL · Procedural Skill Macros", "-1.03 ± 1.86 S1 / +0.70 ± 1.45 S2 — CI spans zero; geometry & physics cards did the work."),
         ("Open Boundary · 5D State, Not Pixels", "Clean 2D rigid poses (not raw RGB); next step is 3-pillar core on dry-friction L/C/U/I."),
     ]
-    y = 200
+    y = 192
     for head, desc in kills:
         dr.text((680, y), head, fill=INK, font=F(15, "bold"))
-        for li, line in enumerate(textwrap.wrap(desc, width=64)[:2]):
+        for li, line in enumerate(textwrap.wrap(desc, width=62)[:2]):
             dr.text((680, y + 22 + li * 18), line, fill=MUTED, font=F(13, "reg"))
-        y += 74
+        y += 76
 
-    # Bottom CTA pill
-    cta = "Try the live simulations, read the 11-page PDF & audit the code yourself"
-    wc = dr.textlength(cta, font=F(17, "bold"))
-    dr.text(((W - wc) / 2, 546), cta, fill=INK, font=F(17, "bold"))
+    cta = "Every live simulation, leak guard, PDF paper & raw JSON is open — evaluate it yourself"
+    wc = dr.textlength(cta, font=F(16, "bold"))
+    dr.text(((W - wc) / 2, 544), cta, fill=INK, font=F(16, "bold"))
 
     url = "corellialab.github.io/curious_tpush"
-    wu = dr.textlength(url, font=F(24, "mono"))
+    wu = dr.textlength(url, font=F(23, "mono"))
     ux = (W - wu - 48) / 2
-    dr.rounded_rectangle([ux, 586, ux + wu + 48, 638], radius=26, fill=INK)
-    dr.text((ux + 24, 598), url, fill=WHITE, font=F(24, "mono"))
+    dr.rounded_rectangle([ux, 584, ux + wu + 48, 636], radius=26, fill=INK)
+    dr.text((ux + 24, 597), url, fill=WHITE, font=F(23, "mono"))
 
-    dr.rectangle([0, H - 4, int(W * progress), H], fill=TEAL)
+    draw_progress_line(dr, progress, TEAL)
     return img
 
 
 def main():
     tracks_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/curious_video_tracks.json")
+    vo_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/tmp/curious_vo")
+
     data = json.loads(tracks_path.read_text())
+    vo = json.loads((vo_dir / "manifest.json").read_text())
     replays = json.loads((ROOT / "K2_pymunk_port" / "replays.json").read_text())
     hero_img = Image.open(ROOT / "site" / "figures" / "hero_strip.png").convert("RGB")
 
-    ax, ay, r_push, gcell = data["arenaX"], data["arenaY"], data["rPush"], data["gridCell"]
-    tA = data["trackA"]
-    tBL = data["trackBL"]
-    tBU = data["trackBU"]
-    tC = data["trackC"]
+    # Decode all 10 narration segments to 48kHz mono s16 PCM
+    seg_pcm = {}
+    seg_meta = {}
+    for s in vo["segments"]:
+        pcm = decode_mp3_to_s16_mono_48k(s["file"])
+        seg_pcm[s["id"]] = pcm
+        seg_meta[s["id"]] = {"dur": len(pcm) / (2.0 * AUDIO_RATE), "text": s["text"]}
 
-    # Pick the crispest strict >95% stationary episode from K2 replays (~90-180 steps)
-    stat_eps = [e for e in replays["stationary_replays"] if e.get("success") and 55 <= len(e["frames"]) <= 200]
+    # Assemble exact audio-synced scene timeline (duration in frames + exact audio cues + VTT captions)
+    # Each scene: (name, duration_sec, list of (offset_sec, seg_id))
+    def d(sid): return seg_meta[sid]["dur"]
+
+    SCENE_PLAN = [
+        ("title",      d("seg01_intro") + 1.8,               [(0.6, "seg01_intro")]),
+        ("card1",      1.8,                                  []),
+        ("coaching",   d("seg02_coach_start") + d("seg03_coach_touch") + 1.8,
+                                                             [(0.4, "seg02_coach_start"), (0.4 + d("seg02_coach_start") + 0.65, "seg03_coach_touch")]),
+        ("card2",      1.8,                                  []),
+        ("shapes",     d("seg04_shapes") + 1.6,              [(0.45, "seg04_shapes")]),
+        ("card3",      1.8,                                  []),
+        ("memory",     d("seg05_memory_ctx") + d("seg06_memory_race") + 1.8,
+                                                             [(0.4, "seg05_memory_ctx"), (0.4 + d("seg05_memory_ctx") + 0.65, "seg06_memory_race")]),
+        ("card4",      1.8,                                  []),
+        ("pymunk",     d("seg07_k2_setup") + d("seg08_k2_result") + 2.0,
+                                                             [(0.4, "seg07_k2_setup"), (0.4 + d("seg07_k2_setup") + 0.65, "seg08_k2_result")]),
+        ("card5",      1.8,                                  []),
+        ("outro",      d("seg09_honest_kills") + d("seg10_outro") + 2.6,
+                                                             [(0.4, "seg09_honest_kills"), (0.4 + d("seg09_honest_kills") + 0.75, "seg10_outro")]),
+    ]
+
+    # Convert to integer video frames & build exact PCM audio track + WebVTT captions
+    scene_frames = []
+    cur_t = 0.0
+    total_frames = 0
+    for name, dur_s, cues in SCENE_PLAN:
+        nf = int(round(dur_s * FPS))
+        scene_frames.append((name, nf, cur_t, cues))
+        cur_t += nf / FPS
+        total_frames += nf
+
+    total_sec = total_frames / FPS
+    total_samples = int(round(total_sec * AUDIO_RATE))
+    master_pcm = bytearray(total_samples * 2)  # 16-bit mono zeros (digital silence)
+    vtt_lines = ["WEBVTT", ""]
+    cue_idx = 1
+
+    for name, nf, start_t, cues in scene_frames:
+        for off_s, sid in cues:
+            t0 = start_t + off_s
+            pcm = seg_pcm[sid]
+            s_idx = int(round(t0 * AUDIO_RATE)) * 2
+            end_idx = min(len(master_pcm), s_idx + len(pcm))
+            master_pcm[s_idx:end_idx] = pcm[: end_idx - s_idx]
+            dur_seg = seg_meta[sid]["dur"]
+            vtt_lines.append(str(cue_idx))
+            vtt_lines.append(f"{fmt_vtt_ts(t0)} --> {fmt_vtt_ts(t0 + dur_seg)}")
+            vtt_lines.append(seg_meta[sid]["text"])
+            vtt_lines.append("")
+            cue_idx += 1
+
+    vtt_path = MEDIA_DIR / "curious_manipulator.vtt"
+    vtt_path.write_text("\n".join(vtt_lines), encoding="utf-8")
+    print(f"Wrote {vtt_path} ({cue_idx - 1} caption cues, total {total_sec:.1f} s)")
+
+    # Prepare simulation tracks
+    ax, ay, r_push, gcell = data["arenaX"], data["arenaY"], data["rPush"], data["gridCell"]
+    tA, tBL, tBU, tC = data["trackA"], data["trackBL"], data["trackBU"], data["trackC"]
+    stat_eps = [e for e in replays["stationary_replays"] if e.get("success") and 100 <= len(e["frames"]) <= 220]
     k2_ep = stat_eps[0] if stat_eps else replays["stationary_replays"][0]
     k2_cells = (k2_ep.get("mind_end") or {}).get("cells") or replays.get("learned_solid_cells") or []
     k2_affs = (k2_ep.get("mind_end") or {}).get("affs") or replays.get("learned_affordances") or []
     print(f"Selected K2 episode: {k2_ep.get('label')} ({len(k2_ep['frames'])} steps, max_cov={k2_ep['max_cov']:.3f})")
 
-    # Build frame generators per act
-    act1_len = 135   # 4.5 s
-    act2_len = min(390, len(tA["frames"]))  # ~13 s
-    act3_len = min(330, len(tBL["frames"]), len(tBU["frames"]))  # 11 s
-    act4_len = min(330, len(tC["left"]))    # 11 s
-    act5_len = 225   # 7.5 s
-    act6_len = 180   # 6.0 s
-    total_frames = act1_len + act2_len + act3_len + act4_len + act5_len + act6_len
-    print(f"Rendering {total_frames} frames ({total_frames / FPS:.1f} s @ {FPS} FPS)...")
+    # Pre-render static cards
+    title_img = make_title_card(hero_img)
+    title_img.save(MEDIA_DIR / "poster.jpg", quality=92)
+    cards = {
+        "card1": make_chapter_card("01 / 05", "Coaching & Touch Mapping", "Learning from blank slate without examples, shape models, or force sensors"),
+        "card2": make_chapter_card("02 / 05", "Zero-Edit Unseen Shapes", "Swapping in unfamiliar L, C, U, and I blocks with zero changes to agent code"),
+        "card3": make_chapter_card("03 / 05", "When Physics Suddenly Changes", "Multi-Slot Frozen Physics Bank vs. Single-Slot Fast RLS — the mode_switch_g flip"),
+        "card4": make_chapter_card("04 / 05", "Standard Dry-Friction Push-T", "Native Chipmunk2D 7.0.3 · strict >95% Shapely overlap · 5D state only"),
+        "card5": make_chapter_card("05 / 05", "Honest Audit: What Survived", "516 held-out runs across seeds 5001–5552 · passes, kills, and prune candidates"),
+    }
 
+    # Open MP4 container with H.264 video + 48kHz AAC stereo audio
     out_mp4 = MEDIA_DIR / "curious_manipulator.mp4"
     container = av.open(str(out_mp4), mode="w", options={"movflags": "+faststart"})
-    stream = container.add_stream("libx264", rate=FPS)
-    stream.width = W
-    stream.height = H
-    stream.pix_fmt = "yuv420p"
-    stream.options = {"crf": "23", "preset": "medium"}
+    vstream = container.add_stream("libx264", rate=FPS)
+    vstream.width = W
+    vstream.height = H
+    vstream.pix_fmt = "yuv420p"
+    vstream.options = {"crf": "23", "preset": "medium"}
 
-    prev_act_last = None
-    frame_global = 0
+    astream = container.add_stream("aac", rate=AUDIO_RATE)
+    astream.layout = "stereo"
+    astream.bit_rate = 128000
+    a_resampler = av.AudioResampler(format="fltp", layout="stereo", rate=AUDIO_RATE)
 
-    def emit(pil_img, blend_from=None, alpha=1.0):
-        nonlocal frame_global
-        if blend_from is not None and alpha < 1.0:
-            pil_img = Image.blend(blend_from, pil_img, alpha)
+    print(f"Rendering {total_frames} frames ({total_sec:.1f} s @ {FPS} FPS) with 48 kHz AAC voiceover...")
+
+    prev_last = None
+    f_global = 0
+    FADE_N = 10
+
+    def emit_video(pil_img, fade_in=False, i_in_scene=0):
+        nonlocal f_global, prev_last
+        if fade_in and prev_last is not None and i_in_scene < FADE_N:
+            pil_img = Image.blend(prev_last, pil_img, (i_in_scene + 1) / float(FADE_N))
         vf = av.VideoFrame.from_image(pil_img)
-        for pkt in stream.encode(vf):
+        for pkt in vstream.encode(vf):
             container.mux(pkt)
-        frame_global += 1
+        f_global += 1
         return pil_img
 
-    # --- Act 1: Title ---
-    title_img = make_act1_title(hero_img)
-    title_img.save(MEDIA_DIR / "poster.jpg", quality=92)
-    print("Wrote", MEDIA_DIR / "poster.jpg")
-    for i in range(act1_len):
-        prev_act_last = emit(title_img)
+    for name, nf, start_t, cues in scene_frames:
+        last_img = None
+        if name == "title":
+            split_intro = int(round(5.8 * FPS))
+            preview_frames = tA["frames"][360:]
+            for i in range(nf):
+                if i < split_intro:
+                    last_img = emit_video(title_img, False, i)
+                else:
+                    pi = i - split_intro
+                    pidx = min(len(preview_frames) - 1, int((pi / max(1, nf - split_intro - 1)) * (len(preview_frames) - 1)))
+                    f = preview_frames[pidx]
+                    pimg = Image.new("RGB", (W, H), PAPER)
+                    pdr = ImageDraw.Draw(pimg, "RGBA")
+                    draw_minimal_topbar(pdr, "00", "Curious Manipulation in 2D", "Zero demonstrations · Zero neural networks · 60 FPS on 1 CPU")
+                    draw_js_arena(pdr, (100, 74, 1180, 694), f, tA["boxes"], ax, ay, r_push,
+                                  f"Live Zero-Oracle Control · Ch.{f['ch']} · {f['reg']}")
+                    draw_progress_line(pdr, f_global / total_frames, TEAL)
+                    if pi < FADE_N:
+                        pimg = Image.blend(title_img, pimg, (pi + 1) / float(FADE_N))
+                    last_img = emit_video(pimg, False, i)
+        elif name in cards:
+            cimg = cards[name]
+            for i in range(nf):
+                last_img = emit_video(cimg, True, i)
+        elif name == "coaching":
+            frames = tA["frames"]
+            for i in range(nf):
+                idx = min(len(frames) - 1, int((i / max(1, nf - 1)) * (len(frames) - 1)))
+                f = frames[idx]
+                img = Image.new("RGB", (W, H), PAPER)
+                dr = ImageDraw.Draw(img, "RGBA")
+                draw_minimal_topbar(dr, "01", "Learning by Coaching & Touch", "Zero demonstrations · Zero shape or force oracles")
+                draw_js_arena(dr, (32, 74, 796, 694), f, tA["boxes"], ax, ay, r_push,
+                              f"Arena · Ch.{f['ch']} · {f['reg']} · t={f['t']:.0f}s")
+                draw_touch_map(dr, (814, 74, 1248, 496), f, tA["boxes"], gcell)
+                draw_meters(dr, (814, 512, 1248, 694), f)
+                draw_progress_line(dr, f_global / total_frames, TEAL)
+                last_img = emit_video(img, True, i)
+        elif name == "shapes":
+            fLs, fUs = tBL["frames"], tBU["frames"]
+            for i in range(nf):
+                iL = min(len(fLs) - 1, int((i / max(1, nf - 1)) * (len(fLs) - 1)))
+                iU = min(len(fUs) - 1, int((i / max(1, nf - 1)) * (len(fUs) - 1)))
+                fL, fU = fLs[iL], fUs[iU]
+                img = Image.new("RGB", (W, H), PAPER)
+                dr = ImageDraw.Draw(img, "RGBA")
+                draw_minimal_topbar(dr, "02", "Zero-Edit Unseen Shape Transfer", "K3 PASS · 4/4 unseen shapes (L, C, U, I) solved from blank slate")
+                draw_js_arena(dr, (32, 74, 628, 502), fL, tBL["boxes"], ax, ay, r_push,
+                              f"Unseen L-Block (0 edits) · Ch.{fL['ch']} · t={fL['t']:.0f}s")
+                draw_touch_map(dr, (32, 514, 628, 694), fL, tBL["boxes"], gcell, "L-Block Touch Map")
+                draw_js_arena(dr, (652, 74, 1248, 502), fU, tBU["boxes"], ax, ay, r_push,
+                              f"Unseen U-Fork (0 edits) · Ch.{fU['ch']} · t={fU['t']:.0f}s")
+                draw_touch_map(dr, (652, 514, 1248, 694), fU, tBU["boxes"], gcell, "U-Fork Touch Map")
+                draw_progress_line(dr, f_global / total_frames, GREEN)
+                last_img = emit_video(img, True, i)
+        elif name == "memory":
+            fLs, fRs = tC["left"], tC["right"]
+            for i in range(nf):
+                idx = min(len(fLs) - 1, int((i / max(1, nf - 1)) * (len(fLs) - 1)))
+                fL, fR = fLs[idx], fRs[idx]
+                img = Image.new("RGB", (W, H), PAPER)
+                dr = ImageDraw.Draw(img, "RGBA")
+                draw_minimal_topbar(dr, "03", "Multi-Slot Frozen Memory vs. Single-Slot Fast RLS",
+                                    f"Identical seed ({tC['seed']}) · Regime: {fL['reg']} · t={fL['t']:.0f}s")
+                draw_js_arena(dr, (32, 74, 628, 566), fL, tC["boxes"], ax, ay, r_push,
+                              f"With Multi-Slot Bank ({fL['slots']} cards) · {fL['reg']}", accent=GREEN_LT)
+                draw_js_arena(dr, (652, 74, 1248, 566), fR, tC["boxes"], ax, ay, r_push,
+                              f"Single-Slot Fast RLS (no bank) · {fR['reg']}", accent=CORAL_LT)
 
-    # --- Act 2: Blank-slate Coaching & Touch Map ---
-    trailA = []
-    for i in range(act2_len):
-        f = tA["frames"][i]
-        trailA.append((f["px"], f["py"]))
-        if len(trailA) > 45:
-            trailA.pop(0)
-        img = Image.new("RGB", (W, H), PAPER)
-        dr = ImageDraw.Draw(img, "RGBA")
-        draw_header(
-            dr,
-            "ACT 1 · COACHING & TOUCH",
-            "Learning from Blank Slate by Coaching — Not Examples",
-            "0 shape vertices · 0 demos · 5-Chapter Adaptive Textbook + private 19×19 touch map & live drive meters",
-        )
-        draw_js_arena(dr, (32, 104, 790, 654), f, tA["boxes"], ax, ay, r_push, trailA,
-                      f"T-Block · Ch.{f['ch']} · {f['reg']} · t={f['t']:.0f}s")
-        draw_touch_map(dr, (810, 104, 1248, 476), f, tA["boxes"], gcell)
-        draw_meters(dr, (810, 492, 1248, 654), f)
-        draw_footer_bar(dr, f"K1 PASS · Self-IoU from painted touch cells beats leaked Demo 10 (7.06 vs 6.13) · Blind pose collapses to 0.00",
-                        accent=TEAL, progress=frame_global / total_frames)
-        last = emit(img, prev_act_last if i < 10 else None, (i + 1) / 10 if i < 10 else 1.0)
-    prev_act_last = last
+                # Clean Disney-style comparison bars underneath
+                dr.rounded_rectangle([32, 582, 628, 694], radius=12, fill=(235, 246, 238), outline=GREEN, width=2)
+                dr.text((52, 596), f"WITH MULTI-SLOT MEMORY   ·   {fL['goals']} goals   ·   {fL['slots']} specialist cards", fill=GREEN, font=F(15, "bold"))
+                dr.text((52, 624), "30-seed held-out K5 average:  6.70 S1  ·  6.97 S2  (+6.70* / +6.13*)", fill=INK, font=F(14, "reg"))
+                # Live bar
+                dr.rounded_rectangle([52, 656, 608, 674], radius=7, fill=(214, 232, 219))
+                if fL["goals"] > 0:
+                    gw = max(24, int(556 * min(1.0, fL["goals"] / 5.0)))
+                    dr.rounded_rectangle([52, 656, 52 + gw, 674], radius=7, fill=GREEN)
 
-    # --- Act 3: Unseen Shapes L & U ---
-    trailL, trailU = [], []
-    for i in range(act3_len):
-        fL = tBL["frames"][i]
-        fU = tBU["frames"][i]
-        trailL.append((fL["px"], fL["py"]))
-        trailU.append((fU["px"], fU["py"]))
-        if len(trailL) > 35: trailL.pop(0)
-        if len(trailU) > 35: trailU.pop(0)
+                dr.rounded_rectangle([652, 582, 1248, 694], radius=12, fill=(252, 237, 233), outline=CORAL, width=2)
+                dr.text((672, 596), f"SINGLE-SLOT FAST RLS   ·   {fR['goals']} goals   ·   no card freezing", fill=CORAL, font=F(15, "bold"))
+                dr.text((672, 624), "30-seed held-out K5 average:  0.00 S1  ·  0.83 S2  (eroded by impacts)", fill=INK, font=F(14, "reg"))
+                dr.rounded_rectangle([672, 656, 1228, 674], radius=7, fill=(238, 218, 213))
+                if fR["goals"] > 0:
+                    gw = max(24, int(556 * min(1.0, fR["goals"] / 5.0)))
+                    dr.rounded_rectangle([672, 656, 672 + gw, 674], radius=7, fill=CORAL)
 
-        img = Image.new("RGB", (W, H), PAPER)
-        dr = ImageDraw.Draw(img, "RGBA")
-        draw_header(
-            dr,
-            "ACT 2 · K3 UNSEEN SHAPES",
-            "Swap in Unseen Shapes — Zero Agent Code Edits",
-            "Starting from 0 touch cells on unfamiliar asymmetric (L) and deep concave (U) blocks",
-        )
-        draw_js_arena(dr, (32, 104, 628, 494), fL, tBL["boxes"], ax, ay, r_push, trailL,
-                      f"Unseen L-Block · Ch.{fL['ch']} · t={fL['t']:.0f}s")
-        draw_touch_map(dr, (32, 506, 628, 654), fL, tBL["boxes"], gcell, "L-Block Touch Map")
+                draw_progress_line(dr, f_global / total_frames, BLUE)
+                last_img = emit_video(img, True, i)
+        elif name == "pymunk":
+            k2_frames = k2_ep["frames"]
+            n_k2 = len(k2_frames)
+            play_nf = max(1, nf - 90)  # Hold crisp >95% PASS finish for final 3 s
+            for i in range(nf):
+                frac = min(1.0, i / float(play_nf))
+                fidx = min(n_k2 - 1, int(frac * (n_k2 - 1)))
+                f = k2_frames[fidx]
+                tr = [(k2_frames[k][0], k2_frames[k][1]) for k in range(max(0, fidx - 42), fidx + 1)]
+                img = render_k2_frame(f, tr, k2_cells, k2_affs, k2_ep.get("label", "Held-Out Eval"), fidx + 1, n_k2, f_global / total_frames)
+                last_img = emit_video(img, True, i)
+        elif name == "outro":
+            split_f = int(round((0.4 + d("seg09_honest_kills") + 0.35) * FPS))
+            img_r = make_honest_outro(0.96, highlight_right=True)
+            img_l = make_honest_outro(1.0, highlight_right=False)
+            for i in range(nf):
+                if i < split_f:
+                    last_img = emit_video(img_r, True, i)
+                else:
+                    # Subtle smooth highlight transition from right (kills) to left (3-pillar core)
+                    a = min(1.0, (i - split_f) / 15.0)
+                    blended = Image.blend(img_r, img_l, a) if a < 1.0 else img_l
+                    last_img = emit_video(blended, False, i)
+        prev_last = last_img
 
-        draw_js_arena(dr, (652, 104, 1248, 494), fU, tBU["boxes"], ax, ay, r_push, trailU,
-                      f"Unseen U-Fork · Ch.{fU['ch']} · t={fU['t']:.0f}s")
-        draw_touch_map(dr, (652, 506, 1248, 654), fU, tBU["boxes"], gcell, "U-Fork Touch Map")
-
-        draw_footer_bar(dr, "K3 PASS · 4/4 unseen shapes (L, C, U, I) mapped 63–79 cells & solved both Curriculum and 4-Regime Stress",
-                        accent=GREEN, progress=frame_global / total_frames)
-        last = emit(img, prev_act_last if i < 10 else None, (i + 1) / 10 if i < 10 else 1.0)
-    prev_act_last = last
-
-    # --- Act 4: Multi-Slot Physics Bank vs Single-Slot Fast RLS ---
-    trailCL, trailCR = [], []
-    for i in range(act4_len):
-        fL = tC["left"][i]
-        fR = tC["right"][i]
-        trailCL.append((fL["px"], fL["py"]))
-        trailCR.append((fR["px"], fR["py"]))
-        if len(trailCL) > 35: trailCL.pop(0)
-        if len(trailCR) > 35: trailCR.pop(0)
-
-        img = Image.new("RGB", (W, H), PAPER)
-        dr = ImageDraw.Draw(img, "RGBA")
-        draw_header(
-            dr,
-            "ACT 3 · THE mode_switch_g FLIP",
-            "Multi-Slot Frozen Physics Bank vs. Single-Slot Fast RLS",
-            f"Identical seed ({tC['seed']}) & abrupt physics shifts: Normal → Weighted Tip → Weighted Base → Casters + Ice",
-        )
-        draw_js_arena(dr, (32, 104, 628, 560), fL, tC["boxes"], ax, ay, r_push, trailCL,
-                      f"Multi-Slot Bank ({fL['slots']} cards) · {fL['reg']}", badge_col=GREEN_LT)
-        draw_js_arena(dr, (652, 104, 1248, 560), fR, tC["boxes"], ax, ay, r_push, trailCR,
-                      f"Single-Slot Fast RLS (1 card) · {fR['reg']}", badge_col=CORAL_LT)
-
-        # Comparison score cards under each canvas
-        dr.rounded_rectangle([32, 574, 628, 654], radius=10, fill=(233, 245, 236), outline=GREEN, width=2)
-        dr.text((52, 586), f"FULL MULTI-SLOT BANK  ·  {fL['goals']} goals  ·  {fL['slots']} frozen specialist cards", fill=GREEN, font=F(16, "bold"))
-        dr.text((52, 616), "30-seed K5 held-out average: 6.70 S1 · 6.97 S2  (+6.70* / +6.13*)", fill=INK, font=F(14, "reg"))
-
-        dr.rounded_rectangle([652, 574, 1248, 654], radius=10, fill=(251, 235, 231), outline=CORAL, width=2)
-        dr.text((672, 586), f"SINGLE-SLOT FAST RLS  ·  {fR['goals']} goals  ·  no card freezing", fill=CORAL, font=F(16, "bold"))
-        dr.text((672, 616), "30-seed K5 avg: 0.00 S1 · 0.83 S2  (contact transients erode model)", fill=INK, font=F(14, "reg"))
-
-        draw_footer_bar(dr, f"t = {fL['t']:.0f}s  |  Regime: {fL['reg']}  |  In mode_switch_g Single-RLS won; in concave pushing Multi-Slot wins massively",
-                        accent=BLUE, progress=frame_global / total_frames)
-        last = emit(img, prev_act_last if i < 10 else None, (i + 1) / 10 if i < 10 else 1.0)
-    prev_act_last = last
-
-    # --- Act 5: K2 Native Chipmunk2D PushT-v0 ---
-    k2_frames = k2_ep["frames"]
-    n_k2 = len(k2_frames)
-    for i in range(act5_len):
-        # Play episode across first 185 frames, hold final >95% PASS frame for 40 frames
-        frac = min(1.0, i / 185.0)
-        fidx = min(n_k2 - 1, int(frac * (n_k2 - 1)))
-        f = k2_frames[fidx]
-        tr = [(k2_frames[k][0], k2_frames[k][1]) for k in range(max(0, fidx - 35), fidx + 1)]
-        img = make_act5_pymunk(f, tr, k2_cells, k2_affs, k2_ep.get("label", "Held-Out Eval"), fidx + 1, n_k2, frame_global / total_frames)
-        last = emit(img, prev_act_last if i < 10 else None, (i + 1) / 10 if i < 10 else 1.0)
-    prev_act_last = last
-
-    # --- Act 6: Honest Scoreboard Outro ---
-    for i in range(act6_len):
-        img = make_act6_outro(frame_global / total_frames)
-        last = emit(img, prev_act_last if i < 10 else None, (i + 1) / 10 if i < 10 else 1.0)
-
-    # Flush encoder
-    for pkt in stream.encode():
+    # Flush video stream
+    for pkt in vstream.encode():
         container.mux(pkt)
+
+    # Encode full 48kHz stereo AAC audio track
+    chunk_samples = 1024
+    pts = 0
+    for off in range(0, total_samples, chunk_samples):
+        n = min(chunk_samples, total_samples - off)
+        af = av.AudioFrame(format="s16", layout="mono", samples=n)
+        af.sample_rate = AUDIO_RATE
+        af.pts = pts
+        af.planes[0].update(master_pcm[off * 2 : (off + n) * 2])
+        pts += n
+        for rf in a_resampler.resample(af):
+            for pkt in astream.encode(rf):
+                container.mux(pkt)
+    for rf in a_resampler.resample(None):
+        for pkt in astream.encode(rf):
+            container.mux(pkt)
+    for pkt in astream.encode():
+        container.mux(pkt)
+
     container.close()
     sz_mb = out_mp4.stat().st_size / (1024 * 1024)
-    print(f"Wrote {out_mp4} ({sz_mb:.2f} MB, {total_frames / FPS:.1f} s)")
+    print(f"Wrote {out_mp4} ({sz_mb:.2f} MB, {total_sec:.1f} s, H.264 + 48kHz AAC)")
 
 
 if __name__ == "__main__":

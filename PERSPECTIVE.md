@@ -36,9 +36,9 @@ This project crosses robotics, control theory, reinforcement learning, and cogni
 
 ## Video overview
 
-A 53-second walkthrough rendered directly from real held-out simulation trajectories (`K2-thru-K5/sim.js` and native `Chipmunk2D 7.0.3`): blank-slate coaching & live touch mapping, zero-edit unseen `L` and `U` shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from `mode_switch_g`, strict `>95%` overlap on standard `PushT-v0` without a wrench sensor, and our honest K1–K5 scoreboard.
+A calm, narrated ~3-minute walkthrough rendered directly from real held-out simulation trajectories (`K2-thru-K5/sim.js` and native `Chipmunk2D 7.0.3`): blank-slate coaching & live touch mapping, zero-edit unseen `L` and `U` shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from `mode_switch_g`, strict `>95%` overlap on standard `PushT-v0` without a wrench sensor, and our honest K1–K5 audit.
 
-**Rendered directly from real simulation runs (0 mockups).** Regenerable from scratch via `node tools/capture_video_tracks.js && python3 tools/render_video.py`. Direct file: [`site/media/curious_manipulator.mp4`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.mp4).
+**Narrated walkthrough rendered directly from real simulation runs (0 mockups, synced English captions included).** Regenerable via `node tools/capture_video_tracks.js && python3 tools/generate_narration.py && python3 tools/render_video.py`. Direct files: [`curious_manipulator.mp4`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.mp4) · [`captions (.vtt)`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.vtt).
 
 ## The design at a glance
 
