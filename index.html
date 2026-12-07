@@ -26,6 +26,9 @@
         An open, skeptical engineering study of a white-box, zero-demonstration, zero-neural-network planar T-block pusher that learns dynamics across abrupt physics shifts, touch-built object geometry, contact affordances, sparse goals, and compiled multi-step skills online in ~20k CPU steps.
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
+        <a href="./K2_pymunk_port/" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+          Launch Live Demo: K2 Chipmunk2D Push-T &rarr;
+        </a>
         <a href="./K1_leak_excision/" class="px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">
           Launch Live Demo: K1 Leak-Free &rarr;
         </a>
@@ -42,6 +45,21 @@
     </header>
 
     <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2 sm:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Kill Test K2 · PASS (Standard Chipmunk2D / pymunk PushT-v0)</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">80% Frozen · 88% Online · 0 Demos · 0 Wrench</span>
+        </div>
+        <h2 class="text-lg font-semibold text-white">K2: Standard Chipmunk2D (pymunk) Push-T at Strict &gt;95% Shapely Overlap</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Bit-exact port of <code>gym-pusht</code> on native <code>libchipmunk.so.7</code> (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, 10 Hz, exact Shapely <code>&gt;0.95</code> coverage) with <strong>zero demonstrations, zero neural networks, zero wrench sensor, zero shape oracle, and zero hardcoded PD gains</strong> (Static Leak Guard: <code>0</code> violations). On 50 held-out stationary episodes, the completely <strong>frozen</strong> policy hits <strong><code>80.0%</code> (40/50)</strong> strict <code>&gt;95%</code> overlap after just <strong><code>5,576</code></strong> online steps, and continual online learning hits <strong><code>88.0%</code> (44/50, <code>0.952</code> avg max cov)</strong> in <code>12,487</code> total steps (~320–700&times; fewer steps than 4M-step online RL) — plus <strong><code>45.0%</code></strong> (<code>0.801</code> avg max cov) under a live unannounced CoG shift <code>(0,45)&rarr;(0,85)</code>.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
+          <a href="./K2_pymunk_port/" class="text-emerald-400 hover:underline">Open Interactive K2 Chipmunk2D Viewer &rarr;</a>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2_pymunk_port/RESULTS.md" class="text-slate-300 hover:underline">Full K2 Results &amp; Benchmark Table</a>
+        </div>
+      </div>
+
       <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/30 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Kill Test K1 · Complete</span>
@@ -77,15 +95,15 @@
       <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Pre-Registered Kill-Test Roadmap</h2>
       <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
         <a href="./K1_leak_excision/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
-          <div class="font-mono font-bold text-emerald-400">K1 · Live</div>
+          <div class="font-mono font-bold text-emerald-400">K1 · PASS</div>
           <div class="text-slate-300 mt-1">Patch L1/L2 leaks (touch-grid survived; L6 seed overfitting exposed)</div>
         </a>
+        <a href="./K2_pymunk_port/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
+          <div class="font-mono font-bold text-emerald-400">K2 · PASS</div>
+          <div class="text-slate-300 mt-1">Standard <code>pymunk</code> Push-T at &gt;95% overlap (80% frozen / 88% online)</div>
+        </a>
         <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
-          <div class="font-mono font-bold text-slate-400">K2 · Planned</div>
-          <div class="text-slate-400 mt-1">Standard <code>pymunk</code> Push-T at 95% overlap without wrench oracle</div>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
-          <div class="font-mono font-bold text-slate-400">K3 · Planned</div>
+          <div class="font-mono font-bold text-slate-400">K3 · Next</div>
           <div class="text-slate-400 mt-1">Unseen non-T shapes (L, C, U, I-blocks) with zero code edits</div>
         </div>
         <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
