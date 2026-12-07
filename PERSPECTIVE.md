@@ -12,7 +12,7 @@ Von Simmons with Gemini · December 6, 2026 · follows [*Mode Switch in 2D*](htt
 
 **Status:** 5 of 5 kill tests evaluated (516 held-out runs) · K1, K2 & K3 passed · K4 killed · K5 isolated 2 load-bearing pillars & 3 prune candidates
 
-[Paper (PDF)](https://corellialab.github.io/curious_tpush/paper/curious_manipulator_paper.pdf) | [Live Lab (K2–K5)](https://corellialab.github.io/curious_tpush/K2-thru-K5/) | [Kill Tests](https://corellialab.github.io/curious_tpush/#tests) | [Lineage](https://corellialab.github.io/curious_tpush/#lineage) | [Survey](https://corellialab.github.io/curious_tpush/survey/paper/curious_manipulator_survey.pdf) | [Code & Docs](https://github.com/CorelliaLab/curious_tpush)
+[Paper (PDF)](https://corellialab.github.io/curious_tpush/paper/curious_manipulator_paper.pdf) | [Video](https://corellialab.github.io/curious_tpush/#video) | [Live Lab (K2–K5)](https://corellialab.github.io/curious_tpush/K2-thru-K5/) | [Kill Tests](https://corellialab.github.io/curious_tpush/#tests) | [Lineage](https://corellialab.github.io/curious_tpush/#lineage) | [Survey](https://corellialab.github.io/curious_tpush/survey/paper/curious_manipulator_survey.pdf) | [Code & Docs](https://github.com/CorelliaLab/curious_tpush)
 
 Also: [K2 Chipmunk2D Viewer](https://corellialab.github.io/curious_tpush/K2_pymunk_port/) · [K1 Leak Excision](https://corellialab.github.io/curious_tpush/K1_leak_excision/) · [Demos 01–10](https://corellialab.github.io/curious_tpush/#labs) · [Agent text (PERSPECTIVE.md)](https://github.com/CorelliaLab/curious_tpush/blob/main/PERSPECTIVE.md)
 
@@ -33,6 +33,12 @@ This project crosses robotics, control theory, reinforcement learning, and cogni
 - **Honest kills and prune candidates: Frustration (K4), Reconsolidation, and Compiled Skill Macros did not earn statistically significant lift on 30 fresh seeds.** Our K4 Ice escape fix was **killed** (`1.03` vs. Demo 09's `1.23` on Ice); Demo 10's earlier 8-seed jump turned out to be small-sample variance. Compiled skill macros were statistically neutral (`-1.03 ± 1.86` S1, `+0.70 ± 1.45` S2) and Reconsolidation was redundant whenever bank slots exceeded active regimes ([K4 & K5](https://corellialab.github.io/curious_tpush/#k4k5)).
 
 *Full plain-language discussion in [What we learned](https://corellialab.github.io/curious_tpush/#learned), near the end of the page.*
+
+## Video overview
+
+A 53-second walkthrough rendered directly from real held-out simulation trajectories (`K2-thru-K5/sim.js` and native `Chipmunk2D 7.0.3`): blank-slate coaching & live touch mapping, zero-edit unseen `L` and `U` shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from `mode_switch_g`, strict `>95%` overlap on standard `PushT-v0` without a wrench sensor, and our honest K1–K5 scoreboard.
+
+**Rendered directly from real simulation runs (0 mockups).** Regenerable from scratch via `node tools/capture_video_tracks.js && python3 tools/render_video.py`. Direct file: [`site/media/curious_manipulator.mp4`](https://corellialab.github.io/curious_tpush/site/media/curious_manipulator.mp4).
 
 ## The design at a glance
 
