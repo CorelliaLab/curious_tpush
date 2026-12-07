@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K2 — Chipmunk2D (pymunk) Push-T Without Wrench or Shape Oracles</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #0b1120;
+      color: #e2e8f0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+    <header class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-800">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <a href="../" class="text-purple-400 hover:underline">&larr; Curious Manipulator Home</a>
+          <span>&middot;</span>
+          <a href="../K1_leak_excision/" class="hover:underline">K1 Live Demo</a>
+          <span>&middot;</span>
+          <a href="../survey/paper/curious_manipulator_survey.pdf" class="hover:underline">Survey PDF</a>
+          <span>&middot;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2_pymunk_port/RESULTS.md" class="hover:underline">K2 Results</a>
+          <span>&middot;</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Demos · 0 Wrench · 0 Shape Oracle</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          K2 — Standard Chipmunk2D (pymunk) Push-T at Strict 95% Overlap
+        </h1>
+        <p class="text-xs text-slate-400 max-w-3xl">
+          Real <code>libchipmunk.so.7</code> quasi-static physics (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, 10 Hz control, exact Shapely 95% coverage). Agent sees <strong>only</strong> 5D poses <code>[agent_x, agent_y, block_x, block_y, block_angle]</code> and learns a touch-built <code>bump_grid</code> + 12-feature polynomial limit-surface Huber-RLS + local kernel model online from step 0.
+        </p>
+      </div>
+      <div id="verdictBadge" class="px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700">
+        Loading replays.json...
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Strict &gt;95% Success (50 eps)</div>
+        <div id="kpiSucc" class="text-xl font-bold font-mono text-emerald-400 mt-0.5">—</div>
+        <div class="text-[11px] text-slate-500">K2 target: &ge; 50%</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Avg Max Coverage</div>
+        <div id="kpiCov" class="text-xl font-bold font-mono text-sky-400 mt-0.5">—</div>
+        <div class="text-[11px] text-slate-500">Exact Shapely polygon</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Online Train / Total Steps</div>
+        <div id="kpiSteps" class="text-xl font-bold font-mono text-purple-400 mt-0.5">—</div>
+        <div class="text-[11px] text-slate-500">K2 budget: &le; 200k (RL: 4M)</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Avg Episode Length</div>
+        <div id="kpiLen" class="text-xl font-bold font-mono text-amber-400 mt-0.5">—</div>
+        <div class="text-[11px] text-slate-500">Max 300 steps @ 10 Hz</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-slate-400">Shifted CoG (0,85) Bonus</div>
+        <div id="kpiShift" class="text-xl font-bold font-mono text-pink-400 mt-0.5">—</div>
+        <div class="text-[11px] text-slate-500">20 eps live adaptation</div>
+      </div>
+    </section>
+
+    <!-- Main Viewer -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Exact Chipmunk2D Replay Canvas -->
+      <div class="lg:col-span-7 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-white">Real Chipmunk2D Rollout</span>
+            <select id="epSelect" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-100"></select>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button id="btnPlay" class="px-3 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium cursor-pointer">Pause</button>
+            <button id="btnRestart" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">Restart</button>
+            <button id="btnSpeed" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono cursor-pointer">2&times;</button>
+          </div>
+        </div>
+
+        <canvas id="cvArena" width="512" height="512" class="w-full max-w-[512px] mx-auto rounded-lg border border-slate-700 bg-slate-950 block"></canvas>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-mono">
+            <span id="lblFrame" class="text-slate-300">Step 0 / 300</span>
+            <span id="lblCov" class="font-bold text-emerald-400">Coverage: 0.0%</span>
+          </div>
+          <div class="relative h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="covBar" class="h-full bg-emerald-500 transition-all duration-75" style="width:0%"></div>
+            <div class="absolute top-0 bottom-0 w-0.5 bg-white/80" style="left:95%" title="95% strict success bar"></div>
+          </div>
+          <input id="scrubber" type="range" min="0" max="1" value="0" class="w-full accent-purple-500 cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Right: Agent's Learned Internal Mind (Touch Map + Affordances) -->
+      <div class="lg:col-span-5 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">Agent's Learned Touch Map &amp; Affordances</h2>
+            <span id="lblMindStats" class="text-[11px] font-mono text-slate-400">—</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Reconstructed strictly from observed 5D pose deltas (<code>||&Delta;p|| &gt; 0.25 px</code>) with <strong>zero</strong> wrench sensor and <strong>zero</strong> CAD shape prior. Faint dashed outline shows the true T-block for visual comparison only.
+          </p>
+          <canvas id="cvMind" width="360" height="360" class="w-full max-w-[360px] mx-auto rounded-lg border border-slate-700 bg-slate-950 block"></canvas>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-400 space-y-1">
+          <div class="font-semibold text-slate-200">Legend</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400/80 mr-1"></span>Touch-painted solid cells</span>
+            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 mr-1"></span>Learned push affordances</span>
+            <span><span class="inline-block w-3 border-t border-dashed border-slate-400 align-middle mr-1"></span>True T (reference only)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const TEE_V1 = [[-60, 30], [60, 30], [60, 0], [-60, 0]];
+      const TEE_V2 = [[-15, 30], [-15, 120], [15, 120], [15, 30]];
+      const GOAL = [256, 256, Math.PI / 4];
+
+      let data = null;
+      let allReplays = [];
+      let curIdx = 0;
+      let frameIdx = 0;
+      let playing = true;
+      let speed = 2;
+      let lastTick = 0;
+
+      const cvArena = document.getElementById('cvArena');
+      const ctxA = cvArena.getContext('2d');
+      const cvMind = document.getElementById('cvMind');
+      const ctxM = cvMind.getContext('2d');
+      const epSelect = document.getElementById('epSelect');
+      const scrubber = document.getElementById('scrubber');
+
+      function drawT(ctx, px, py, ang, fill, stroke, lineW, dashed, scale = 1, ox = 0, oy = 0) {
+        ctx.save();
+        ctx.translate(ox + px * scale, oy + py * scale);
+        ctx.rotate(ang);
+        if (dashed) ctx.setLineDash([5, 4]);
+        for (const verts of [TEE_V1, TEE_V2]) {
+          ctx.beginPath();
+          verts.forEach((v, i) => {
+            if (i === 0) ctx.moveTo(v[0] * scale, v[1] * scale);
+            else ctx.lineTo(v[0] * scale, v[1] * scale);
+          });
+          ctx.closePath();
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+          if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
+        }
+        ctx.restore();
+      }
+
+      function drawArenaFrame() {
+        const rep = allReplays[curIdx];
+        if (!rep) return;
+        const fr = rep.frames[Math.min(frameIdx, rep.frames.length - 1)];
+        const [ax, ay, bx, by, bth, cov] = fr;
+
+        ctxA.clearRect(0, 0, 512, 512);
+        ctxA.fillStyle = '#0f172a';
+        ctxA.fillRect(0, 0, 512, 512);
+
+        // Grid
+        ctxA.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctxA.lineWidth = 1;
+        for (let g = 64; g < 512; g += 64) {
+          ctxA.beginPath(); ctxA.moveTo(g, 0); ctxA.lineTo(g, 512); ctxA.stroke();
+          ctxA.beginPath(); ctxA.moveTo(0, g); ctxA.lineTo(512, g); ctxA.stroke();
+        }
+        // Arena border
+        ctxA.strokeStyle = '#334155';
+        ctxA.lineWidth = 4;
+        ctxA.strokeRect(5, 5, 501, 501);
+
+        // Pusher trail (last 35 frames)
+        const t0 = Math.max(0, frameIdx - 35);
+        if (frameIdx > t0) {
+          ctxA.beginPath();
+          for (let k = t0; k <= frameIdx; k++) {
+            const p = rep.frames[k];
+            if (k === t0) ctxA.moveTo(p[0], p[1]);
+            else ctxA.lineTo(p[0], p[1]);
+          }
+          ctxA.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctxA.lineWidth = 2;
+          ctxA.stroke();
+        }
+
+        // Goal T-pad
+        drawT(ctxA, GOAL[0], GOAL[1], GOAL[2], 'rgba(16, 185, 129, 0.22)', '#10b981', 2, true);
+        // Moving T-block
+        const hit95 = cov > 0.95;
+        drawT(ctxA, bx, by, bth, hit95 ? 'rgba(16, 185, 129, 0.65)' : 'rgba(148, 163, 184, 0.55)', hit95 ? '#34d399' : '#e2e8f0', 2, false);
+
+        // Circular pusher (radius 15)
+        ctxA.beginPath();
+        ctxA.arc(ax, ay, 15, 0, Math.PI * 2);
+        ctxA.fillStyle = '#3b82f6';
+        ctxA.fill();
+        ctxA.strokeStyle = '#bfdbfe';
+        ctxA.lineWidth = 2;
+        ctxA.stroke();
+
+        // Update HUD
+        document.getElementById('lblFrame').textContent =
+          `Step ${frameIdx} / ${rep.frames.length - 1} (${rep.tag}, seed ${rep.seed})`;
+        const covPct = (cov * 100).toFixed(1);
+        const lblCov = document.getElementById('lblCov');
+        lblCov.textContent = `Coverage: ${covPct}% ${hit95 ? '✓ >95% SUCCESS' : ''}`;
+        lblCov.className = hit95 ? 'font-bold text-emerald-400' : 'font-bold text-sky-400';
+        document.getElementById('covBar').style.width = Math.min(100, cov * 100).toFixed(1) + '%';
+        scrubber.max = Math.max(1, rep.frames.length - 1);
+        scrubber.value = frameIdx;
+      }
+
+      function drawMind() {
+        if (!data) return;
+        ctxM.clearRect(0, 0, 360, 360);
+        ctxM.fillStyle = '#0f172a';
+        ctxM.fillRect(0, 0, 360, 360);
+
+        const cx = 180, cy = 145, sc = 1.1;
+        // Axes
+        ctxM.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctxM.beginPath(); ctxM.moveTo(0, cy); ctxM.lineTo(360, cy); ctxM.moveTo(cx, 0); ctxM.lineTo(cx, 360); ctxM.stroke();
+
+        // Learned touch-painted solid cells
+        for (const [lx, ly, val] of data.learned_solid_cells) {
+          ctxM.fillStyle = `rgba(251, 191, 36, ${Math.min(0.85, val * 0.85).toFixed(2)})`;
+          ctxM.fillRect(cx + (lx - 5) * sc, cy + (ly - 5) * sc, 10 * sc, 10 * sc);
+        }
+
+        // Reference dashed true T-block (visualization only!)
+        drawT(ctxM, 0, 0, 0, null, 'rgba(226, 232, 240, 0.55)', 1.4, true, sc, cx, cy);
+
+        // Learned push affordances
+        for (const a of data.learned_affordances) {
+          const x = cx + a.rx * sc;
+          const y = cy + a.ry * sc;
+          ctxM.beginPath();
+          ctxM.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctxM.fillStyle = '#22d3ee';
+          ctxM.fill();
+          ctxM.beginPath();
+          ctxM.moveTo(x - a.nx * 14, y - a.ny * 14);
+          ctxM.lineTo(x, y);
+          ctxM.strokeStyle = 'rgba(34, 211, 238, 0.75)';
+          ctxM.lineWidth = 1.6;
+          ctxM.stroke();
+        }
+      }
+
+      function loop(ts) {
+        if (playing && allReplays.length > 0 && ts - lastTick >= 100 / speed) {
+          lastTick = ts;
+          const rep = allReplays[curIdx];
+          if (frameIdx < rep.frames.length - 1) {
+            frameIdx++;
+          } else {
+            frameIdx = 0;
+          }
+          drawArenaFrame();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      epSelect.addEventListener('change', () => {
+        curIdx = parseInt(epSelect.value, 10) || 0;
+        frameIdx = 0;
+        drawArenaFrame();
+      });
+      scrubber.addEventListener('input', () => {
+        frameIdx = parseInt(scrubber.value, 10) || 0;
+        drawArenaFrame();
+      });
+      document.getElementById('btnPlay').addEventListener('click', () => {
+        playing = !playing;
+        document.getElementById('btnPlay').textContent = playing ? 'Pause' : 'Play';
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        frameIdx = 0;
+        drawArenaFrame();
+      });
+      document.getElementById('btnSpeed').addEventListener('click', () => {
+        speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+        document.getElementById('btnSpeed').textContent = speed + '×';
+      });
+
+      fetch('./replays.json')
+        .then(r => r.json())
+        .then(d => {
+          data = d;
+          const badge = document.getElementById('verdictBadge');
+          const pass = d.verdict === 'PASS';
+          badge.textContent = `K2 VERDICT: ${d.verdict}`;
+          badge.className = pass
+            ? 'px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+            : 'px-3 py-1.5 rounded-lg font-mono text-sm font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+
+          document.getElementById('kpiSucc').textContent = (d.stationary_50ep.success_rate * 100).toFixed(1) + '%';
+          document.getElementById('kpiCov').textContent = (d.stationary_50ep.avg_max_cov * 100).toFixed(1) + '%';
+          document.getElementById('kpiSteps').textContent = `${(d.train_steps / 1000).toFixed(1)}k / ${(d.total_steps / 1000).toFixed(1)}k`;
+          document.getElementById('kpiLen').textContent = d.stationary_50ep.avg_steps.toFixed(1) + ' steps';
+          document.getElementById('kpiShift').textContent = (d.shifted_cog_20ep.success_rate * 100).toFixed(1) + '%';
+          document.getElementById('lblMindStats').textContent =
+            `${d.learned_solid_cells.length} cells · ${d.learned_affordances.length} spots · ${d.rls_updates} RLS`;
+
+          allReplays = [
+            ...d.stationary_replays.map((r, i) => Object.assign({ tag: `Stationary #${i + 1}` }, r)),
+            ...d.shifted_replays.map((r, i) => Object.assign({ tag: `Shifted CoG #${i + 1}` }, r)),
+          ];
+          epSelect.innerHTML = allReplays.map((r, i) =>
+            `<option value="${i}">${r.tag} (seed ${r.seed}) — ${r.success ? '✓' : '✗'} ${(r.max_cov * 100).toFixed(1)}% in ${r.steps} steps</option>`
+          ).join('');
+          const firstSucc = allReplays.findIndex(r => r.success);
+          curIdx = firstSucc >= 0 ? firstSucc : 0;
+          epSelect.value = String(curIdx);
+
+          drawMind();
+          drawArenaFrame();
+          requestAnimationFrame(loop);
+        })
+        .catch(err => {
+          document.getElementById('verdictBadge').textContent = 'Error loading replays.json';
+          console.error(err);
+        });
+    })();
+  </script>
+</body>
+</html>
