@@ -72,15 +72,27 @@ def fmt_vtt_ts(sec):
 
 
 def decode_mp3_to_s16_mono_48k(mp3_path):
-    """Decode any MP3/WAV into raw 48kHz mono signed 16-bit PCM bytes (zero numpy)."""
+    """Decode MP3/WAV into exact 48kHz mono s16 PCM bytes (strictly slicing SIMD padding!)."""
+    import struct
     resampler = av.AudioResampler(format="s16", layout="mono", rate=AUDIO_RATE)
     buf = bytearray()
     with av.open(str(mp3_path)) as c:
         for frame in c.decode(audio=0):
             for out_f in resampler.resample(frame):
-                buf.extend(bytes(out_f.planes[0]))
+                buf.extend(bytes(out_f.planes[0])[: out_f.samples * 2])
         for out_f in resampler.resample(None):
-            buf.extend(bytes(out_f.planes[0]))
+            buf.extend(bytes(out_f.planes[0])[: out_f.samples * 2])
+
+    # Gentle 5 ms anti-pop micro-fade on segment start & end
+    n_samples = len(buf) // 2
+    fade = min(240, n_samples // 4)
+    if fade > 0:
+        samples = list(struct.unpack(f"<{n_samples}h", buf))
+        for i in range(fade):
+            g = i / float(fade)
+            samples[i] = int(samples[i] * g)
+            samples[n_samples - 1 - i] = int(samples[n_samples - 1 - i] * g)
+        buf = bytearray(struct.pack(f"<{n_samples}h", *samples))
     return bytes(buf)
 
 
@@ -690,16 +702,26 @@ def main():
     for pkt in vstream.encode():
         container.mux(pkt)
 
-    # Encode full 48kHz stereo AAC audio track
-    chunk_samples = 1024
+    # Encode full 48kHz stereo AAC audio track cleanly (exact frame_size chunks, zero padding glitches)
+    chunk_samples = astream.codec_context.frame_size or 1024
+    # Pad master_pcm cleanly with silence to an exact multiple of chunk_samples
+    rem = total_samples % chunk_samples
+    if rem:
+        master_pcm.extend(b"\x00\x00" * (chunk_samples - rem))
+    padded_samples = len(master_pcm) // 2
     pts = 0
-    for off in range(0, total_samples, chunk_samples):
-        n = min(chunk_samples, total_samples - off)
-        af = av.AudioFrame(format="s16", layout="mono", samples=n)
+    for off in range(0, padded_samples, chunk_samples):
+        af = av.AudioFrame(format="s16", layout="mono", samples=chunk_samples)
         af.sample_rate = AUDIO_RATE
         af.pts = pts
-        af.planes[0].update(master_pcm[off * 2 : (off + n) * 2])
-        pts += n
+        chunk = bytes(master_pcm[off * 2 : (off + chunk_samples) * 2])
+        # Update only the active sample bytes (if plane buffer is wider due to SIMD alignment, zero-pad tail)
+        pbuf = af.planes[0].buffer_size
+        if pbuf > len(chunk):
+            af.planes[0].update(chunk + b"\x00" * (pbuf - len(chunk)))
+        else:
+            af.planes[0].update(chunk)
+        pts += chunk_samples
         for rf in a_resampler.resample(af):
             for pkt in astream.encode(rf):
                 container.mux(pkt)

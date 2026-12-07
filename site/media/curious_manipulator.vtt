@@ -1,41 +1,41 @@
 WEBVTT
 
 1
-00:00:00.600 --> 00:00:21.002
+00:00:00.600 --> 00:00:19.848
 Most modern robotic manipulation relies on one of two extremes: hundreds of human demonstrations, or millions of steps of reinforcement learning. In this open perspective, we set out to explore a quieter third path—a small, transparent controller that learns to push unknown objects by coaching and touch alone.
 
 2
-00:00:24.400 --> 00:00:36.189
+00:00:23.233 --> 00:00:34.321
 First, learning by coaching instead of from examples. The pusher starts completely blind—with no shape model, no contact force sensor, and no knowledge of which pad gives reward.
 
 3
-00:00:36.839 --> 00:00:58.457
+00:00:34.971 --> 00:00:55.371
 A five-chapter adaptive coach begins with simple one-tap setups and gradually raises the difficulty. As the pusher bumps the block, it carves free space and paints its own local touch map—shown on the right—turning reliable edges into memorized push spots, while a Focus dial gently slows down pushes for fine alignment.
 
 4
-00:01:01.450 --> 00:01:22.055
+00:00:58.383 --> 00:01:17.823
 Next, to verify the controller did not secretly overfit to the T-block, we swapped in four unfamiliar shapes—L, C, U, and I—with zero changes to the agent code. Starting from a blank map, every unseen shape built its own touch silhouette and solved both the curriculum and sudden physics changes.
 
 5
-00:01:25.400 --> 00:01:39.671
+00:01:21.167 --> 00:01:34.607
 Third, what happens when physics suddenly breaks? In our previous study, Mode Switch G, saving past models on a shelf lost to a single fast continuous learner because simple two-D motion was too easy to relearn.
 
 6
-00:01:40.321 --> 00:02:01.509
+00:01:35.257 --> 00:01:55.249
 Here, the result flips. On identical physics shifts—moving from a normal block to shifted weights and slippery ice—the single fast learner on the right is repeatedly eroded by noisy contact impacts and stalls out. On the left, freezing mature physics cards and spawning new ones under surprise keeps solving cleanly.
 
 7
-00:02:04.467 --> 00:02:17.826
+00:01:58.200 --> 00:02:10.776
 Fourth, we removed the force sensor entirely and ported the core loop to standard dry-friction Chipmunk 2D Push-T at the strict ninety-five percent overlap bar—observing only five-dimensional state.
 
 8
-00:02:18.476 --> 00:02:36.193
+00:02:11.426 --> 00:02:28.130
 With zero demonstrations and zero neural networks, it reached eighty percent success completely frozen after five thousand six hundred steps, and eighty-eight percent online—compared to zero percent for standard online reinforcement learning after four million steps.
 
 9
-00:02:39.333 --> 00:02:56.594
+00:02:31.267 --> 00:02:47.539
 Just as important are the pieces that did not hold up. Across five hundred sixteen held-out runs, our frustration escape fix failed to beat our earlier baseline, reconsolidation proved redundant, and compiled multi-step skill macros stayed statistically neutral.
 
 10
-00:02:57.344 --> 00:03:14.579
+00:02:48.289 --> 00:03:04.537
 What survived is a lean three-pillar core: touch-built geometry, frozen multi-slot physics memory, and boredom-focus homeostasis. Every live simulation, leak guard, paper, and raw result is open online—so you can try it and evaluate it for yourself.
