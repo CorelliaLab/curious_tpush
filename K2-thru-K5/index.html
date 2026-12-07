@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K2–K5 — Unified Curious Manipulator (0-Wrench, Unseen Shapes, Ice Fix &amp; 30-Seed Ablation)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --card: #111827;
+      --card-border: #1e293b;
+      --content: #0f172a;
+      --border: #334155;
+      --primary: #a855f7;
+      --primary-foreground: #ffffff;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+    html.light {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --content: #f1f5f9;
+      --border: #cbd5e1;
+      --primary: #7c3aed;
+      --primary-foreground: #ffffff;
+      --success: #059669;
+      --error: #dc2626;
+    }
+    body { background: var(--background); color: var(--foreground); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Header (K1/Demo 10 Live Controls) -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)] mb-1">
+          <a href="../" class="hover:underline text-[var(--primary)]">&larr; Curious Manipulator Home</a>
+          <span>&middot;</span>
+          <a href="../K1_leak_excision/" class="hover:underline">K1 Snapshot</a>
+          <span>&middot;</span>
+          <a href="../K2_pymunk_port/" class="hover:underline">K2 Chipmunk2D Proof</a>
+          <span>&middot;</span>
+          <a href="../survey/paper/curious_manipulator_survey.pdf" class="hover:underline">Survey PDF</a>
+          <span>&middot;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2-thru-K5/RESULTS.md" class="hover:underline">K2–K5 Results</a>
+          <span>&middot;</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono">0 Shape · 0 Gust · 0 Wrench Oracles</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">K2–K5 — Unified Curious Manipulator: Demo 10 Organism With All Kill Tests Resolved</h1>
+        <p id="headerSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Full live 60 FPS Demo 10 organism (5-Chapter Textbook, Sparse Goal Discovery, Multi-Slot Physics Bank, Elastic Skills) with <strong>zero wrench/contact sensor (K2)</strong>, <strong>unseen non-T shapes T/L/C/U/I (K3)</strong>, <strong>coasting-bounded Ice escape (K4)</strong>, and <strong>live module ablation switches (K5)</strong>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="btnPlay" class="px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Pause</button>
+        <button id="btnSpeed" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-mono">2&times;</button>
+        <button id="btnGust" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer">Gust</button>
+        <button id="btnFlip" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer font-medium">Swap Pad (Green &harr; Blue)</button>
+        <button id="btnExam" class="px-2.5 py-1.5 rounded-md border border-[var(--primary)] text-[var(--primary)] hover:opacity-85 cursor-pointer font-medium">Run Synced Exam</button>
+        <button id="btnReset" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer" title="Restart all 4 agents from blank slate">Blank Slate</button>
+        <button id="btnTheme" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:opacity-85 cursor-pointer" title="Toggle light/dark theme">Theme</button>
+      </div>
+    </div>
+
+    <!-- K2–K5 Verified Benchmark KPI Strip (matches K2 screenshot style!) -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+      <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">Leak Guard (K1+K2+K3)</div>
+        <div class="text-lg font-bold font-mono text-emerald-400 mt-0.5">0 Oracles</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">0 shape · 0 gust · 0 wrench</div>
+      </div>
+      <a href="../K2_pymunk_port/" class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] hover:border-sky-500/50 transition block">
+        <div class="text-[var(--muted-foreground)]">K2 Chipmunk2D &gt;95%</div>
+        <div class="text-lg font-bold font-mono text-sky-400 mt-0.5">80% / 88%</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">Frozen 5.6k / Online 12.5k</div>
+      </a>
+      <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">K3 Unseen Shapes</div>
+        <div id="kpiK3" class="text-lg font-bold font-mono text-purple-400 mt-0.5">T · L · C · U · I</div>
+        <div id="kpiK3Sub" class="text-[11px] text-[var(--muted-foreground)]">Zero agent code edits</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">K4 30-Seed S1 / S2</div>
+        <div id="kpiK4" class="text-lg font-bold font-mono text-amber-400 mt-0.5">—</div>
+        <div id="kpiK4Sub" class="text-[11px] text-[var(--muted-foreground)]">Coasting-bounded Ice escape</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]">
+        <div class="text-[var(--muted-foreground)]">K5 30-Seed Ablation</div>
+        <div id="kpiK5" class="text-lg font-bold font-mono text-pink-400 mt-0.5">—</div>
+        <div id="kpiK5Sub" class="text-[11px] text-[var(--muted-foreground)]">95% CI held-out audit</div>
+      </div>
+    </section>
+
+    <!-- Mode, Shape (K3), Textbook Chapters, Physics & K5 Ablation Controls -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">Layout:</span>
+          <button id="btnModeFactorial" class="px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer">2&times;2 Factorial</button>
+          <button id="btnModeAB" class="px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer">A/B: Frust ON vs OFF</button>
+          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Shape (K3):</span>
+          <div id="shapeBtns" class="flex flex-wrap gap-1"></div>
+          <span class="text-[var(--muted-foreground)] font-medium ml-2 mr-1">Textbook:</span>
+          <div id="chapterBtns" class="flex flex-wrap gap-1"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">Physics:</span>
+          <div id="regimeBtns" class="flex flex-wrap gap-1"></div>
+          <label class="inline-flex items-center gap-1.5 ml-2 text-[var(--muted-foreground)] cursor-pointer select-none">
+            <input id="chkShowMind" type="checkbox" checked class="accent-[var(--primary)]" />
+            Mental Map
+          </label>
+        </div>
+      </div>
+      <!-- K5 Live Module Toggles -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1.5 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-3 text-[var(--muted-foreground)]">
+          <span class="font-medium text-[var(--foreground)]">K4/K5 Modules (restarts Blank Slate):</span>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkFrust" type="checkbox" checked class="accent-orange-400" />Frustration</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkIceFix" type="checkbox" checked class="accent-cyan-400" />K4 Coast Bound</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkSkills" type="checkbox" checked class="accent-purple-400" />Skills</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkRecon" type="checkbox" checked class="accent-amber-400" />Reconsolidation</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkBF" type="checkbox" checked class="accent-teal-400" />Boredom+Focus</label>
+          <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkMultiSlot" type="checkbox" checked class="accent-sky-400" />Multi-Slot Bank</label>
+        </div>
+        <div id="globalClock" class="font-mono text-[var(--primary)]"></div>
+      </div>
+      <div id="chapterDesc" class="text-xs text-[var(--muted-foreground)]"></div>
+    </div>
+
+    <!-- 2x2 Live 60 FPS Grid: Row 1 = A & C, Row 2 = B & D -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Card A (Top-Left) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#a855f7;"></span>
+              <span id="aTitle" class="font-semibold text-sm">A. Sparse Reward + Curriculum</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+              <span>Rew: <strong id="aRew" class="text-[var(--success)]">0</strong></span>
+              <span>Full: <strong id="aFull" style="color:#a855f7;">0</strong></span>
+              <span>Jolts: <strong id="aJolts" style="color:#f97316;">0</strong></span>
+              <span id="aIoU" class="text-[var(--muted-foreground)]">0%</span>
+            </div>
+          </div>
+          <div id="aDrill" class="text-xs font-medium truncate" style="color:#a855f7;"></div>
+          <canvas id="cvA" class="w-full rounded-md border border-[var(--card-border)] block" style="aspect-ratio: 1.32 / 1;"></canvas>
+          <div id="aNarration" class="text-xs px-2.5 py-1.5 rounded bg-[var(--content)] border border-[var(--card-border)] truncate"></div>
+          <div id="aGoalBox" class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="font-medium text-[var(--muted-foreground)]">Inferred Goal Hypothesis</span>
+              <span id="aGoalStatus" class="font-mono font-semibold">UNKNOWN (0%)</span>
+            </div>
+            <div id="aGoalBars" class="grid grid-cols-3 gap-x-3 gap-y-1 text-[10px]"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Frust</span><span id="aFrust" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="aFrustB" class="h-full" style="width:0%;background:#f97316;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Bore</span><span id="aBore" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="aBoreB" class="h-full bg-[var(--error)]" style="width:0%"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Focus</span><span id="aFoc" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="aFocB" class="h-full" style="width:0%;background:#14b8a6;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">Bank / Slots</div>
+            <div id="aBankStat" class="font-mono font-medium">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card C (Top-Right) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#3b82f6;"></span>
+              <span id="cTitle" class="font-semibold text-sm">C. Oracle Goal + Curriculum</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+              <span>Goals: <strong id="cRew" class="text-[var(--success)]">0</strong></span>
+              <span>Full: <strong id="cFull" style="color:#3b82f6;">0</strong></span>
+              <span>Jolts: <strong id="cJolts" style="color:#f97316;">0</strong></span>
+              <span id="cIoU" class="text-[var(--muted-foreground)]">0%</span>
+            </div>
+          </div>
+          <div id="cDrill" class="text-xs font-medium truncate" style="color:#3b82f6;"></div>
+          <canvas id="cvC" class="w-full rounded-md border border-[var(--card-border)] block" style="aspect-ratio: 1.32 / 1;"></canvas>
+          <div id="cNarration" class="text-xs px-2.5 py-1.5 rounded bg-[var(--content)] border border-[var(--card-border)] truncate"></div>
+          <div id="cGoalBox" class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span id="cGoalTitle" class="font-medium text-[var(--muted-foreground)]">Goal Representation</span>
+              <span id="cGoalStatus" class="font-mono font-semibold text-[var(--success)]">ORACLE TARGET (100%)</span>
+            </div>
+            <div id="cGoalBars" class="grid grid-cols-3 gap-x-3 gap-y-1 text-[10px] text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Frust</span><span id="cFrust" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="cFrustB" class="h-full" style="width:0%;background:#f97316;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Bore</span><span id="cBore" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="cBoreB" class="h-full bg-[var(--error)]" style="width:0%"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Focus</span><span id="cFoc" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="cFocB" class="h-full" style="width:0%;background:#14b8a6;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">Bank / Slots</div>
+            <div id="cBankStat" class="font-mono font-medium">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card B (Bottom-Left) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f59e0b;"></span>
+              <span id="bTitle" class="font-semibold text-sm">B. Sparse Reward + Unstructured</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+              <span>Rew: <strong id="bRew" class="text-[var(--success)]">0</strong></span>
+              <span>Full: <strong id="bFull" style="color:#f59e0b;">0</strong></span>
+              <span>Jolts: <strong id="bJolts" style="color:#f97316;">0</strong></span>
+              <span id="bIoU" class="text-[var(--muted-foreground)]">0%</span>
+            </div>
+          </div>
+          <div id="bDrill" class="text-xs font-medium text-[var(--muted-foreground)] truncate"></div>
+          <canvas id="cvB" class="w-full rounded-md border border-[var(--card-border)] block" style="aspect-ratio: 1.32 / 1;"></canvas>
+          <div id="bNarration" class="text-xs px-2.5 py-1.5 rounded bg-[var(--content)] border border-[var(--card-border)] truncate"></div>
+          <div id="bGoalBox" class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span id="bGoalTitle" class="font-medium text-[var(--muted-foreground)]">Inferred Goal Hypothesis</span>
+              <span id="bGoalStatus" class="font-mono font-semibold">UNKNOWN (0%)</span>
+            </div>
+            <div id="bGoalBars" class="grid grid-cols-3 gap-x-3 gap-y-1 text-[10px]"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Frust</span><span id="bFrust" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="bFrustB" class="h-full" style="width:0%;background:#f97316;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Bore</span><span id="bBore" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="bBoreB" class="h-full bg-[var(--error)]" style="width:0%"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Focus</span><span id="bFoc" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="bFocB" class="h-full" style="width:0%;background:#14b8a6;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">Bank / Slots</div>
+            <div id="bBankStat" class="font-mono font-medium">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card D (Bottom-Right) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 min-w-0 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#14b8a6;"></span>
+              <span id="dTitle" class="font-semibold text-sm">D. Oracle Goal + Unstructured</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs font-mono tabular-nums">
+              <span>Goals: <strong id="dRew" class="text-[var(--success)]">0</strong></span>
+              <span>Full: <strong id="dFull" style="color:#14b8a6;">0</strong></span>
+              <span>Jolts: <strong id="dJolts" style="color:#f97316;">0</strong></span>
+              <span id="dIoU" class="text-[var(--muted-foreground)]">0%</span>
+            </div>
+          </div>
+          <div id="dDrill" class="text-xs font-medium text-[var(--muted-foreground)] truncate"></div>
+          <canvas id="cvD" class="w-full rounded-md border border-[var(--card-border)] block" style="aspect-ratio: 1.32 / 1;"></canvas>
+          <div id="dNarration" class="text-xs px-2.5 py-1.5 rounded bg-[var(--content)] border border-[var(--card-border)] truncate"></div>
+          <div id="dGoalBox" class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span id="dGoalTitle" class="font-medium text-[var(--muted-foreground)]">Goal Representation</span>
+              <span id="dGoalStatus" class="font-mono font-semibold text-[var(--success)]">ORACLE TARGET (100%)</span>
+            </div>
+            <div id="dGoalBars" class="grid grid-cols-3 gap-x-3 gap-y-1 text-[10px] text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Frust</span><span id="dFrust" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="dFrustB" class="h-full" style="width:0%;background:#f97316;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Bore</span><span id="dBore" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="dBoreB" class="h-full bg-[var(--error)]" style="width:0%"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="flex justify-between text-[var(--muted-foreground)]"><span>Focus</span><span id="dFoc" class="font-mono">0%</span></div>
+            <div class="h-1 mt-1 rounded-full bg-[var(--border)] overflow-hidden"><div id="dFocB" class="h-full" style="width:0%;background:#14b8a6;"></div></div>
+          </div>
+          <div class="p-1.5 rounded bg-[var(--content)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">Bank / Slots</div>
+            <div id="dBankStat" class="font-mono font-medium">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Inspector Row: Live Touch Map & Affordances (K2 screenshot #2!) + Elastic Procedural Skill Bank -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Live Touch Map & Affordances Canvas (synced to inspected agent A/C/B/D from step 0!) -->
+      <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 flex flex-col justify-between">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-sm">Live Touch Map &amp; Affordances</span>
+            <span id="mindStats" class="text-[11px] font-mono text-[var(--muted-foreground)]">0 cells · 0 spots</span>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">
+            Built purely from kinematic proprioception (<code>0</code> wrench sensor, <code>0</code> shape prior). Switch shapes <code>T/L/C/U/I</code> to watch it paint an unseen object from blank slate!
+          </p>
+          <canvas id="cvMind" width="320" height="320" class="w-full max-w-[320px] mx-auto rounded-lg border border-[var(--border)] bg-slate-950 block"></canvas>
+        </div>
+        <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">
+          <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400/85 mr-1 align-middle"></span>Touch cells</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 mr-1 align-middle"></span>Push spots</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-fuchsia-400 mr-1 align-middle"></span>Active spot</span>
+          <span><span class="inline-block w-3 border-t border-dashed border-slate-400 align-middle mr-1"></span>True shape (ref)</span>
+        </div>
+      </div>
+
+      <!-- Elastic Procedural Skill Bank Inspector -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2 flex flex-col justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm">Elastic Procedural Skill Bank</span>
+              <div id="bankTabs" class="flex items-center gap-1 text-xs">
+                <button data-bank="A" class="px-2 py-0.5 rounded border font-mono cursor-pointer">A</button>
+                <button data-bank="C" class="px-2 py-0.5 rounded border font-mono cursor-pointer">C</button>
+                <button data-bank="B" class="px-2 py-0.5 rounded border font-mono cursor-pointer">B</button>
+                <button data-bank="D" class="px-2 py-0.5 rounded border font-mono cursor-pointer">D</button>
+              </div>
+              <span id="bankStats" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span><strong style="color:#94a3b8;">FRG</strong> fragment</span>
+              <span><strong style="color:#3b82f6;">BAS</strong> core</span>
+              <span><strong style="color:#f59e0b;">CH</strong> chained</span>
+              <span><strong style="color:#a855f7;">CMP</strong> compiled</span>
+            </div>
+          </div>
+          <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 text-xs"></div>
+        </div>
+        <div id="skillLog" class="text-xs font-mono text-[var(--muted-foreground)] pt-1.5 border-t border-[var(--card-border)] flex flex-wrap gap-x-4 gap-y-1"></div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 text-xs flex flex-wrap gap-x-5 gap-y-1 text-[var(--muted-foreground)]">
+      <span><strong style="color:#f97316;">&#9678; Orange halo</strong> = Coasting-Bounded Frustration Escape (K4)</span>
+      <span><strong style="color:#a855f7;">&#9678; Violet halo + 1&rarr;2&rarr;3</strong> = Multi-step procedural skill</span>
+      <span><strong style="color:#14b8a6;">&#9678; Teal halo</strong> = Fine-motor Focus</span>
+      <span><strong style="color:#10b981;">&#9645; Green</strong> &amp; <strong style="color:#38bdf8;">&#9645; Blue</strong> = Neutral landmarks (&#9733; = active reward pad)</span>
+    </div>
+  </div>
+
+  <script src="./sim.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const Sim = window.PushTFrustrationSim;
+
+      let seed = 101;
+      let regimeIdx = 0;
+      let shapeId = 'T';
+      let running = true;
+      let speedMult = 2;
+      let showMind = true;
+      let examRunning = false;
+      let simTime = 0;
+      let inspectedBank = 'A';
+      let layoutMode = 'factorial';
+
+      let worldA, agentA, worldB, agentB, worldC, agentC, worldD, agentD;
+
+      function getAblationOpts() {
+        const bf = document.getElementById('chkBF').checked;
+        return {
+          enableFrustration: document.getElementById('chkFrust').checked,
+          coastingBoundedJolt: document.getElementById('chkIceFix').checked,
+          enableSkills: document.getElementById('chkSkills').checked,
+          enableReconsolidation: document.getElementById('chkRecon').checked,
+          enableBoredom: bf,
+          enableFocus: bf,
+          enableMultiSlot: document.getElementById('chkMultiSlot').checked,
+          overlapMode: 'grid',
+        };
+      }
+
+      function initAll(newSeed, mode, newShape) {
+        seed = newSeed != null ? newSeed : seed;
+        layoutMode = mode || layoutMode;
+        shapeId = newShape || shapeId;
+        regimeIdx = 0;
+        examRunning = false;
+        simTime = 0;
+
+        const abOpts = getAblationOpts();
+        const shTag = 'Shape ' + shapeId + ' · 0-Wrench';
+
+        if (layoutMode === 'factorial') {
+          worldA = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: true, startChapter: 1 });
+          agentA = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: false }, abOpts));
+
+          worldC = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: true, startChapter: 1 });
+          agentC = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: true }, abOpts));
+
+          worldB = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: false });
+          agentB = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: false }, abOpts));
+
+          worldD = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: false });
+          agentD = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: true }, abOpts));
+
+          document.getElementById('aTitle').textContent = 'A. Sparse Reward + Curriculum (' + shTag + ')';
+          document.getElementById('cTitle').textContent = 'C. Oracle Goal + Curriculum (' + shTag + ')';
+          document.getElementById('bTitle').textContent = 'B. Sparse Reward + Unstructured (' + shTag + ')';
+          document.getElementById('dTitle').textContent = 'D. Oracle Goal + Unstructured (' + shTag + ')';
+        } else {
+          worldA = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: true, startChapter: 1 });
+          agentA = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: false }, abOpts, { enableFrustration: true }));
+
+          worldC = Sim.createWorld(seed, { regimeIdx: 0, shapeId, curriculumEnabled: true, startChapter: 1 });
+          agentC = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: false }, abOpts, { enableFrustration: false }));
+
+          worldB = Sim.createWorld(seed, { regimeIdx: 3, shapeId, curriculumEnabled: false });
+          agentB = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: true }, abOpts, { enableFrustration: true, coastingBoundedJolt: true }));
+
+          worldD = Sim.createWorld(seed, { regimeIdx: 3, shapeId, curriculumEnabled: false });
+          agentD = Sim.createAgent(Object.assign({ seed: seed * 17 + 3, oracleGoal: true }, abOpts, { enableFrustration: false }));
+
+          document.getElementById('aTitle').textContent = 'A. K4 Frust ON — Sparse Curriculum (' + shapeId + ')';
+          document.getElementById('cTitle').textContent = 'C. Demo 09 Frust OFF — Sparse Curriculum (' + shapeId + ')';
+          document.getElementById('bTitle').textContent = 'B. K4 Coast-Bounded Frust ON — Casters + Ice (' + shapeId + ')';
+          document.getElementById('dTitle').textContent = 'D. Demo 09 Frust OFF — Casters + Ice (' + shapeId + ')';
+        }
+
+        updateModeButtons();
+        updateShapeButtons();
+        updateChapterButtons();
+        updateRegimeButtons();
+        updateBankTabs();
+        updateUI();
+      }
+
+      function startSyncedExam() {
+        examRunning = true;
+        const examSeed = seed + Math.floor(simTime) + 777;
+        [worldA, worldB, worldC, worldD].forEach((w) => {
+          w.examMode = true; w.curriculumEnabled = false;
+          w.iouThresh = Sim.GOAL_IOU_THRESH; w.holdTime = 0.22;
+          let a = (examSeed ^ 0x9e3779b9) >>> 0;
+          w.rng = function () {
+            a |= 0; a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+          Sim.setRegime(w, regimeIdx);
+          Sim.spawnFullRandomGoal(w, true);
+        });
+        [agentA, agentB, agentC, agentD].forEach(ag => {
+          ag.activeSkill = null; ag.curSyllable = null; ag.eligTrace = []; ag.joltEscape = null; ag.boredCommit = null;
+        });
+        updateChapterButtons();
+        updateUI();
+      }
+
+      const cvA = document.getElementById('cvA'), ctxA = cvA.getContext('2d');
+      const cvB = document.getElementById('cvB'), ctxB = cvB.getContext('2d');
+      const cvC = document.getElementById('cvC'), ctxC = cvC.getContext('2d');
+      const cvD = document.getElementById('cvD'), ctxD = cvD.getContext('2d');
+      const cvMind = document.getElementById('cvMind'), ctxMind = cvMind.getContext('2d');
+      const shapeBtnsEl = document.getElementById('shapeBtns');
+      const chapterBtnsEl = document.getElementById('chapterBtns');
+      const regimeBtnsEl = document.getElementById('regimeBtns');
+
+      Sim.SHAPE_IDS.forEach((sh) => {
+        const b = document.createElement('button');
+        b.textContent = sh;
+        b.title = 'Switch to unseen shape ' + Sim.SHAPE_DEFS[sh].name + ' (restarts from Blank Slate with 0 agent edits!)';
+        b.className = 'px-2.5 py-1 rounded-md border text-xs font-mono font-bold cursor-pointer transition-opacity';
+        b.addEventListener('click', () => initAll(seed, layoutMode, sh));
+        shapeBtnsEl.appendChild(b);
+      });
+
+      Sim.CHAPTERS.forEach((ch) => {
+        const b = document.createElement('button');
+        b.textContent = ch.shortName;
+        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition-opacity';
+        b.addEventListener('click', () => {
+          examRunning = false;
+          Sim.setChapter(worldA, ch.id);
+          Sim.setChapter(worldC, ch.id);
+          updateChapterButtons(); updateUI();
+        });
+        chapterBtnsEl.appendChild(b);
+      });
+
+      Sim.REGIMES.forEach((reg, idx) => {
+        const b = document.createElement('button');
+        b.textContent = reg.shortName;
+        b.className = 'px-2 py-1 rounded-md border text-xs font-medium cursor-pointer transition-opacity';
+        b.addEventListener('click', () => {
+          regimeIdx = idx;
+          [worldA, worldB, worldC, worldD].forEach(w => Sim.setRegime(w, idx));
+          updateRegimeButtons(); updateUI();
+        });
+        regimeBtnsEl.appendChild(b);
+      });
+
+      Array.from(document.getElementById('bankTabs').children).forEach(btn => {
+        btn.addEventListener('click', () => {
+          inspectedBank = btn.getAttribute('data-bank');
+          updateBankTabs(); renderSkillBank(); drawMindPanel();
+        });
+      });
+
+      function updateModeButtons() {
+        const bF = document.getElementById('btnModeFactorial');
+        const bA = document.getElementById('btnModeAB');
+        if (layoutMode === 'factorial') {
+          bF.style.backgroundColor = 'var(--primary)'; bF.style.borderColor = 'var(--primary)'; bF.style.color = 'var(--primary-foreground)';
+          bA.style.backgroundColor = 'var(--content)'; bA.style.borderColor = 'var(--border)'; bA.style.color = 'var(--foreground)';
+        } else {
+          bA.style.backgroundColor = '#f97316'; bA.style.borderColor = '#f97316'; bA.style.color = '#ffffff';
+          bF.style.backgroundColor = 'var(--content)'; bF.style.borderColor = 'var(--border)'; bF.style.color = 'var(--foreground)';
+        }
+      }
+
+      function updateShapeButtons() {
+        Array.from(shapeBtnsEl.children).forEach((b, i) => {
+          if (Sim.SHAPE_IDS[i] === shapeId) {
+            b.style.backgroundColor = '#10b981'; b.style.borderColor = '#10b981'; b.style.color = '#ffffff';
+          } else {
+            b.style.backgroundColor = 'var(--content)'; b.style.borderColor = 'var(--border)'; b.style.color = 'var(--foreground)';
+          }
+        });
+      }
+
+      function updateBankTabs() {
+        const colors = { A: '#a855f7', B: '#f59e0b', C: '#3b82f6', D: '#14b8a6' };
+        Array.from(document.getElementById('bankTabs').children).forEach(btn => {
+          const k = btn.getAttribute('data-bank');
+          if (k === inspectedBank) { btn.style.backgroundColor = colors[k]; btn.style.borderColor = colors[k]; btn.style.color = '#ffffff'; }
+          else { btn.style.backgroundColor = 'var(--content)'; btn.style.borderColor = 'var(--border)'; btn.style.color = 'var(--foreground)'; }
+        });
+      }
+
+      function updateChapterButtons() {
+        const ch = Sim.CHAPTERS[worldA.chapter - 1];
+        document.getElementById('chapterDesc').textContent = examRunning
+          ? 'SYNCED FINAL EXAM (' + Sim.SHAPE_DEFS[shapeId].name + '): All 4 agents face the exact same full-difficulty target sequence (78% IoU)!'
+          : layoutMode === 'ab'
+          ? 'A/B Mode (' + Sim.SHAPE_DEFS[shapeId].name + ', 0 oracles, 0 wrench): Left (A, B) = K4 Coast-Bounded Frustration ON vs Right (C, D) = Demo 09 Frustration OFF!'
+          : 'Shape ' + Sim.SHAPE_DEFS[shapeId].name + ' · A in ' + ch.name + ' (C in Ch.' + worldC.chapter + ') — ' + ch.desc;
+        Array.from(chapterBtnsEl.children).forEach((b, i) => {
+          if (!examRunning && i + 1 === worldA.chapter) { b.style.backgroundColor = '#a855f7'; b.style.borderColor = '#a855f7'; b.style.color = '#ffffff'; }
+          else { b.style.backgroundColor = 'var(--content)'; b.style.borderColor = 'var(--border)'; b.style.color = 'var(--foreground)'; }
+        });
+      }
+
+      function updateRegimeButtons() {
+        Array.from(regimeBtnsEl.children).forEach((b, i) => {
+          if (i === regimeIdx) { b.style.backgroundColor = Sim.REGIMES[i].color; b.style.borderColor = Sim.REGIMES[i].color; b.style.color = '#ffffff'; }
+          else { b.style.backgroundColor = 'var(--content)'; b.style.borderColor = 'var(--border)'; b.style.color = 'var(--foreground)'; }
+        });
+      }
+
+      document.getElementById('btnModeFactorial').addEventListener('click', () => initAll(seed, 'factorial', shapeId));
+      document.getElementById('btnModeAB').addEventListener('click', () => initAll(seed, 'ab', shapeId));
+      ['chkFrust', 'chkIceFix', 'chkSkills', 'chkRecon', 'chkBF', 'chkMultiSlot'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => initAll(seed, layoutMode, shapeId));
+      });
+      document.getElementById('btnPlay').addEventListener('click', () => { running = !running; document.getElementById('btnPlay').textContent = running ? 'Pause' : 'Play'; });
+      document.getElementById('btnSpeed').addEventListener('click', () => {
+        speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
+        document.getElementById('btnSpeed').textContent = speedMult + '×';
+      });
+      document.getElementById('btnGust').addEventListener('click', () => { [worldA, worldB, worldC, worldD].forEach(w => Sim.triggerGust(w)); });
+      document.getElementById('btnFlip').addEventListener('click', () => { [worldA, worldB, worldC, worldD].forEach(w => Sim.flipRewardPad(w)); updateUI(); });
+      document.getElementById('btnExam').addEventListener('click', startSyncedExam);
+      document.getElementById('btnReset').addEventListener('click', () => initAll(seed + 13, layoutMode, shapeId));
+      document.getElementById('btnTheme').addEventListener('click', () => { document.documentElement.classList.toggle('light'); updateUI(); });
+      document.getElementById('chkShowMind').addEventListener('change', (e) => { showMind = e.target.checked; });
+
+      function getCanvasTheme() {
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+          isLight, bg: isLight ? '#f8fafc' : '#0f172a', matBg: isLight ? '#ffffff' : '#162033',
+          grid: isLight ? 'rgba(15,23,42,0.06)' : 'rgba(226,232,240,0.06)',
+          border: isLight ? 'rgba(15,23,42,0.18)' : 'rgba(226,232,240,0.20)',
+          tFill: isLight ? '#cbd5e1' : '#334155',
+        };
+      }
+
+      function resizeCanvas(cv) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = cv.getBoundingClientRect();
+        const w = Math.max(300, Math.round(rect.width * dpr));
+        const h = Math.max(225, Math.round(rect.height * dpr));
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        return { w, h, dpr };
+      }
+
+      // General multi-box shape renderer for K3 (T, L, C, U, I)
+      function drawBlockShape(ctx, shape, tx, ty, theta, toX, toY, scale, fill, stroke, lineWidth, dashed) {
+        ctx.save(); ctx.translate(toX(tx), toY(ty)); ctx.rotate(-theta);
+        if (dashed) ctx.setLineDash([5, 4]);
+        const boxes = shape.boxes;
+        if (fill) {
+          ctx.fillStyle = fill;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            ctx.fillRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
+          }
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            ctx.strokeRect((b.cx - b.hx) * scale, -(b.cy + b.hy) * scale, 2 * b.hx * scale, 2 * b.hy * scale);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawArena(cv, ctx, world, agent) {
+        const { w, h, dpr } = resizeCanvas(cv);
+        const th = getCanvasTheme();
+        ctx.clearRect(0, 0, w, h); ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+        const pad = 14 * dpr;
+        const scale = Math.min((w - 2 * pad) / (2 * Sim.ARENA_X), (h - 2 * pad) / (2 * Sim.ARENA_Y));
+        const cx = w * 0.5, cy = h * 0.5;
+        const toX = (wx) => cx + wx * scale, toY = (wy) => cy - wy * scale;
+
+        ctx.strokeStyle = th.border; ctx.lineWidth = 1.5 * dpr;
+        ctx.strokeRect(toX(-Sim.ARENA_X), toY(Sim.ARENA_Y), 2 * Sim.ARENA_X * scale, 2 * Sim.ARENA_Y * scale);
+
+        const matX = toX(-Sim.OBJ_LIM_X), matY = toY(Sim.OBJ_LIM_Y);
+        ctx.fillStyle = th.matBg; ctx.fillRect(matX, matY, 2 * Sim.OBJ_LIM_X * scale, 2 * Sim.OBJ_LIM_Y * scale);
+
+        ctx.strokeStyle = th.grid; ctx.lineWidth = 1 * dpr; ctx.beginPath();
+        for (let gx = -1.5; gx <= 1.51; gx += 0.3) { ctx.moveTo(toX(gx), toY(Sim.ARENA_Y)); ctx.lineTo(toX(gx), toY(-Sim.ARENA_Y)); }
+        for (let gy = -1.2; gy <= 1.21; gy += 0.3) { ctx.moveTo(toX(-Sim.ARENA_X), toY(gy)); ctx.lineTo(toX(Sim.ARENA_X), toY(gy)); }
+        ctx.stroke();
+
+        if (world.rewardFlash > 0.02) {
+          ctx.save(); ctx.fillStyle = 'rgba(16, 185, 129, ' + (world.rewardFlash * 0.22).toFixed(2) + ')';
+          ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif';
+          ctx.fillText('REWARD +1', 10 * dpr, 20 * dpr); ctx.restore();
+        }
+        if (world.gustActive) {
+          ctx.save(); ctx.fillStyle = 'rgba(245, 158, 11, 0.14)'; ctx.fillRect(0, 0, w, h); ctx.restore();
+        }
+
+        const greenActive = world.rewardPad === 'green';
+        drawBlockShape(ctx, world.shape, world.bluePad.x, world.bluePad.y, world.bluePad.th, toX, toY, scale,
+          !greenActive ? 'rgba(56, 189, 248, 0.22)' : 'rgba(56, 189, 248, 0.08)', '#38bdf8', (!greenActive ? 2.2 : 1.5) * dpr, true);
+        ctx.save(); ctx.fillStyle = '#38bdf8'; ctx.font = 'bold ' + Math.round(9.5 * dpr) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(!greenActive ? '★ BLUE' : 'BLUE', toX(world.bluePad.x), toY(world.bluePad.y) + 3.5 * dpr); ctx.restore();
+
+        if (world.iouThresh < 0.74) {
+          ctx.save();
+          const tolR = (0.34 + (0.78 - world.iouThresh) * 0.45) * scale;
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.28)'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([4 * dpr, 4 * dpr]);
+          ctx.beginPath(); ctx.arc(toX(world.gx), toY(world.gy), tolR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        drawBlockShape(ctx, world.shape, world.greenPad.x, world.greenPad.y, world.greenPad.th, toX, toY, scale,
+          greenActive ? (world.iou >= world.iouThresh ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.12)') : 'rgba(16, 185, 129, 0.06)',
+          '#10b981', (greenActive ? 2.2 : 1.5) * dpr, true);
+        ctx.save(); ctx.fillStyle = '#10b981'; ctx.font = 'bold ' + Math.round(9.5 * dpr) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(greenActive ? '★ GREEN' : 'GREEN', toX(world.greenPad.x), toY(world.greenPad.y) + 3.5 * dpr); ctx.restore();
+
+        if (world.pusherTrail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = agent.behaviorMode === 'jolt'
+            ? 'rgba(249, 115, 22, 0.65)'
+            : agent.behaviorMode === 'macro'
+            ? 'rgba(168, 85, 247, 0.50)'
+            : (agent.focus > 0.22 ? 'rgba(20, 184, 166, 0.42)' : 'rgba(59, 130, 246, 0.24)');
+          ctx.lineWidth = 2 * dpr; ctx.beginPath();
+          world.pusherTrail.forEach((pt, i) => { if (i===0) ctx.moveTo(toX(pt[0]), toY(pt[1])); else ctx.lineTo(toX(pt[0]), toY(pt[1])); });
+          ctx.stroke(); ctx.restore();
+        }
+
+        const reg = world.regime;
+        drawBlockShape(ctx, world.shape, world.tx, world.ty, world.theta, toX, toY, scale, th.tFill, reg.color, 2.2 * dpr, false);
+
+        ctx.save(); ctx.translate(toX(world.tx), toY(world.ty)); ctx.rotate(-world.theta);
+        if (showMind) {
+          const N = Sim.GRID_N, cellPx = Sim.GRID_CELL * scale;
+          for (let gy = 0; gy < N; gy++) {
+            for (let gx = 0; gx < N; gx++) {
+              const v = agent.bumpGrid[gy * N + gx];
+              if (v < 0.15) continue;
+              const loc = Sim.cellToLoc(gx, gy);
+              ctx.fillStyle = 'rgba(251, 191, 36, ' + (v * 0.42).toFixed(2) + ')';
+              ctx.fillRect(loc.lx*scale - cellPx*0.5, -loc.ly*scale - cellPx*0.5, cellPx, cellPx);
+            }
+          }
+          if (agent.plannedPath && agent.plannedPath.length > 1) {
+            ctx.save(); ctx.strokeStyle = agent.behaviorMode === 'jolt' ? '#f97316' : agent.behaviorMode === 'macro' ? '#a855f7' : '#06b6d4';
+            ctx.lineWidth = 1.5*dpr; ctx.setLineDash([4*dpr, 3*dpr]); ctx.beginPath();
+            const ct = Math.cos(world.theta), st = Math.sin(world.theta);
+            const plx = ct*(world.px-world.tx)+st*(world.py-world.ty), ply = -st*(world.px-world.tx)+ct*(world.py-world.ty);
+            ctx.moveTo(plx*scale, -ply*scale);
+            for (let i = 0; i < agent.plannedPath.length; i++) ctx.lineTo(agent.plannedPath[i][0]*scale, -agent.plannedPath[i][1]*scale);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+
+        for (let i = 0; i < agent.affordances.length; i++) {
+          const a = agent.affordances[i], ax = a.rx*scale, ay = -a.ry*scale;
+          const isLTM = a.strength >= 0.65, isChosen = i === agent.chosenAffIdx && agent.behaviorMode !== 'poke';
+          ctx.beginPath(); ctx.arc(ax, ay, (isChosen ? 4.5 : isLTM ? 3.2 : 2.6)*dpr, 0, Math.PI*2);
+          if (isLTM) { ctx.fillStyle = isChosen ? (agent.behaviorMode === 'jolt' ? '#f97316' : '#e879f9') : '#10b981'; ctx.fill(); }
+          else { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3*dpr; ctx.stroke(); }
+        }
+
+        if (showMind && agent.enableSkills && agent.activeSkill) {
+          const sk = agent.skills.find(s => s.id === agent.activeSkill.skillId);
+          if (sk && sk.steps.length > 0) {
+            ctx.save();
+            sk.steps.forEach((st, idx) => {
+              const sx = (st.rx + st.nx * 0.08) * scale, sy = -(st.ry + st.ny * 0.08) * scale;
+              const isCur = idx === agent.activeSkill.stepIdx;
+              ctx.fillStyle = isCur ? '#a855f7' : 'rgba(168, 85, 247, 0.45)';
+              ctx.beginPath(); ctx.arc(sx, sy, (isCur ? 8.0 : 6.0) * dpr, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + Math.round(8.0 * dpr) + 'px sans-serif';
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(idx + 1), sx, sy + 0.5 * dpr);
+            });
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+
+        const rx = toX(world.px), ry = toY(world.py), rr = Sim.R_PUSH * scale;
+        ctx.save();
+        if (agent.behaviorMode === 'jolt' && agent.joltEscape) {
+          ctx.strokeStyle = 'rgba(249, 115, 22, 0.95)'; ctx.lineWidth = 3.5*dpr;
+          ctx.beginPath(); ctx.arc(rx, ry, rr + 6.5*dpr, 0, Math.PI*2); ctx.stroke();
+        } else if (agent.behaviorMode === 'macro' && agent.activeSkill) {
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.92)'; ctx.lineWidth = 3*dpr;
+          ctx.beginPath(); ctx.arc(rx, ry, rr + 5.5*dpr, 0, Math.PI*2); ctx.stroke();
+        } else if (agent.enableFocus && agent.focus > 0.16) {
+          ctx.strokeStyle = 'rgba(20, 184, 166, ' + (0.35 + 0.65 * agent.focus).toFixed(2) + ')';
+          ctx.lineWidth = (2.0 + 2.2 * agent.focus) * dpr;
+          ctx.beginPath(); ctx.arc(rx, ry, rr + (4 + 2.5 * agent.focus) * dpr, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = agent.behaviorMode === 'jolt' ? '#ea580c' : agent.behaviorMode === 'poke' ? '#8b5cf6' : agent.behaviorMode === 'macro' ? '#9333ea' : '#3b82f6';
+        ctx.strokeStyle = agent.reconsolidating ? '#f59e0b' : '#ffffff'; ctx.lineWidth = 2*dpr;
+        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        if (world.goalHoldTimer > 0.01) {
+          ctx.save(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3.2*dpr;
+          ctx.beginPath(); ctx.arc(toX(world.gx), toY(world.gy), 0.40*scale, -Math.PI/2, -Math.PI/2 + Math.min(1, world.goalHoldTimer/world.holdTime)*Math.PI*2);
+          ctx.stroke(); ctx.restore();
+        }
+      }
+
+      // Dedicated Live Touch Map & Affordances Canvas (K2 screenshot #2 fused live at 60 FPS!)
+      function drawMindPanel() {
+        const ag = getInspectedAgent();
+        const w = getInspectedWorld();
+        ctxMind.clearRect(0, 0, 320, 320);
+        ctxMind.fillStyle = '#0b1220';
+        ctxMind.fillRect(0, 0, 320, 320);
+
+        const cx = 160, cy = 160, sc = 230;
+        const toX = (lx) => cx + lx * sc, toY = (ly) => cy - ly * sc;
+        ctxMind.strokeStyle = 'rgba(148,163,184,0.12)';
+        ctxMind.lineWidth = 1;
+        ctxMind.beginPath(); ctxMind.moveTo(0, cy); ctxMind.lineTo(320, cy); ctxMind.moveTo(cx, 0); ctxMind.lineTo(cx, 320); ctxMind.stroke();
+
+        const N = Sim.GRID_N, cellPx = Sim.GRID_CELL * sc;
+        let solidCnt = 0;
+        for (let gy = 0; gy < N; gy++) {
+          for (let gx = 0; gx < N; gx++) {
+            const v = ag.bumpGrid[gy * N + gx];
+            if (v < 0.22) continue;
+            solidCnt++;
+            const loc = Sim.cellToLoc(gx, gy);
+            ctxMind.fillStyle = 'rgba(251, 191, 36, ' + Math.min(0.88, v * 0.88).toFixed(2) + ')';
+            ctxMind.fillRect(toX(loc.lx) - cellPx * 0.5, toY(loc.ly) - cellPx * 0.5, cellPx, cellPx);
+          }
+        }
+
+        // Faint dashed reference shape (visualization only!)
+        drawBlockShape(ctxMind, w.shape, 0, 0, 0, toX, toY, sc, null, 'rgba(226, 232, 240, 0.45)', 1.3, true);
+
+        if (solidCnt === 0) {
+          ctxMind.fillStyle = 'rgba(148, 163, 184, 0.75)';
+          ctxMind.font = '11px ui-monospace, monospace';
+          ctxMind.textAlign = 'center';
+          ctxMind.fillText('BLANK SLATE — TOUCHING TO MAP ' + w.shapeId, cx, 300);
+        }
+
+        for (let i = 0; i < ag.affordances.length; i++) {
+          const a = ag.affordances[i];
+          const x = toX(a.rx), y = toY(a.ry);
+          const isAct = i === ag.chosenAffIdx && ag.behaviorMode !== 'poke';
+          ctxMind.beginPath();
+          ctxMind.arc(x, y, isAct ? 4.8 : 3.0, 0, Math.PI * 2);
+          ctxMind.fillStyle = isAct ? '#e879f9' : '#22d3ee';
+          ctxMind.fill();
+          if (isAct) { ctxMind.strokeStyle = '#ffffff'; ctxMind.lineWidth = 1.4; ctxMind.stroke(); }
+          ctxMind.beginPath();
+          ctxMind.moveTo(x + a.nx * (isAct ? 18 : 12), y - a.ny * (isAct ? 18 : 12));
+          ctxMind.lineTo(x, y);
+          ctxMind.strokeStyle = isAct ? '#f0abfc' : 'rgba(34, 211, 238, 0.75)';
+          ctxMind.lineWidth = isAct ? 2.2 : 1.4;
+          ctxMind.stroke();
+        }
+
+        document.getElementById('mindStats').textContent =
+          'Agent ' + inspectedBank + ': ' + solidCnt + ' cells · ' + ag.affordances.length + ' spots · ' + ag.slots.length + ' slots';
+      }
+
+      function renderGoalBox(prefix, agent) {
+        const gm = agent.goalModel;
+        const stEl = document.getElementById(prefix + 'GoalStatus');
+        const barsEl = document.getElementById(prefix + 'GoalBars');
+        if (gm.oracleGoal) {
+          stEl.textContent = 'ORACLE TARGET (100%)';
+          stEl.style.color = '#10b981';
+          barsEl.innerHTML = '<div class="col-span-3">Given target pose · 0 shape/wrench oracles · ' + (agent.enableFrustration ? 'K4 Frust ON' : 'Frust OFF') + '</div>';
+          return;
+        }
+        const pct = Math.round(gm.confidence * 100);
+        stEl.textContent = gm.inferredLandmark.toUpperCase() + ' (' + pct + '%)';
+        stEl.style.color = gm.inferredLandmark === 'green' ? '#10b981' : gm.inferredLandmark === 'blue' ? '#38bdf8' : 'var(--muted-foreground)';
+        const colors = { tGreenPos: '#10b981', tGreenAng: '#14b8a6', tBluePos: '#38bdf8', tBlueAng: '#0ea5e9', pGreenPos: '#f59e0b', tCenterPos: '#94a3b8' };
+        barsEl.innerHTML = Sim.GOAL_CHANNELS.map(def => {
+          const w = Math.round(gm.channels[def.key].weight * 100);
+          return '<div>' +
+            '<div class="flex justify-between"><span class="text-[var(--muted-foreground)] truncate">' + def.label + '</span><span class="font-mono">' + w + '%</span></div>' +
+            '<div class="h-1 mt-0.5 rounded-full bg-[var(--border)] overflow-hidden"><div class="h-full" style="width:' + w + '%;background:' + colors[def.key] + ';"></div></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function getInspectedAgent() {
+        return inspectedBank === 'B' ? agentB : inspectedBank === 'C' ? agentC : inspectedBank === 'D' ? agentD : agentA;
+      }
+      function getInspectedWorld() {
+        return inspectedBank === 'B' ? worldB : inspectedBank === 'C' ? worldC : inspectedBank === 'D' ? worldD : worldA;
+      }
+
+      function renderSkillBank() {
+        const ag = getInspectedAgent();
+        const grid = document.getElementById('skillGrid');
+        const skills = ag.skills.slice().sort((a, b) => {
+          const rank = { compiled: 4, chained: 3, basic: 2, fragment: 1 };
+          return (rank[b.tier] - rank[a.tier]) || (b.pheromone - a.pheromone);
+        });
+        const activeId = ag.activeSkill ? ag.activeSkill.skillId : -1;
+        const rootId = ag.activeSkill ? ag.activeSkill.rootSkillId : -1;
+        const activeSlotId = Sim.getActiveSlotId(ag);
+
+        let cBas = 0, cCh = 0, cCmp = 0;
+        skills.forEach(s => { if (s.tier === 'compiled') cCmp++; else if (s.tier === 'chained') cCh++; else if (s.tier === 'basic') cBas++; });
+        document.getElementById('bankStats').textContent =
+          'Agent ' + inspectedBank + ': ' + skills.length + ' regs (8↔32) · ' +
+          cCmp + ' cmp · ' + cCh + ' ch · ' + cBas + ' bas · ' + ag.joltEscapes + ' jolts · ' + ag.reconsolidations + ' recons';
+
+        if (!ag.enableSkills) {
+          grid.innerHTML = '<div class="col-span-full text-[var(--muted-foreground)] py-1.5">Procedural Skills ablated OFF (K5 toggle).</div>';
+        } else if (skills.length === 0) {
+          grid.innerHTML = '<div class="col-span-full text-[var(--muted-foreground)] py-1.5">Agent ' + inspectedBank + ': blank slate — waiting for contact syllables &amp; skills to accumulate...</div>';
+        } else {
+          grid.innerHTML = skills.slice(0, 12).map(sk => {
+            const isActive = sk.id === activeId || sk.id === rootId;
+            const tierColor = sk.tier === 'compiled' ? '#a855f7' : sk.tier === 'chained' ? '#f59e0b' : sk.tier === 'basic' ? '#3b82f6' : '#64748b';
+            const tierLabel = sk.tier === 'compiled' ? 'CMP ' + sk.steps.length + '×'
+                            : sk.tier === 'chained' ? 'CH→S' + sk.callSkillId
+                            : sk.tier === 'basic' ? 'BAS ' + sk.steps.length + '×' : 'FRG';
+            const pathStr = sk.steps.map(st => Sim.describePatchZone(st.rx, st.ry, st.nx, st.ny)).join('→');
+            const pherPct = Math.round(sk.pheromone * 100);
+            const conf = Math.round(Sim.getSkillRegimeConf(sk, activeSlotId) * 100);
+            return '<div class="p-1.5 rounded bg-[var(--content)] border space-y-0.5" style="' + (isActive ? 'border-color:#a855f7;box-shadow:0 0 0 1px #a855f7;' : 'border-color:var(--card-border);') + '">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="font-semibold truncate">S' + sk.id + ' ' + sk.name + '</span>' +
+                '<span class="px-1 rounded text-[9px] font-mono text-white shrink-0" style="background:' + tierColor + ';">' + tierLabel + '</span>' +
+              '</div>' +
+              '<div class="text-[10px] font-mono text-[var(--muted-foreground)] truncate">' + pathStr + '</div>' +
+              '<div class="flex items-center justify-between gap-1 text-[10px] font-mono text-[var(--muted-foreground)]">' +
+                '<span>ph ' + pherPct + '%</span><span>C' + activeSlotId + ':' + conf + '%</span>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        const recent = ag.skillEvents.slice(-5).reverse();
+        document.getElementById('skillLog').innerHTML = recent.length === 0
+          ? '<span>Agent ' + inspectedBank + ' lifecycle log: waiting for milestones...</span>'
+          : recent.map(e => '<span>[' + e.t.toFixed(0) + 's] ' + e.text + '</span>').join('');
+      }
+
+      function updateCard(prefix, world, agent) {
+        document.getElementById(prefix + 'Rew').textContent = world.goalsScored;
+        document.getElementById(prefix + 'Full').textContent = world.fullGoalsScored;
+        document.getElementById(prefix + 'Jolts').textContent = agent.enableFrustration ? agent.joltEscapes : 'OFF';
+        document.getElementById(prefix + 'Drill').textContent = world.drillLabel + ' · ' + world.regime.shortName + ' · ' + world.shape.name;
+        document.getElementById(prefix + 'IoU').textContent = Math.round(world.iou * 100) + '%/' + Math.round(world.iouThresh * 100) + '%';
+        document.getElementById(prefix + 'Narration').textContent = agent.modeText;
+        const frPct = agent.enableFrustration ? Math.round(agent.frustration * 100) : 0;
+        document.getElementById(prefix + 'Frust').textContent = agent.enableFrustration ? (frPct + '%') : 'OFF';
+        document.getElementById(prefix + 'FrustB').style.width = frPct + '%';
+        document.getElementById(prefix + 'Bore').textContent = agent.enableBoredom ? (Math.round(agent.boredom * 100) + '%') : 'OFF';
+        document.getElementById(prefix + 'BoreB').style.width = (agent.enableBoredom ? Math.round(agent.boredom * 100) : 0) + '%';
+        document.getElementById(prefix + 'Foc').textContent = agent.enableFocus ? (Math.round(agent.focus * 100) + '%') : 'OFF';
+        document.getElementById(prefix + 'FocB').style.width = (agent.enableFocus ? Math.round(agent.focus * 100) : 0) + '%';
+        document.getElementById(prefix + 'BankStat').textContent = agent.skills.length + 'sk / ' + agent.slots.length + 'sl';
+        renderGoalBox(prefix, agent);
+      }
+
+      function updateUI() {
+        document.getElementById('globalClock').textContent =
+          't=' + simTime.toFixed(0) + 's · Shape: ' + shapeId + ' · Pad: ' + worldA.rewardPad.toUpperCase() + (examRunning ? ' · EXAM' : '');
+        updateCard('a', worldA, agentA);
+        updateCard('c', worldC, agentC);
+        updateCard('b', worldB, agentB);
+        updateCard('d', worldD, agentD);
+        updateChapterButtons();
+        renderSkillBank();
+      }
+
+      function drawAll() {
+        drawArena(cvA, ctxA, worldA, agentA);
+        drawArena(cvC, ctxC, worldC, agentC);
+        drawArena(cvB, ctxB, worldB, agentB);
+        drawArena(cvD, ctxD, worldD, agentD);
+        drawMindPanel();
+      }
+
+      let frameTick = 0;
+      function tick() {
+        if (running) {
+          for (let k = 0; k < speedMult; k++) {
+            simTime += Sim.DT;
+            Sim.stepEpisode(worldA, agentA, Sim.DT);
+            Sim.stepEpisode(worldC, agentC, Sim.DT);
+            Sim.stepEpisode(worldB, agentB, Sim.DT);
+            Sim.stepEpisode(worldD, agentD, Sim.DT);
+          }
+        }
+        drawAll();
+        frameTick++;
+        if (frameTick % 8 === 0) updateUI();
+        requestAnimationFrame(tick);
+      }
+
+      // Hydrate K2–K5 KPI strip from benchmark_results.json if present
+      fetch('./benchmark_results.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (!d) return;
+          const sh = d.k3Summary;
+          if (sh) {
+            const unseen = ['L', 'C', 'U', 'I'];
+            const avgS2 = unseen.reduce((s, k) => s + sh[k].s2Tot, 0) / unseen.length;
+            document.getElementById('kpiK3').textContent = 'S2 ' + avgS2.toFixed(1) + ' avg';
+            document.getElementById('kpiK3Sub').textContent = 'L:' + sh.L.s2Tot + ' C:' + sh.C.s2Tot + ' U:' + sh.U.s2Tot + ' I:' + sh.I.s2Tot;
+          }
+          if (d.k5S1 && d.k5S2) {
+            document.getElementById('kpiK4').textContent = d.k5S1.full.full.toFixed(1) + ' / ' + d.k5S2.full.total.toFixed(1);
+            document.getElementById('kpiK4Sub').textContent = 'Ice: ' + d.k5S2.full.phases[3].toFixed(2) + ' vs D09 ' + d.k5S2.no_frust.phases[3].toFixed(2);
+            const sigCount = ['no_frust', 'no_skills', 'no_recon', 'no_bf', 'single_rls'].filter(k =>
+              (d.k5S1[k].sig && d.k5S1[k].deltaVsFull > 0) || (d.k5S2[k].sig && d.k5S2[k].deltaVsFull > 0)
+            ).length;
+            document.getElementById('kpiK5').textContent = '30 Held-Out';
+            document.getElementById('kpiK5Sub').textContent = sigCount + '/5 modules sig+ (95% CI)';
+          }
+        })
+        .catch(() => {});
+
+      window.addEventListener('themechange', drawAll);
+      window.addEventListener('resize', drawAll);
+
+      initAll(101, 'factorial', 'T');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

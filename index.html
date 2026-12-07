@@ -26,11 +26,14 @@
         An open, skeptical engineering study of a white-box, zero-demonstration, zero-neural-network planar T-block pusher that learns dynamics across abrupt physics shifts, touch-built object geometry, contact affordances, sparse goals, and compiled multi-step skills online in ~20k CPU steps.
       </p>
       <div class="flex flex-wrap gap-3 pt-2">
-        <a href="./K2_pymunk_port/" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-          Launch Live Demo: K2 Chipmunk2D Push-T &rarr;
+        <a href="./K2-thru-K5/" class="px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">
+          Launch Live Lab: K2–K5 Unified Demo 10 &rarr;
         </a>
-        <a href="./K1_leak_excision/" class="px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">
-          Launch Live Demo: K1 Leak-Free &rarr;
+        <a href="./K2_pymunk_port/" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+          K2 Chipmunk2D 95% Proof &rarr;
+        </a>
+        <a href="./K1_leak_excision/" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-sm font-medium transition">
+          K1 Snapshot
         </a>
         <a href="./survey/paper/curious_manipulator_survey.pdf" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-sm font-medium transition">
           Read 20-Page Survey PDF
@@ -45,33 +48,33 @@
     </header>
 
     <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2 sm:col-span-2">
+      <div class="p-5 rounded-xl bg-slate-900/90 border border-purple-500/40 space-y-2 sm:col-span-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Kill Test K2 · PASS (Standard Chipmunk2D / pymunk PushT-v0)</span>
-          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">80% Frozen · 88% Online · 0 Demos · 0 Wrench</span>
+          <span class="text-xs font-mono uppercase tracking-wider text-purple-300">Unified K2–K5 Live Lab · All 5 Kill Tests Complete</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">60 FPS Demo 10 · 0 Shape/Gust/Wrench · T/L/C/U/I · 30-Seed Ablation</span>
         </div>
-        <h2 class="text-lg font-semibold text-white">K2: Standard Chipmunk2D (pymunk) Push-T at Strict &gt;95% Shapely Overlap</h2>
+        <h2 class="text-lg font-semibold text-white">K2–K5: Full Live Demo 10 Organism — Unseen Shapes, Zero Wrench &amp; 30-Seed Pruning Audit</h2>
         <p class="text-xs text-slate-400 leading-relaxed">
-          Bit-exact port of <code>gym-pusht</code> on native <code>libchipmunk.so.7</code> (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, 10 Hz, exact Shapely <code>&gt;0.95</code> coverage) with <strong>zero demonstrations, zero neural networks, zero wrench sensor, zero shape oracle, and zero hardcoded PD gains</strong> (Static Leak Guard: <code>0</code> violations). On 50 held-out stationary episodes, the completely <strong>frozen</strong> policy hits <strong><code>80.0%</code> (40/50)</strong> strict <code>&gt;95%</code> overlap after just <strong><code>5,576</code></strong> online steps, and continual online learning hits <strong><code>88.0%</code> (44/50, <code>0.952</code> avg max cov)</strong> in <code>12,487</code> total steps (~320–700&times; fewer steps than 4M-step online RL) — plus <strong><code>45.0%</code></strong> (<code>0.801</code> avg max cov) under a live unannounced CoG shift <code>(0,45)&rarr;(0,85)</code>.
+          Built directly on K1's 60 FPS Demo 10 lab (5-Chapter Textbook, 2&times;2 Factorial Arena, Sparse Goal Discovery, Multi-Slot Physics Bank, Live Drive Meters, Mental Map, and Blank-Slate Touch Map panel). Excises the wrench/contact sensor (<strong>K2 PASS</strong>, <code>0</code> leak violations), transfers cold to <strong>4/4 unseen shapes <code>L, C, U, I</code></strong> with zero agent edits (<strong>K3 PASS</strong>), honestly refutes the Ice jolt fix on 30 held-out seeds (<strong>K4 KILL</strong>), and proves in a <strong>30-seed 95% CI ablation (K5)</strong> that <strong>Multi-Slot Physics Bank (<code>+6.70*</code> S1 / <code>+6.13*</code> S2)</strong> and <strong>Boredom+Focus (<code>+5.07*</code> S1 / <code>+4.83*</code> S2)</strong> are the massive load-bearing pillars while Frustration, Reconsolidation, and Skills are neutral/prune candidates.
         </p>
         <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
-          <a href="./K2_pymunk_port/" class="text-emerald-400 hover:underline">Open Interactive K2 Chipmunk2D Viewer &rarr;</a>
-          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2_pymunk_port/RESULTS.md" class="text-slate-300 hover:underline">Full K2 Results &amp; Benchmark Table</a>
+          <a href="./K2-thru-K5/" class="text-purple-400 hover:underline">Open Unified K2–K5 Live 60 FPS Lab &rarr;</a>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2-thru-K5/RESULTS.md" class="text-slate-300 hover:underline">Full 30-Seed K2–K5 Results &amp; Pruning Ledger</a>
         </div>
       </div>
 
-      <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/30 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Kill Test K1 · Complete</span>
-          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">0 Oracles</span>
+      <div class="p-5 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">K2 External Proof · PASS</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">80% Frozen · 88% Online</span>
         </div>
-        <h2 class="text-lg font-semibold text-white">K1: Leak Excision (Touch-Grid vs. Pose Proxy)</h2>
+        <h2 class="text-lg font-semibold text-white">K2: Native Chipmunk2D (pymunk) PushT-v0 at &gt;95% Overlap</h2>
         <p class="text-xs text-slate-400 leading-relaxed">
-          Removes every agent call to ground-truth <code>computeTIoU</code>, <code>T_KEYPOINTS</code>, <code>world.iouThresh</code>, and <code>world.gustActive</code> with zero retuning. On 16 fresh held-out seeds, leak-free <strong>K1b (touch-grid)</strong> beat leaked Demo 10 on Suite 1 (<code>7.06</code> vs <code>6.13</code> FullGoals; <code>Ch.5 0.44</code> vs <code>0.25</code>) while blind pose proxy <strong>K1a</strong> collapsed to <code>0.00</code> — proving the touch map does real geometric work.
+          Bit-exact port of <code>gym-pusht</code> on native <code>libchipmunk.so.7</code> (<code>damping=0</code>, <code>k_p=100, k_v=20</code>, exact Shapely <code>&gt;0.95</code>) with 0 demos, 0 NNs, 0 wrench, 0 shape oracle. Achieves <strong><code>80.0%</code> frozen</strong> (<code>5.6k</code> steps) and <strong><code>88.0%</code> online</strong> (<code>12.5k</code> steps) on 50 held-out seeds — ~320–700&times; fewer steps than 4M-step online RL.
         </p>
         <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
-          <a href="./K1_leak_excision/" class="text-purple-400 hover:underline">Open Interactive K1 Demo &rarr;</a>
-          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K1_leak_excision/RESULTS.md" class="text-slate-300 hover:underline">Full K1 Results Table</a>
+          <a href="./K2_pymunk_port/" class="text-emerald-400 hover:underline">Open K2 Chipmunk2D Replay Viewer &rarr;</a>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2_pymunk_port/RESULTS.md" class="text-slate-300 hover:underline">K2 Benchmark Table</a>
         </div>
       </div>
 
@@ -80,40 +83,41 @@
           <span class="text-xs font-mono uppercase tracking-wider text-sky-400">Open Perspective Survey</span>
           <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">69 Verified Sources</span>
         </div>
-        <h2 class="text-lg font-semibold text-white">The Curious Manipulator Survey</h2>
+        <h2 class="text-lg font-semibold text-white">The Curious Manipulator Survey &amp; K1 Snapshot</h2>
         <p class="text-xs text-slate-400 leading-relaxed">
-          Forensic mathematical anatomy of untouched Demo 10, 6-item Skeptic's Leaks Ledger, piece-by-piece alignment across 8 fields, whole-system comparison vs. developmental robotics &amp; active inference, and honest standing against Push-T benchmarks (Diffusion Policy, VQ-BeT, DINO-WM, and 2026 online Diffusion RL).
+          Forensic mathematical anatomy of untouched Demo 10, 6-item Skeptic's Leaks Ledger, alignment across 8 fields, Push-T benchmark standing, and the original K1 touch-grid vs. pose-proxy leak excision proof (<code>7.06</code> vs <code>0.00</code>).
         </p>
         <div class="flex flex-wrap gap-3 pt-2 text-xs font-medium">
           <a href="./survey/paper/curious_manipulator_survey.pdf" class="text-purple-400 hover:underline">Open Survey PDF &rarr;</a>
+          <a href="./K1_leak_excision/" class="text-slate-300 hover:underline">Open K1 Snapshot</a>
           <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/survey/REFERENCES_AUDIT.md" class="text-slate-300 hover:underline">Reference Audit</a>
         </div>
       </div>
     </section>
 
     <section class="p-5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Pre-Registered Kill-Test Roadmap</h2>
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Pre-Registered Kill-Test Scoreboard (All 5 Complete)</h2>
       <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
         <a href="./K1_leak_excision/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
           <div class="font-mono font-bold text-emerald-400">K1 · PASS</div>
-          <div class="text-slate-300 mt-1">Patch L1/L2 leaks (touch-grid survived; L6 seed overfitting exposed)</div>
+          <div class="text-slate-300 mt-1">Patch L1/L2 leaks (touch-grid survived; pose proxy collapsed to 0)</div>
         </a>
         <a href="./K2_pymunk_port/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
           <div class="font-mono font-bold text-emerald-400">K2 · PASS</div>
-          <div class="text-slate-300 mt-1">Standard <code>pymunk</code> Push-T at &gt;95% overlap (80% frozen / 88% online)</div>
+          <div class="text-slate-300 mt-1">0-wrench Demo 10 + <code>pymunk</code> &gt;95% (80% frozen / 88% online)</div>
         </a>
-        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
-          <div class="font-mono font-bold text-slate-400">K3 · Next</div>
-          <div class="text-slate-400 mt-1">Unseen non-T shapes (L, C, U, I-blocks) with zero code edits</div>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
-          <div class="font-mono font-bold text-slate-400">K4 · Planned</div>
-          <div class="text-slate-400 mt-1">Coasting-bounded Ice escape beating Demo 09 on both suites</div>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 opacity-75">
-          <div class="font-mono font-bold text-slate-400">K5 · Planned</div>
-          <div class="text-slate-400 mt-1">Held-out 30+ seed factorial ablation &amp; module pruning</div>
-        </div>
+        <a href="./K2-thru-K5/" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
+          <div class="font-mono font-bold text-emerald-400">K3 · PASS</div>
+          <div class="text-slate-300 mt-1">4/4 unseen shapes (<code>L, C, U, I</code>) solved both suites w/ 0 edits</div>
+        </a>
+        <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2-thru-K5/RESULTS.md" class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 transition">
+          <div class="font-mono font-bold text-rose-400">K4 · KILL</div>
+          <div class="text-slate-300 mt-1">Coast-bounded jolt lost to Demo 09 on 30 seeds (Frustration neutral)</div>
+        </a>
+        <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/K2-thru-K5/RESULTS.md" class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition">
+          <div class="font-mono font-bold text-sky-400">K5 · AUDITED</div>
+          <div class="text-slate-300 mt-1">30-seed 95% CI: Bank &amp; Bore+Focus huge (+5–6.7*); prune Frust/Recon</div>
+        </a>
       </div>
     </section>
 
