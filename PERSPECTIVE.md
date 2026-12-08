@@ -24,7 +24,7 @@ Live Lab (K2–K5)
 
 2D ↗
 
-3D KUKA Arm
+3D Arm
 
 6-DOF ↗
 
@@ -298,13 +298,13 @@ Inspect Directly In Browser
 
 View archived v2 Open Perspective skin ↗
 
-3D Demo • 6-DOF KUKA IK + Top-Down PiP
+3D Demo • 6-DOF IK Arm + Top-Down PiP
 
 Launch 3D Studio ↗
 
-#### 3D KUKA-Style 6-DOF Inverse-Kinematics Arm
+#### 3D 6-DOF Inverse-Kinematics Robot Arm
 
-Full 3D WebGL view driving an articulated 6-DOF KUKA arm with a downward-pointing finger via exact analytical IK (`0.00 mm` error) on the real `K2-thru-K5/sim.js` engine—complete with 360° orbit/zoom, direct 3D block dragging, and a right-side transparent-arm Picture-in-Picture top-down 2D camera.
+Full 3D WebGL view driving an articulated 6-DOF arm with a downward-pointing finger via exact analytical IK (`0.00 mm` error) on the real `K2-thru-K5/sim.js` engine—complete with 360° orbit/zoom, direct 3D block dragging, and a right-side transparent-arm Picture-in-Picture top-down 2D camera.
 
 Unified Lab • Latest
 
