@@ -96,6 +96,18 @@ On standard dry-friction `Chipmunk2D PushT-v0` with 5D state only, Focus throttl
 
 > **Live simulation** (runs in the browser, not in this file): [open it](https://corellialab.github.io/curious_tpush/#sandbox-wrapper). Source: [`K2-thru-K5/sim.js`](https://github.com/CorelliaLab/curious_tpush/blob/main/K2-thru-K5/sim.js).
 
+3D View // 6-DOF Inverse Kinematics
+
+### See the same controller drive a 3D robot arm
+
+Exact analytical 6-DOF inverse kinematics (`0.00 mm` tip error) drives a downward-pointing finger on this exact zero-oracle engine—with 360° camera orbit & zoom, direct 3D block dragging, and a top-down Picture-in-Picture camera that renders the arm transparent for 2D straight from 3D.
+
+Switch to 3D View
+
+↗
+
+Opens full-screen WebGL studio
+
 Next Depth // 02 / Verification
 
 ### Did it cheat? Five kill gates, leak guards & honest dead ends

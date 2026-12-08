@@ -234,6 +234,10 @@
     html[data-theme="dark"] svg.arch-diag .tag-s { fill: #70A98A; }
     html[data-theme="dark"] svg.arch-diag .tag-k { fill: #E27C54; }
 
+    .preview-3d-dark { display: none; }
+    html[data-theme="dark"] .preview-3d-light { display: none; }
+    html[data-theme="dark"] .preview-3d-dark { display: block; }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -524,7 +528,7 @@
             <div class="font-mono text-[11px] uppercase tracking-widest text-sage">Interactive Instrument &bull; Real Zero-Oracle Engine</div>
             <h2 class="font-serif text-2xl sm:text-3xl text-espresso mt-1">Feel how it maps and recovers by touch alone</h2>
             <p class="text-sm text-umber mt-1 max-w-xl">
-              Running the exact <code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">K2-thru-K5/sim.js</code> controller live (pre-warmed from blank slate through Ch.1 coaching + 2 Ch.2 solves so it starts mid-task with an active touch map). Drag the block, trigger a wind gust, swap shapes, or toggle Touch-Only view.
+              Running the exact <code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">K2-thru-K5/sim.js</code> controller live (pre-warmed from blank slate through Ch.1 coaching + 2 Ch.2 solves so it starts mid-task). Drag the block, trigger a wind gust, swap shapes, or toggle the learned touch map overlay.
             </p>
           </div>
 
@@ -534,9 +538,9 @@
               Trigger Gust
             </button>
 
-            <button type="button" id="btn-blindfold" class="nav-tap px-3.5 py-2 rounded-lg border border-sand bg-linenCard text-espresso font-mono text-[11px] tracking-wide hover:border-espresso transition-colors cursor-pointer flex items-center gap-2">
+            <button type="button" id="btn-blindfold" aria-pressed="false" class="nav-tap px-3.5 py-2 rounded-lg border border-sand bg-linenCard text-espresso font-mono text-[11px] tracking-wide hover:border-espresso transition-colors cursor-pointer flex items-center gap-2">
               <span id="dot-blindfold" class="w-1.5 h-1.5 rounded-full bg-umberFaint"></span>
-              <span>Touch-Only View</span>
+              <span>Show Touch Map</span>
             </button>
 
             <button type="button" id="btn-cycle-shape" class="nav-tap px-3.5 py-2 rounded-lg border border-sand bg-linenCard text-espresso font-mono text-[11px] tracking-wide hover:border-espresso transition-colors cursor-pointer">
@@ -565,13 +569,13 @@
             <!-- Subtle Key Top-Right -->
             <div class="hidden sm:flex absolute top-4 right-4 pointer-events-none items-center gap-3 px-3 py-1.5 rounded-lg bg-linenCard/90 backdrop-blur-sm border border-sand font-mono text-[10px] text-umber">
               <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-terracotta"></span>Pusher</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-sage"></span>Touch Map / Pad</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-ochre"></span>Push Spots / Path</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-sage"></span>Target Pad</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-ochre"></span>Touch / Path</span>
             </div>
 
-            <!-- Subtle Legend in Touch-Only Mode -->
+            <!-- Subtle Legend when Touch Map Overlay is toggled ON -->
             <div id="blindfold-hint" class="hidden absolute bottom-4 left-4 pointer-events-none font-mono text-[10px] text-linenCard/95 bg-espresso/90 px-3 py-1.5 rounded-md">
-              TRUE SHAPE HIDDEN &bull; RENDERING AGENT'S PRIVATE 19×19 TOUCH OCCUPANCY GRID &amp; AFFORDANCES ONLY
+              TOUCH MAP OVERLAY ON &bull; AGENT'S PRIVATE 19×19 OCCUPANCY CELLS, PUSH SPOTS &amp; DIJKSTRA ARC
             </div>
           </div>
 
@@ -584,6 +588,36 @@
               <span>GOALS: <strong id="stat-goals" class="text-espresso font-medium">0</strong></span>
             </div>
             <span class="text-umberFaint">DRAG BLOCK DIRECTLY OR CLICK TRIGGER GUST &bull; ZERO SHAPE ORACLES</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3B. FULL-SCREEN 3D 6-DOF IK ARM EXTENSION CARD -->
+      <div id="preview-3d-arm" class="crosshair-box border border-sand rounded-2xl bg-linenCard overflow-hidden shadow-[0_8px_30px_rgb(38,33,27,0.03)]">
+        <div class="grid grid-cols-1 md:grid-cols-12 items-center">
+          <a href="3d_arm/" class="md:col-span-7 block relative overflow-hidden bg-linen border-b md:border-b-0 md:border-r border-sand group">
+            <img src="site/media/arm_3d_preview_light.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-light w-full h-auto block group-hover:scale-[1.012] transition-transform duration-300" />
+            <img src="site/media/arm_3d_preview_dark.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block in dark mode with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-dark w-full h-auto block group-hover:scale-[1.012] transition-transform duration-300" />
+          </a>
+
+          <div class="md:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-5">
+            <div class="space-y-2.5">
+              <div class="font-mono text-[11px] uppercase tracking-widest text-terracotta">3D View // 6-DOF Inverse Kinematics</div>
+              <h3 class="font-serif text-2xl text-espresso leading-snug">
+                See the same controller drive a 3D robot arm
+              </h3>
+              <p class="text-sm text-umber leading-relaxed">
+                Exact analytical 6-DOF inverse kinematics (<code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">0.00 mm</code> tip error) drives a downward-pointing finger on this exact zero-oracle engine—with 360° camera orbit &amp; zoom, direct 3D block dragging, and a top-down Picture-in-Picture camera that renders the arm transparent for 2D straight from 3D.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <a href="3d_arm/" class="nav-tap inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors">
+                <span>Switch to 3D View</span>
+                <span>↗</span>
+              </a>
+              <span class="font-mono text-[10.5px] text-umberFaint">Opens full-screen WebGL studio</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1744,9 +1778,10 @@
         if (btnBlind) {
           btnBlind.addEventListener('click', function () {
             blindfold = !blindfold;
+            btnBlind.setAttribute('aria-pressed', String(blindfold));
             if (blindfoldHint) blindfoldHint.classList.toggle('hidden', !blindfold);
             if (dotBlindfold) {
-              dotBlindfold.className = blindfold ? 'w-1.5 h-1.5 rounded-full bg-terracotta' : 'w-1.5 h-1.5 rounded-full bg-umberFaint';
+              dotBlindfold.className = blindfold ? 'w-1.5 h-1.5 rounded-full bg-sage' : 'w-1.5 h-1.5 rounded-full bg-umberFaint';
             }
             btnBlind.classList.toggle('border-espresso', blindfold);
             btnBlind.classList.toggle('bg-linenAlt', blindfold);
@@ -1785,9 +1820,7 @@
           // Arena perimeter frame
           const tl = xf(-Sim.ARENA_X, Sim.ARENA_Y);
           const br = xf(Sim.ARENA_X, -Sim.ARENA_Y);
-          ctx.fillStyle = isDark
-            ? (blindfold ? 'rgba(15, 13, 11, 0.45)' : 'rgba(24, 21, 18, 0.55)')
-            : (blindfold ? 'rgba(38, 33, 27, 0.035)' : 'rgba(253, 251, 247, 0.45)');
+          ctx.fillStyle = isDark ? 'rgba(24, 21, 18, 0.55)' : 'rgba(253, 251, 247, 0.45)';
           ctx.fillRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
           ctx.strokeStyle = world.gustActive ? colTerra : (isDark ? '#463C33' : '#D7CBB6');
           ctx.lineWidth = world.gustActive ? 2.2 : 1.1;
@@ -1849,18 +1882,16 @@
             ctx.stroke();
           }
 
-          // Object body (hidden in Touch-Only / Blindfold mode!)
-          if (!blindfold) {
-            const regFill = world.regime.id === 'ice'
-              ? 'rgba(' + colSageRgb + ', 0.16)'
-              : (world.regime.id === 'normal'
-                ? (isDark ? 'rgba(242, 236, 225, 0.10)' : 'rgba(38, 33, 27, 0.08)')
-                : 'rgba(' + colOchreRgb + ', 0.16)');
-            const regStroke = isDragging ? colTerra : colInk;
-            drawBoxesArchival(boxes, world.tx, world.ty, world.theta, regFill, regStroke, 1.8, false);
-          }
+          // Object body (always cleanly visible so default view stays intuitive)
+          const regFill = world.regime.id === 'ice'
+            ? 'rgba(' + colSageRgb + ', 0.16)'
+            : (world.regime.id === 'normal'
+              ? (isDark ? 'rgba(242, 236, 225, 0.12)' : 'rgba(38, 33, 27, 0.09)')
+              : 'rgba(' + colOchreRgb + ', 0.16)');
+          const regStroke = isDragging ? colTerra : colInk;
+          drawBoxesArchival(boxes, world.tx, world.ty, world.theta, regFill, regStroke, 1.8, false);
 
-          // Project agent's private 19x19 touch cells into world frame
+          // Count agent's private 19x19 touch cells (draw overlay ONLY when "Show Touch Map" is toggled ON)
           const ct = Math.cos(world.theta), st = Math.sin(world.theta);
           let solidCount = 0;
           const cellR = Math.max(2.6, Sim.GRID_CELL * scale * 0.42);
@@ -1868,43 +1899,46 @@
             const v = agent.bumpGrid[i];
             if (v <= 0.18) continue;
             solidCount++;
-            const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
-            const loc = Sim.cellToLoc(gx, gy);
-            const p = xf(world.tx + ct * loc.lx - st * loc.ly, world.ty + st * loc.lx + ct * loc.ly);
-            ctx.fillStyle = 'rgba(' + colSageRgb + ', ' + Math.min(0.88, (blindfold ? 0.40 : 0.25) + v * 0.62).toFixed(2) + ')';
-            ctx.beginPath();
-            ctx.arc(p[0], p[1], cellR, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Project Dijkstra planned circling path (local frame -> world frame)
-          if (agent.plannedPath && agent.plannedPath.length > 1) {
-            ctx.save();
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            for (let i = 0; i < agent.plannedPath.length; i++) {
-              const lx = agent.plannedPath[i][0], ly = agent.plannedPath[i][1];
-              const p = xf(world.tx + ct * lx - st * ly, world.ty + st * lx + ct * ly);
-              if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+            if (blindfold) {
+              const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
+              const loc = Sim.cellToLoc(gx, gy);
+              const p = xf(world.tx + ct * loc.lx - st * loc.ly, world.ty + st * loc.lx + ct * loc.ly);
+              ctx.fillStyle = 'rgba(' + colSageRgb + ', ' + Math.min(0.88, 0.28 + v * 0.60).toFixed(2) + ')';
+              ctx.beginPath();
+              ctx.arc(p[0], p[1], cellR, 0, Math.PI * 2);
+              ctx.fill();
             }
-            ctx.strokeStyle = 'rgba(' + colOchreRgb + ', 0.85)';
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-            ctx.restore();
           }
 
-          // Learned push affordances (STM ochre, LTM sage-ringed)
-          for (let i = 0; i < agent.affordances.length; i++) {
-            const a = agent.affordances[i];
-            const isLtm = (a.strength || 0) >= 0.72;
-            const p = xf(world.tx + ct * a.rx - st * a.ry, world.ty + st * a.rx + ct * a.ry);
-            ctx.beginPath();
-            ctx.arc(p[0], p[1], isLtm ? 3.8 : 2.6, 0, Math.PI * 2);
-            ctx.fillStyle = isLtm ? colSage : colOchre;
-            ctx.fill();
-            ctx.strokeStyle = colCard;
-            ctx.lineWidth = 1;
-            ctx.stroke();
+          // Project Dijkstra circling path & learned push affordances when Touch Map overlay is ON
+          if (blindfold) {
+            if (agent.plannedPath && agent.plannedPath.length > 1) {
+              ctx.save();
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              for (let i = 0; i < agent.plannedPath.length; i++) {
+                const lx = agent.plannedPath[i][0], ly = agent.plannedPath[i][1];
+                const p = xf(world.tx + ct * lx - st * ly, world.ty + st * lx + ct * ly);
+                if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+              }
+              ctx.strokeStyle = 'rgba(' + colOchreRgb + ', 0.85)';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            for (let i = 0; i < agent.affordances.length; i++) {
+              const a = agent.affordances[i];
+              const isLtm = (a.strength || 0) >= 0.72;
+              const p = xf(world.tx + ct * a.rx - st * a.ry, world.ty + st * a.rx + ct * a.ry);
+              ctx.beginPath();
+              ctx.arc(p[0], p[1], isLtm ? 3.8 : 2.6, 0, Math.PI * 2);
+              ctx.fillStyle = isLtm ? colSage : colOchre;
+              ctx.fill();
+              ctx.strokeStyle = colCard;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
           }
 
           // Pusher disc
