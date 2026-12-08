@@ -22,9 +22,13 @@ CorelliaLab/curious_tpush
 
 Live Lab (K2–K5)
 
-60 FPS ↗
+2D ↗
 
-Survey (69 Sources)
+3D KUKA Arm
+
+6-DOF ↗
+
+Survey
 
 PDF ↗
 
@@ -293,6 +297,14 @@ Inspect Directly In Browser
 ### Full-screen interactive labs & frozen archive
 
 View archived v2 Open Perspective skin ↗
+
+3D Demo • 6-DOF KUKA IK + Top-Down PiP
+
+Launch 3D Studio ↗
+
+#### 3D KUKA-Style 6-DOF Inverse-Kinematics Arm
+
+Full 3D WebGL view driving an articulated 6-DOF KUKA arm with a downward-pointing finger via exact analytical IK (`0.00 mm` error) on the real `K2-thru-K5/sim.js` engine—complete with 360° orbit/zoom, direct 3D block dragging, and a right-side transparent-arm Picture-in-Picture top-down 2D camera.
 
 Unified Lab • Latest
 
