@@ -84,12 +84,12 @@ colors: {
 3. **Shared Hero Header (Persistent above all 3 depths)**:
    - Coordinate line: `{{FULL_DATE}} • ARTIFACT: {{ARTIFACT_SLUG}} / DEPTH 0X // {{DEPTH_SUBTITLE}}` (updates dynamically on depth switch).
    - `<h1>` Title + 1-sentence driving **plain-language question** (matching `<title>`).
-   - Compact **status line** updated after every verdict (e.g., `5 of 5 kill tests evaluated · K1/K2/K3 passed · K4 killed · K5 audited`).
-   - **Direct Resource Pills** (3–5 crisp rounded pills):
-     - `Paper (PDF)` → companion PDF (`target="_blank" rel="noopener noreferrer"`).
-     - `Repository {{ORG}}/{{REPO}}` → GitHub repo link.
+   - **Direct Resource Pills** (3–5 crisp rounded pills fitting cleanly on one desktop row):
+     - `Paper` (`PDF ↗`) → companion PDF (`target="_blank" rel="noopener noreferrer"`).
+     - `{{ORG}}/{{REPO}}` → GitHub repo link.
      - `Live Lab ({{SIM_LABEL}})` → full-screen interactive technical lab.
-     - Optional: `Survey (PDF)`, `Agent Text (PERSPECTIVE.md)`.
+     - Optional: `Survey`, `Agent Text (MD ↗)`.
+   - *Keep technical kill-test jargon out of the shared hero*—put the kill-gate status line at the top of `02 / Verification` so general visitors landing on `01 / Surface` are not met with unexplained terms like `K4 KILLED`.
 4. **Deep-Linking via URL Hash**:
    - Support `#surface`, `#verification`, `#formalism` (plus any section anchor like `#k4` or `#video`) so links from `README.md`, papers, or issues open the right depth automatically.
 5. **Colophon Footer (`<footer>`)**:
@@ -115,12 +115,13 @@ colors: {
 3. **4-Card Breakdown ("What Emerged...")**:
    - 2×2 grid (`grid-cols-1 sm:grid-cols-2`) explaining the 4 key behaviors/findings in plain language.
    - Each card has `data-card-chap="0..3"`, `role="button"`, `tabindex="0"`, and a subtle `MM:SS • Jump to video ↗` cue; clicking or pressing `Enter`/`Space` smoothly scrolls to `#summary-video-section` and seeks to that chapter.
-   - *Optional GIF Previews Toggle:* When the project ships 4 looping behavior GIFs (Section 8), you may embed each GIF inside its matching card and optionally expose a compact toggle button on the section header (`GIFs: On / Off`) so readers (or authors during prototyping) can switch between visual cards and clean text-only cards.
+   - *Looping Behavior GIF Previews:* When the project ships 4 looping behavior GIFs (Section 8), embed each GIF uncropped (`w-full h-auto block`) at the top of its matching clickable card.
 4. **Interactive "Feel-It" Sandbox (`#sandbox-wrapper`)**:
    - **Header**: Title + 1-sentence instruction + **3–4 compact controls max** (e.g., `Trigger Gust / Nudge`, `Touch-Only / Blindfold Toggle`, `Shape Toggle`, `Reset`).
+   - **Honest Warm-Start Rule (for online learners):** If an online-learning agent spends its first several seconds calibrating or wandering before discovering the goal, honestly fast-forward the real engine on init through its initial coaching/first 1–2 solves (disclosing this in the caption and linking the full lab for `t = 0` blank-slate runs) so visitors immediately see purposeful behavior instead of assuming the demo is broken.
    - **Canvas (`#sandboxCanvas`)**: Wrapped in `.crosshair-box` + `.survey-grid` with `data-src="..."` naming its source files for `PERSPECTIVE.md`. Must support mouse and touch (`touch-action: none`).
    - **Floating Status Pill**: Top-left micro-note showing the live regime/mode (and a clear `REAL ENGINE` or `ILLUSTRATIVE SANDBOX` badge—see Section 5).
-   - **Minimal Telemetry Footer**: 2–3 live metrics on the left + 1-line interaction hint on the right.
+   - **Minimal Telemetry Footer**: 2–4 live metrics on the left + 1-line interaction hint on the right.
 5. **Bottom Transition Card**:
    - Warm `bg-linenAlt/45` card introducing `02 / Verification` ("Did it cheat?...") with direct buttons to `02 / Verification →` and `03 / Formalism →`.
 
@@ -128,7 +129,7 @@ colors: {
 
 ### Depth 02: `02 / Verification` (`#layer-verification`)
 
-1. **Header**: Title (`Did it cheat? Kill criteria, audits & dead ends`), 2-sentence framing on instrumental rigor and pre-registration, and a primary CTA button to the full-screen technical sim or evaluation suite.
+1. **Header**: Title (`Did it cheat? Kill criteria, audits & dead ends`), 2-sentence framing on instrumental rigor and pre-registration, the compact **kill-test status summary line** (e.g., `516 HELD-OUT RUNS (K1–K5) • K1, K2 & K3 PASSED • K4 KILLED • K5 AUDITED`), and a primary CTA button to the full-screen technical sim or evaluation suite.
 2. **Kill-Gate Ledger (`grid-cols-1 md:grid-cols-2`)**:
    - Document every pre-registered kill test (K1..KN):
      - **Passed / Verified gates (`PASSED` / `VERIFIED` in `text-sage`)**: `bg-linenCard border-sand` cards showing the hypothesis, pre-registered rule, and 2 monospace proof metrics (with 95% CIs or exact counts) in the card footer.
