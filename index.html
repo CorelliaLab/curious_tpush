@@ -247,16 +247,6 @@
         Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?
       </p>
 
-      <div class="mt-4 font-mono text-[11px] text-umber flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span class="inline-flex items-center gap-1.5 text-sage font-medium"><span class="w-1.5 h-1.5 rounded-full bg-sage"></span>516 HELD-OUT RUNS (K1–K5)</span>
-        <span class="text-umberFaint">&bull;</span>
-        <span>K1, K2 &amp; K3 PASSED</span>
-        <span class="text-umberFaint">&bull;</span>
-        <span class="text-terracotta">K4 KILLED</span>
-        <span class="text-umberFaint">&bull;</span>
-        <span>K5: 2 LOAD-BEARING PILLARS, 3 PRUNE CANDIDATES</span>
-      </div>
-
       <!-- Direct Front-Page Resource Pills -->
       <div class="mt-6 flex flex-wrap items-center gap-2.5">
         <a href="paper/curious_manipulator_paper.pdf" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenCard border border-sand hover:border-espresso text-espresso text-xs font-medium transition-colors">
@@ -375,23 +365,15 @@
       <!-- 2. GROUNDED 4-CARD BREAKDOWN ("WHAT EMERGED WITHOUT DEMONSTRATIONS") -->
       <div id="behaviors" class="space-y-8 border-t border-sand pt-12">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div class="max-w-xl">
+          <div>
             <div class="font-mono text-[11px] uppercase tracking-widest text-terracotta">What Emerged Without Demonstrations</div>
             <h2 class="font-serif text-2xl sm:text-3xl text-espresso mt-1.5 leading-snug">
               Four signature behaviors from real zero-oracle runs
             </h2>
-            <p class="text-sm text-umber mt-2 leading-relaxed">
-              With zero human trajectories, zero shape vertices, and zero force sensors, the factorized controller learns through graduated coaching drills and local contact kinematics. Click any card to jump directly to that chapter in the narrated walkthrough.
-            </p>
           </div>
-
-          <!-- Prototype Toggle: Looping Behavior GIFs On / Off -->
-          <div class="flex items-center gap-2 shrink-0 self-start md:self-end">
-            <button type="button" id="btn-toggle-gifs" aria-pressed="true" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-sand bg-linenCard hover:border-espresso font-mono text-[11px] text-espresso transition-colors cursor-pointer">
-              <span id="dot-toggle-gifs" class="w-1.5 h-1.5 rounded-full bg-sage"></span>
-              <span id="label-toggle-gifs">GIF Previews: On</span>
-            </button>
-          </div>
+          <p class="text-sm text-umber max-w-md leading-relaxed">
+            With zero human trajectories, zero shape vertices, and zero force sensors, the factorized controller learns through graduated coaching and local contact kinematics. Click any card to jump to that chapter in the narrated video.
+          </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -472,7 +454,7 @@
             <div class="font-mono text-[11px] uppercase tracking-widest text-sage">Interactive Instrument &bull; Real Zero-Oracle Engine</div>
             <h2 class="font-serif text-2xl sm:text-3xl text-espresso mt-1">Feel how it maps and recovers by touch alone</h2>
             <p class="text-sm text-umber mt-1 max-w-xl">
-              Running the exact <code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">K2-thru-K5/sim.js</code> controller live in your browser (not a toy mock). Drag the block directly, trigger a wind gust, swap in an unseen shape, or flip on Touch-Only mode to see only what the agent has painted.
+              Running the exact <code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">K2-thru-K5/sim.js</code> controller live (pre-warmed from blank slate through Ch.1 coaching + 2 Ch.2 solves so it starts mid-task with an active touch map). Drag the block, trigger a wind gust, swap shapes, or toggle Touch-Only view.
             </p>
           </div>
 
@@ -570,6 +552,15 @@
           <p class="text-[15.5px] text-umber mt-4 leading-relaxed">
             Rigor is instrumental: after freezing our 10-demo exploratory prototype, a 69-source audit caught six hidden helpers (L1–L6). We stripped them out, enforced automated Static Leak Guards, and ran five pre-registered kill tests across 516 held-out simulation runs plus native Chipmunk2D.
           </p>
+          <div class="mt-4 font-mono text-[11px] text-umber flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="inline-flex items-center gap-1.5 text-sage font-medium"><span class="w-1.5 h-1.5 rounded-full bg-sage"></span>516 HELD-OUT RUNS (K1–K5)</span>
+            <span class="text-umberFaint">&bull;</span>
+            <span>K1, K2 &amp; K3 PASSED</span>
+            <span class="text-umberFaint">&bull;</span>
+            <span class="text-terracotta">K4 KILLED</span>
+            <span class="text-umberFaint">&bull;</span>
+            <span>K5: 2 LOAD-BEARING PILLARS, 3 PRUNE CANDIDATES</span>
+          </div>
         </div>
 
         <a href="K2-thru-K5/" class="nav-tap shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors">
@@ -1523,27 +1514,6 @@
             if (errBanner) errBanner.classList.add('hidden');
           });
         }
-
-        // Prototype Toggle for GIF previews inside the 4 clickable cards
-        const gifBtn = document.getElementById('btn-toggle-gifs');
-        const gifDot = document.getElementById('dot-toggle-gifs');
-        const gifLabel = document.getElementById('label-toggle-gifs');
-        let showGifs = true;
-        if (gifBtn) {
-          gifBtn.addEventListener('click', function () {
-            showGifs = !showGifs;
-            gifBtn.setAttribute('aria-pressed', String(showGifs));
-            document.querySelectorAll('.gif-preview-slot').forEach(function (slot) {
-              slot.classList.toggle('hidden', !showGifs);
-            });
-            if (gifDot) {
-              gifDot.className = showGifs ? 'w-1.5 h-1.5 rounded-full bg-sage' : 'w-1.5 h-1.5 rounded-full bg-umberFaint';
-            }
-            if (gifLabel) {
-              gifLabel.textContent = showGifs ? 'GIF Previews: On' : 'GIF Previews: Off (Text)';
-            }
-          });
-        }
       }
 
       // =========================================================================
@@ -1582,7 +1552,7 @@
           const shapeId = SHAPES[shapeIdx];
           world = Sim.createWorld(seed, {
             shapeId: shapeId,
-            startChapter: 2,
+            startChapter: 1,
             curriculumEnabled: true,
             regimeIdx: 0
           });
@@ -1591,6 +1561,13 @@
             enableFrustration: true,
             coastingBoundedJolt: true
           });
+          // Honestly fast-forward from blank slate through Ch.1 coaching + 2 Ch.2 solves
+          // so visitors immediately see purposeful pushing and a live touch silhouette.
+          let warmSteps = 0;
+          while (warmSteps < 4000 && (world.chapter < 2 || world.goalsScored < 8)) {
+            Sim.stepEpisode(world, agent, Sim.DT);
+            warmSteps++;
+          }
           if (btnShape) btnShape.textContent = 'Shape: ' + shapeId;
         }
 

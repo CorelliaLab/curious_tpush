@@ -12,20 +12,6 @@ DEPTH 01 // VISUAL ABSTRACT
 
 Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?
 
-516 HELD-OUT RUNS (K1–K5)
-
-•
-
-K1, K2 & K3 PASSED
-
-•
-
-K4 KILLED
-
-•
-
-K5: 2 LOAD-BEARING PILLARS, 3 PRUNE CANDIDATES
-
 Paper
 
 PDF ↗
@@ -70,7 +56,7 @@ What Emerged Without Demonstrations
 
 ## Four signature behaviors from real zero-oracle runs
 
-With zero human trajectories, zero shape vertices, and zero force sensors, the factorized controller learns through graduated coaching drills and local contact kinematics. Click any card to jump directly to that chapter in the narrated walkthrough.
+With zero human trajectories, zero shape vertices, and zero force sensors, the factorized controller learns through graduated coaching and local contact kinematics. Click any card to jump to that chapter in the narrated video.
 
 01 // COACHING & PATHING
 
@@ -121,6 +107,20 @@ Our early prototype hid six subtle simulator shortcuts. See how we excised them,
 ## Did it cheat? Kill criteria, audits & dead ends
 
 Rigor is instrumental: after freezing our 10-demo exploratory prototype, a 69-source audit caught six hidden helpers (L1–L6). We stripped them out, enforced automated Static Leak Guards, and ran five pre-registered kill tests across 516 held-out simulation runs plus native Chipmunk2D.
+
+516 HELD-OUT RUNS (K1–K5)
+
+•
+
+K1, K2 & K3 PASSED
+
+•
+
+K4 KILLED
+
+•
+
+K5: 2 LOAD-BEARING PILLARS, 3 PRUNE CANDIDATES
 
 Launch Live K2–K5 Lab
 
