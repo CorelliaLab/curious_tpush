@@ -1,255 +1,319 @@
-# The Open Perspective, interactive: a template
+# Open Perspective Template v3 (`OPEN_PERSPECTIVE_TEMPLATE.md`)
 
-*How to make an Open Perspective as one interactive web page with live simulations, written in plain language. This is the format of [Five Fields in 2D](https://corellialab.github.io/five_fields/). It replaces the paper-first format of [slugbot's PERSPECTIVE_TEMPLATE.md](https://github.com/CorelliaLab/slugbot/blob/main/PERSPECTIVE_TEMPLATE.md) as the default. The honesty, credit, reference and licence rules from that template still apply. They are repeated below where they fit.*
+*A reusable specification for building **progressive-depth, interactive Open Perspective research artifact pages**. Version 3 adopts the **Warm Archival Survey** visual design and three-layer depth architecture (`01 / Surface`, `02 / Verification`, `03 / Formalism`) while carrying forward all scientific, epistemic, reproducibility, agent-readability, media, and attribution standards established in v1–v2 ([Five Fields in 2D](https://corellialab.github.io/five_fields/), [Slugbot](https://github.com/CorelliaLab/slugbot/blob/main/PERSPECTIVE_TEMPLATE.md), and [Curious Manipulation in 2D](https://corellialab.github.io/curious_tpush/)).*
 
-**For agents: read this whole file before you start, and follow it.**
-
----
-
-## 0. Carry this template forward (required)
-
-Every new perspective must ship with this template, so the next one can be built the same way.
-
-1. Copy **this file** (`OPEN_PERSPECTIVE_TEMPLATE.md`) into the root of the new perspective's repo, unchanged except for the "Changes to the template" log at the bottom.
-2. Copy the **starter kit** in [`template/`](template/) into the new repo's root. It contains `site/index.html` (a page skeleton with every section), `site/style.css`, `site/lib/nb.js`, `site/lib/toc.js`, `site/lib/theme.js`, a demo sim (`site/sims/demo_model.js`, `site/sims/demo.js`), a demo runner (`tools/run_demo.js`), the text-version builder (`tools/page_to_md.py`), the Pages workflow (`.github/workflows/pages.yml`), the text-version check (`.github/workflows/text-version.yml`) and the two licence files (update the copyright line). Replace the demo with your own sims, and keep the rest.
-3. If you improve the format while building, change the template (this file and `template/`) in the new repo too, and add a line to "Changes to the template" at the bottom. Then the next perspective inherits the improvement.
-4. The page footer links to the template file in its repo.
+**For agents: read this entire file before you start, and follow it.**
 
 ---
 
-## 1. What it is
+## 0. Carry This Template Forward (Required)
 
-An **Open Perspective** shares an early research idea as a runnable package that the next person, or their AI agent, can pick up. It is not a preprint and makes no claim of novelty.
+Every new Open Perspective must ship with this template so the next project—or another coding agent—can build and extend the format consistently:
 
-The **interactive** form puts the argument and the evidence on one web page that reads like a paper, but:
-
-- **Each section can be read on its own.** A reader can jump in, take what they want, and leave, without sitting through the whole thing.
-- **The simulations are the point.** Each claim sits next to a live sim with sliders, so readers can check it with their own eyes.
-- **Plain language first.** Clarity matters more than anything else. Use short sentences and everyday words. Define each technical term the first time it matters, and give the technical name in brackets after the plain words: "keep learning while they work (online learning, or plasticity)".
-- **Honest results.** The rules for success and failure are written down before the code. Negative results are reported as plainly as positive ones.
-- **Minimal UI effort.** Use plain HTML, CSS and JavaScript with no build step and no framework. Spend the effort on the sims and the writing.
+1. Copy **this file** (`OPEN_PERSPECTIVE_TEMPLATE.md`) into the root of the new repository, unchanged except for adding an entry under **Changes to the template** at the bottom if you improve the format.
+2. Include the text-version builder (`tools/page_to_md.py`), the GitHub Pages workflow (`.github/workflows/pages.yml`), and both licence files (`LICENSE` for code, `LICENSE-DOCS.md` for prose/figures/media).
+3. If you archive an older skin or frontend, place it in `archive/` (e.g., `archive/v2_perspective/`) with its corresponding archived template file intact.
+4. Link to `OPEN_PERSPECTIVE_TEMPLATE.md` in the page colophon footer and `README.md`.
 
 ---
 
-## 2. Page structure, in order
+## 1. Core Philosophy, Epistemic Framing & Progressive Depth
 
-The skeleton in `template/site/index.html` has every one of these sections with `TODO` placeholders.
+An **Open Perspective** shares an early research idea as a runnable, inspectable package that another person—or their AI agent—can poke, verify, fork, or refute. It is **not** a polished preprint and makes no exaggerated claims of novelty.
 
-1. **Title block** (`<header class="title" id="top">`)
-   - A short, catchy **title**.
-   - A **subtitle that is a question** telling a stranger why to care, in plain words. Example: "How do robots keep learning after they ship?"
-   - A small grey line: "An interactive paper with live simulations".
-   - A byline with the authors, the full date, a code link and the issues link (see section 6).
-   - A **status badge**, one line, updated after every verdict.
-   - The browser tab title is the title plus the question.
-2. **In short.** Four to six plain sentences: the idea, where it comes from, how it was tested, what came out, and the lead. Put technical terms here, in brackets after the plain words. End by telling readers that every section stands alone and how to use the ☰ menu.
-3. **Key takeaways.** A short bullet list, news-article style, right after "In short". Each bullet starts with a bold one-line finding, followed by one or two plain sentences and a link to the stage that shows it. Include the negative results. End with a link down to "What we learned".
-4. **The design at a glance.** A block diagram of the system near the top (see section 4).
-5. **Words used on this page.** A glossary. Always include *whiff*, *kill* and *seed*, plus every term a newcomer would trip on. If a word could be misread (readers have misread "kill" as "skill"), say it the correct way first, then say you will use a rewording for clarity.
-6. **The short answer.** The verdict in one line, a few bullets, and a table with one row per stage: question, answer (Pass / Kill / Not run), and a link.
-7. **The idea being tested.** The idea in plain words. Use at most one equation, with every symbol explained in a note under it.
-8. **How we tested it.** Pre-registration, seeds, the tuning budget, and what a toy world can and cannot show.
-9. **The tests.** One `h3` per stage (see section 3).
-10. **What we learned.** A plain-language discussion at the bottom: what we set out to test, what held up, what did not, why, what it suggests, and how far to trust it. It is a discussion, not a final verdict, and should say so.
-11. **What would come next.** Numbered open questions, clearly marked as not run and not approved.
-12. **The original plan** (optional). The plan as first written, folded into a `<details>` box, so readers can see what changed.
-13. **References.** Numbered, each with a DOI or URL and a tag for how it was read (see section 7).
-14. **Footer.** Authors and AI credit, the full date, the licences, and a link to this template.
+### Guiding Principles
+- **Honest epistemic framing ("evaluate it for yourself"):** Multi-field and AI-assisted codebases can hide subtle bugs or interactions. Frame the work as **what we intended to build and test**—never as settled truth—and place every automated leak guard, negative result, kill test, and raw output in plain sight.
+- **Plain language on the surface; full density where it belongs:** Lead with clear, jargon-free sentences on `01 / Surface`, defining technical terms in brackets on first use (e.g., *"keep learning while they work (online learning)"*). Reserve equations, statistical tables, and literature lineage for `03 / Formalism` and any companion PDF paper.
+- **The live simulation is the evidence:** Whenever possible, let readers interact directly with the **real shared model** (`sim.js` / `*_model.js`) rather than a mocked toy animation.
+- **Honest results:** Pre-register pass (*whiff*) and fail (*kill*) criteria before running held-out seeds. Report killed hypotheses and neutral modules as plainly as wins.
+- **Zero-build page shell:** All page layout, Tailwind styling config, custom CSS, and UI wiring live inside one self-contained `index.html` with no bundler or build step.
+
+### Three-Layer Progressive Depth Architecture
+
+Visitors land on a calm, visual, interactive surface and can switch depths without losing context via the sticky top bar or desktop right-margin scrubber:
+
+| Depth | Label | Purpose | Target Audience |
+| :--- | :--- | :--- | :--- |
+| **01** | `01 / Surface` | **Visual abstract:** epistemic framing, chapter-synced narrated summary video, 4 clickable behavior/finding cards (with optional toggleable GIF previews), and a live interactive "Feel-It" sandbox. | Everyone (first 60 seconds) |
+| **02** | `02 / Verification` | **Technical rigor ("Did it cheat?"):** falsifiable kill-gate ledger (including at least one honest `KILLED` dead end), static leak & generalization audits, links to full-screen labs, and honest discussion (*What we learned* / *What would come next*). | Skeptical reviewers & engineers |
+| **03** | `03 / Formalism` | **Academic specification:** white-box pipeline & control block diagram, formal objective equation (every symbol defined), 95%-CI evaluation & ablation tables with data-rendered figures, plain-language glossary, literature lineage, verified references with read-status tags, PDF link, and one-click BibTeX. | Researchers & replicators |
 
 ---
 
-## 3. Each stage (test)
+## 2. Visual Design System (Warm Archival Survey)
 
-Every stage follows the same pattern, so readers always know where to look:
+### Palette
+Configure via inline `tailwind.config`:
 
-1. **`h3` with a plain title**, e.g. "Stage 6 · Gusts, then rocks, then gusts again".
-2. **"In one paragraph" box**: the question, then **Answer: Pass / Kill / pending** in bold, then two or three plain sentences on why. A reader who stops here should have the whole story.
-3. **Why this test**, in a short paragraph of plain words.
-4. **The live sim** (`<div class="sim" id="sim-...">`), followed by a caption: `<b>Sim N. Short title.</b>` and what each panel shows. The table of contents takes the sim's name from this caption.
-5. **"Things to try"**: a numbered list. Each item is a bold instruction, then what the reader will see. Use this to walk the reader through the result in the sim itself.
-6. **Details folded away**: `<details class="more">` boxes for what was written down in advance (whiff and kill rules) and for the numbers (tables with 95% ranges, the frozen commit, the runner and the data file).
-7. **Verdict boxes**: `box-whiff` (green edge) for a pass and `box-kill` (red edge) for a kill. Each gives the rule, the number with its interval, and one plain sentence on what it means. Say plainly when a pass is not new: "Not new: the learning law is the classic one with a bump sensor added."
+```js
+colors: {
+  linen:      '#F6F1E7', // Page background
+  linenCard:  '#FDFBF7', // Elevated card / canvas background
+  linenAlt:   '#EFE8DA', // Secondary bands, table headers, active pills
+  sand:       '#E3D9C6', // Hairline borders & dividers
+  espresso:   '#26211B', // Primary ink, active nav pills, primary CTAs
+  umber:      '#6E655A', // Body copy & secondary labels
+  umberFaint: '#9B8F80', // Metadata dividers, crosshairs, muted captions
+  terracotta: '#C8643B', // Primary accent, active chapter, killed gates
+  ochre:      '#B58438', // Secondary accent, fine alignment / formalism tag
+  sage:       '#4D7A62'  // Positive status (PASSED / VERIFIED), goal states
+}
+```
 
----
+*Theme note:* v3 defaults to its signature **light Warm Archival Linen** aesthetic (no mandatory dark mode) so archival ink, hairlines, and survey grids stay calm and legible. Any embedded canvas should render in harmonious warm archival tokens (`#FDFBF7` / `#F6F1E7` ground, `#26211B` ink, `#C8643B` terracotta pusher/alert, `#4D7A62` sage goal/memory, `#B58438` ochre paths/accents) rather than jarring neon dark boxes.
 
-## 4. Figures and simulations
+### Typography (Google Fonts with graceful system fallbacks)
+- **Display / Headings (`font-serif`)**: `'Newsreader', Georgia, serif` (400, 500, italic)
+- **Body / UI (`font-sans`)**: `'Plus Jakarta Sans', system-ui, sans-serif` (400, 500, 600)
+- **Metadata / Telemetry / Code (`font-mono`)**: `'JetBrains Mono', ui-monospace, monospace` (400, 500)
 
-**Block diagram (Figure 0).** Draw it as inline SVG in the style of textbook diagrams (LSTM cell, Transformer, model-reference adaptive control):
-
-- clean rounded boxes, colored by **role** (classes `slow`, `fast`, `mem`, `gate`, `world`);
-- every arrow labeled with the **signal** it carries;
-- summing and comparison junctions drawn as circles (⊕, ⊗);
-- a dashed boundary around the agent;
-- each block tagged with the stage that tests it;
-- a key under the figure.
-
-The caption says how to read it and how the design compares with the standard one in the field. On phones the diagram scrolls sideways inside its own box; the page itself never does.
-
-**Every sim:**
-
-- **A color key above the canvases, always.** Any color in a sim or chart must be named on screen (`NB.legend`). Strip charts draw a color swatch beside each line's label. Name lines directly at their ends where it helps.
-- **Agent toggles.** When a sim shows several agents, give each a checkbox ("Agents shown"). Show only the main agent by default. The key, the lines and the readout follow what is shown. All agents keep running in the same world, so they stay comparable.
-- **Sliders and selects** for the parameters a reader would want to try (`NB.slider`, `NB.select`, `NB.check`), plus **Reset** and **New seed** buttons. Offer a manual control where it helps, e.g. "Next world now".
-- **A readout line** with the seed, the time and the key numbers.
-- **Run only while visible** (`NB.whenVisible`), and size canvases to the screen (`NB.fit`).
-- **Side by side when comparing.** When the point is "A beats B", put A and B in the same world with the same seed.
-- **No hidden patterns.** If the world changes over time, offer a random schedule (random order and random timing) and use it for the results, so an agent cannot learn the schedule itself.
-
-**Model files are shared.** Each sim has a `*_model.js` with no drawing code (UMD: `module.exports` in Node, `window.X` in the browser). The page view and the Node runner both load it, so every number on the page comes from the same code as the sliders. Use seeded random number generators, one stream per source of randomness, so different agents on the same seed meet the same world.
+### Signature Surface Treatments
+- **`.survey-grid`**: 32 px × 32 px faint (`rgba(38, 33, 27, 0.04)`) coordinate grid for interactive canvases.
+- **`.crosshair-box`**: Subtle monospace `+` registration ticks at top-left (`top: -6px; left: -4px`) and bottom-right (`bottom: -6px; right: -4px`) on major media and instrument containers.
+- **`.layer-section`**: Gentle `0.26s ease-out` fade-and-slide (`translateY(6px) -> 0`) when switching depths.
 
 ---
 
-## 5. Pre-registration and honest reporting
+## 3. Page Shell & Navigation
 
-- **Write the rules first.** Before any code for a stage, commit its question, arms, measures, tuned knobs, whiff (pass) rule and kill rule into the page. The commit message says so.
-- **Seeds:** tuning seeds (e.g. 101–110) and evaluation seeds (e.g. 1–30) never overlap. Freeze the code and tuned values in a commit *before* running the evaluation seeds, and name that commit on the page.
-- **Equal tuning budget:** every tuned arm gets the same number of values of one knob. Report when the best value is at the edge of the grid.
-- **Strong baselines:** compare against the classic method, tuned as carefully as the new one. Include an "oracle" (told the hidden truth) to show the best any method could do.
-- **Intervals:** report 95% ranges (t-intervals over seeds) and paired differences. A difference counts only if its range excludes zero.
-- **Report every verdict** on the page, in the "In one paragraph" box, the short-answer table, the status badge and the key takeaways. Kills are written as plainly as passes.
-- **Label exploratory numbers.** Anything measured after the run, or not pre-registered, is labeled "exploratory, not pre-registered".
-- **Bounded stages.** Each new stage says in advance that it is one stage, and what happens next whether it passes or fails.
-- **Every number** in the text comes from a runner in `tools/` that writes `site/data/*.json`. No hand-edited figures or numbers.
-- **No invented facts.** Mark human-only information as `TODO(author)` until the author fills it in. Never invent names, affiliations or results.
-
----
-
-## 6. Credit, contact and licences (from the slugbot template)
-
-- **Byline:** `Von Simmons with Claude` (or the actual authors). Put the model, the effort setting and the AI's role in the footer, e.g. "Claude Opus 5.5 (Anthropic), AI collaborator: simulations, sweeps, drafting and site, at low reasoning effort".
-- **Contact:** if the author is an independent researcher, say so, and make the repo's **issues page** the contact point. Make sure issues are enabled.
-- **Who did what:** the human brings the idea, the direction, the judgments and the decisions. The AI brings the implementation and drafting. Say this in plain words, consistently in the README and on the page.
-- **Commits** can carry `Co-Authored-By` trailers.
-- **Licences:** code MIT (`LICENSE`); text, figures and media CC BY 4.0 (`LICENSE-DOCS.md`). Confirm the idea is the author's to release. Credit third-party material, and prefer links and embeds over copies.
-- **Dates:** the full release date (month, day, year) appears in the byline and the footer.
+1. **Sticky Top Header (`<header>`)**:
+   - Left: `{{AUTHORS_OR_LAB}} // {{ARCHIVE_ID}}` (e.g., `V. SIMMONS & GEMINI // ARCHIVE 04`).
+   - Right: Three pill buttons (`01 / Surface`, `02 / Verification`, `03 / Formalism`) using `data-depth-target="surface|verification|formalism"`.
+2. **Desktop Right-Margin Depth Scrubber (`<aside class="hidden xl:flex">`)**:
+   - Fixed vertical rail on the right edge mirroring the 3 depths with animated tick widths (`w-4 h-[1.5px]` active vs. `w-2 h-[1px]` inactive).
+3. **Shared Hero Header (Persistent above all 3 depths)**:
+   - Coordinate line: `{{FULL_DATE}} • ARTIFACT: {{ARTIFACT_SLUG}} / DEPTH 0X // {{DEPTH_SUBTITLE}}` (updates dynamically on depth switch).
+   - `<h1>` Title + 1-sentence driving **plain-language question** (matching `<title>`).
+   - Compact **status line** updated after every verdict (e.g., `5 of 5 kill tests evaluated · K1/K2/K3 passed · K4 killed · K5 audited`).
+   - **Direct Resource Pills** (3–5 crisp rounded pills):
+     - `Paper (PDF)` → companion PDF (`target="_blank" rel="noopener noreferrer"`).
+     - `Repository {{ORG}}/{{REPO}}` → GitHub repo link.
+     - `Live Lab ({{SIM_LABEL}})` → full-screen interactive technical lab.
+     - Optional: `Survey (PDF)`, `Agent Text (PERSPECTIVE.md)`.
+4. **Deep-Linking via URL Hash**:
+   - Support `#surface`, `#verification`, `#formalism` (plus any section anchor like `#k4` or `#video`) so links from `README.md`, papers, or issues open the right depth automatically.
+5. **Colophon Footer (`<footer>`)**:
+   - Authors & AI collaborator role/model, full release date, GitHub Issues contact link, MIT (`LICENSE`) + CC BY 4.0 (`LICENSE-DOCS.md`), link to `PERSPECTIVE.md` ("Text version for AI agents"), link to `OPEN_PERSPECTIVE_TEMPLATE.md`, and link to archived earlier skins if present.
 
 ---
 
-## 7. References
+## 4. Section-by-Section Blueprint & Swap-In Guide
 
-- Number the references in a list at the bottom (`<li id="ref-key">`). Cite them in the text as `<sup class="cite"><a href="#ref-key">[n]</a></sup>`, and keep the numbers in order of the list.
-- Give each a DOI or URL, plus a small tag for how it was read: `[full]`, `[partial]`, `[abstract]`, `[survey]` (taken from an earlier survey) or `[memory]` (recalled, not re-read).
-- Every reference must exist. Check DOIs against the doi.org handle registry when the network allows. If a companion paper has a `refs.bib` and `check_refs.py`, run the checker.
-- Link a companion paper (if any) from the byline and the reference list, and keep its source in the repo.
+### Depth 01: `01 / Surface` (`#layer-surface`)
 
----
-
-## 8. The text version for agents (`PERSPECTIVE.md`, required)
-
-The page is built for people, and an agent reads it poorly: the sims are code, the numbers sit in fold-out boxes, and the diagram is a picture. So every perspective also ships **`PERSPECTIVE.md`** at the repo root: the whole perspective as plain markdown. An agent can fetch this one file by its link without cloning the repo.
-
-- **Generate it from the page; never write it by hand.** Run `python3 tools/page_to_md.py` after every change to `site/index.html`, and commit both together. The script uses only the Python standard library. It converts every section, table, folded-away box, verdict and reference. For each sim it writes a link to the live page and to the sim's source files.
-- **Mark up the page so the conversion is complete:**
-  - `<meta name="op:site">` and `<meta name="op:repo">` in `<head>` (the live URL and the repo URL);
-  - `data-src="sims/x.js sims/x_model.js"` on each `<div class="sim">`, naming its source files;
-  - a `<div class="md-only">` next to every figure, describing it in words (every block and every labeled arrow). It is hidden on the page and kept in the text version.
-- **CI checks it.** `.github/workflows/text-version.yml` runs `python3 tools/page_to_md.py --check` on every push and fails if `PERSPECTIVE.md` is out of date. It does not block the Pages deploy.
-- Link it from the page footer ("Text version for agents and readers without a browser") and as the first row of the README's file table ("Agents: start here").
-
-## 9. Navigation and layout
-
-- **☰ menu, top right**, fixed and reachable from anywhere (`lib/toc.js`). Its first entry is **"In short"**, which scrolls to the very top of the page. Headings are numbered, and every simulation is listed and marked **▶** so readers can jump straight to it. The menu closes on a click, a click outside, or Escape.
-- **Light/dark toggle** fixed right under the ☰ button (`lib/theme.js`, loaded in `<head>`), with a pixel-art moon or sun icon showing the mode a click switches to. It defaults to the system setting and remembers the reader's choice in their browser. Draw every sim, legend and diagram with the colour tokens (`var(--ink)`, `--c1`, `--b-fast`, ...), never fixed colours, so both modes read well; sims read the tokens each frame, so they switch live.
-- **Side contents column** on wide screens (1180 px and up), with the section in view highlighted.
-- **Notebook feel:** prose, grey "cells" for boxed content, `details.more` for anything long, and figures with captions. Serif body text and sans-serif UI, a calm palette, and dark mode through the colour tokens in `style.css`.
-- **Phone check:** no sideways scrolling of the page at 390 px. Sims stack into one column.
+1. **Compact Epistemic Note**:
+   - A warm `bg-linenAlt/55 border border-sand` callout stating plainly that the work is presented as *what we intended to build and test — evaluate it for yourself*, alongside a concise 3–4 sentence **In Short** summary.
+2. **Top Hero Summary Video Module (`#summary-video-section`)**:
+   - **Metadata Bar**: Terracotta dot + `SUMMARY // {{VIDEO_SUBTITLE}}` on the left; dynamic `#reel-chapter-badge` + link to `site/media ↗` on the right.
+   - **HTML5 `<video id="summaryVideo">`**:
+     - `controls playsinline preload="metadata" poster="site/media/poster.jpg"`
+     - Provide relative `site/media/<name>.mp4` (and optional raw GitHub fallback `<source>`) plus a synced English `<track kind="captions" src="site/media/<name>.vtt" srclang="en" label="English" default>`.
+     - Include `#video-error-banner` (hidden by default) shown only if all sources fail, linking to the repo's media folder.
+   - **4 Always-Visible Chapter Jump Buttons**:
+     - Grid (`grid-cols-2 sm:grid-cols-4`) directly below the video with `data-video-chap="0..3"` and `id="chap-pill-0..3"`.
+     - Clicking seeks `summaryVideo.currentTime` to `VIDEO_CHAPTERS[idx].start` and plays; native `timeupdate` keeps the active pill and header badge in sync.
+3. **4-Card Breakdown ("What Emerged...")**:
+   - 2×2 grid (`grid-cols-1 sm:grid-cols-2`) explaining the 4 key behaviors/findings in plain language.
+   - Each card has `data-card-chap="0..3"`, `role="button"`, `tabindex="0"`, and a subtle `MM:SS • Jump to video ↗` cue; clicking or pressing `Enter`/`Space` smoothly scrolls to `#summary-video-section` and seeks to that chapter.
+   - *Optional GIF Previews Toggle:* When the project ships 4 looping behavior GIFs (Section 8), you may embed each GIF inside its matching card and optionally expose a compact toggle button on the section header (`GIFs: On / Off`) so readers (or authors during prototyping) can switch between visual cards and clean text-only cards.
+4. **Interactive "Feel-It" Sandbox (`#sandbox-wrapper`)**:
+   - **Header**: Title + 1-sentence instruction + **3–4 compact controls max** (e.g., `Trigger Gust / Nudge`, `Touch-Only / Blindfold Toggle`, `Shape Toggle`, `Reset`).
+   - **Canvas (`#sandboxCanvas`)**: Wrapped in `.crosshair-box` + `.survey-grid` with `data-src="..."` naming its source files for `PERSPECTIVE.md`. Must support mouse and touch (`touch-action: none`).
+   - **Floating Status Pill**: Top-left micro-note showing the live regime/mode (and a clear `REAL ENGINE` or `ILLUSTRATIVE SANDBOX` badge—see Section 5).
+   - **Minimal Telemetry Footer**: 2–3 live metrics on the left + 1-line interaction hint on the right.
+5. **Bottom Transition Card**:
+   - Warm `bg-linenAlt/45` card introducing `02 / Verification` ("Did it cheat?...") with direct buttons to `02 / Verification →` and `03 / Formalism →`.
 
 ---
 
-## 10. Repo layout
+### Depth 02: `02 / Verification` (`#layer-verification`)
+
+1. **Header**: Title (`Did it cheat? Kill criteria, audits & dead ends`), 2-sentence framing on instrumental rigor and pre-registration, and a primary CTA button to the full-screen technical sim or evaluation suite.
+2. **Kill-Gate Ledger (`grid-cols-1 md:grid-cols-2`)**:
+   - Document every pre-registered kill test (K1..KN):
+     - **Passed / Verified gates (`PASSED` / `VERIFIED` in `text-sage`)**: `bg-linenCard border-sand` cards showing the hypothesis, pre-registered rule, and 2 monospace proof metrics (with 95% CIs or exact counts) in the card footer.
+     - **Killed dead-end gates (`KILLED` in `text-terracotta`)**: Tinted `border-terracotta/40 bg-terracotta/[0.04]` cards explicitly documenting refuted hypotheses or archived branches. *Always include at least one honest dead end or pruned candidate if any failed.*
+     - **Audited / Mixed gates (`AUDITED` in `text-ochre`)**: Clearly separate load-bearing pillars from statistically neutral prune candidates.
+3. **Static Leak, Oracle & Generalization Audit Box**:
+   - Structured `AUDIT 01 // ...`, `AUDIT 02 // ...` rows detailing excised simulator leaks, automated static token guards, seed isolation (tuning vs. held-out), and explicit remaining assumptions (what the simulator *cannot* prove).
+4. **Full-Screen Interactive Labs & Exploratory Archive**:
+   - Compact 2×2 card grid linking to the full-screen live labs (`K2-thru-K5/`, `K2_pymunk_port/`, `K1_leak_excision/`, frozen `demos/`). **Never nest `<a>` inside `<a>`.**
+5. **Honest Discussion ("What We Learned" & "What Would Come Next")**:
+   - Concise synthesis of what held up, what failed, how far to trust the numbers (clearly framed as a discussion, not a final verdict), plus numbered open questions explicitly marked *not run, not approved*.
+6. **Layer Navigation Footer**: `← 01 / Surface` and `03 / Formalism →`.
+
+---
+
+### Depth 03: `03 / Formalism` (`#layer-formalism`)
+
+1. **Header**: Title, 1-sentence summary, and two action buttons: `Read Paper (PDF) ↗` and `Copy BibTeX & Spec` (`#btn-copy-bib`).
+2. **White-Box Architecture Card & Control Block Diagram**:
+   - 4-column (`lg:grid-cols-4`) pipeline breakdown (`01 // ...` through `04 // ...` with the final action/output stage styled in inverted `bg-espresso text-linenCard`).
+   - **Formal Objective / Update Block**: Monospace formula box (`bg-linenAlt`) with **every symbol defined** right below it.
+   - **Textbook Inline SVG Block Diagram (optional, recommended for multi-module controllers)**: Clean rounded boxes colored in archival tones, labeled signal arrows, dashed agent boundary, kill-test tags on each block, plus a hidden `<div class="md-only">` text description so `PERSPECTIVE.md` captures every block and arrow.
+3. **Evaluation & Ablation Tables + Data-Rendered Figures**:
+   - Header bar stating exact held-out seed range, run count, and runner/JSON path (`benchmark_results.json`).
+   - Clean monospace tables reporting 95% *t*-confidence intervals and paired differences (`Full − Arm ± 95% CI`). Highlight proven load-bearing rows in `bg-sage/[0.08]` and killed/pruned rows in `text-terracotta`.
+   - Embed data-rendered PNG figures (`site/figures/*.png`) directly generated by scripts in `tools/` (never hand-edited numbers) with `<div class="md-only">` summaries.
+4. **Plain-Language Cross-Disciplinary Glossary**:
+   - Compact table translating every key term into everyday words—always including **whiff**, **kill** (noting it is not *"skill"*), **seed**, and **oracle / leak**.
+5. **Literature Lineage, Novelty Check, References & Citation**:
+   - **Lineage & Novelty Check card**: Plainly state what prior work the project descends from and explicitly note which mechanisms are classic rather than novel.
+   - **BibTeX card**: `<pre id="bibtex-source">` wired to the `Copy BibTeX & Spec` button.
+   - **Verified References list**: Numbered list with DOIs/URLs and read-status tags (`[full]`, `[partial]`, `[abstract]`, `[survey]`, `[memory]`, `[direct predecessor]`). Zero invented entries.
+6. **Layer Navigation Footer**: `← 02 / Verification` and `01 / Surface ↑`.
+
+---
+
+## 5. Shared Engine & Simulation Rules
+
+- **Prefer the real shared UMD model:** If the project has a JS/WASM model (`sim.js` or `*_model.js` using UMD `module.exports` / `window.X`), load that **exact** script in `index.html` so the `01 / Surface` interactive sandbox runs the identical controller and physics verified by the Node benchmark runner.
+- **Explicitly label illustrative sandboxes:** If the real backend is Python/C-only and cannot run in the browser, you may build a lightweight 60 FPS toy sandbox on `01 / Surface`, **provided** it carries a visible badge/caption saying `ILLUSTRATIVE SANDBOX` and links directly to the real verification code or recorded replays.
+- **Performance & lifecycle:** Pause or skip `requestAnimationFrame` work whenever `activeDepth !== 'surface'` (or when off-screen). Size canvases cleanly to `devicePixelRatio` on init, on `window.resize`, and via `requestAnimationFrame` whenever switching back to `surface`.
+- **No hidden schedules:** Use seeded PRNGs and randomized regime schedules for all evaluation metrics so an agent cannot memorize fixed switch timings.
+
+---
+
+## 6. Pre-Registration & Honest Reporting
+
+1. **Write rules first:** Commit each test's question, arms, metrics, whiff (pass) rule, and kill rule before running held-out seeds.
+2. **Strict seed isolation:** Tuning seeds and held-out evaluation seeds must never overlap. Freeze code and hyperparameters in a commit before running held-out seeds, and name the runner and JSON output on the page.
+3. **Equal tuning budget & strong baselines:** Tune baselines with the same rigor as the proposed method; include an oracle upper bound when helpful.
+4. **Statistical intervals:** Report 95% *t*-intervals over seeds and paired differences. Claim a lift only when the 95% CI excludes zero.
+5. **Label exploratory numbers:** Mark any post-hoc or non-pre-registered metric as *"exploratory, not pre-registered"*.
+6. **Zero invented facts:** Every number on the page must trace to a runner script and JSON file in the repo. Use `TODO(author)` for missing human-only details; never fabricate metrics, dates, affiliations, or citations.
+7. **Honest novelty double-check:** Explicitly acknowledge prior literature when components are classic rather than new.
+
+---
+
+## 7. Text Version for AI Agents (`PERSPECTIVE.md`, Required)
+
+A browser page with interactive canvases and hidden depth tabs is awkward for AI agents and terminal readers. Every Open Perspective **must** ship `PERSPECTIVE.md` at the repository root—auto-generated from `index.html`, never written by hand.
+
+- **Regenerate after every edit to `index.html`:** Run `python3 tools/page_to_md.py` (standard library only) and verify with `python3 tools/page_to_md.py --check`.
+- **Required HTML markup for complete extraction:**
+  - `<meta name="op:site" content="https://...">` and `<meta name="op:repo" content="https://...">` in `<head>`.
+  - `data-src="path/to/sim.js ..."` on every interactive sandbox/simulation container so `PERSPECTIVE.md` emits a link to the live page and source files.
+  - `<div class="md-only">` next to every SVG diagram or data figure describing its blocks, arrows, or key numbers in plain text (hidden on screen via CSS, preserved in `PERSPECTIVE.md`).
+- **v3 multi-depth requirement:** `tools/page_to_md.py` **must** traverse all three depth sections (`#layer-surface`, `#layer-verification`, `#layer-formalism`) even though two carry `class="hidden"` in the browser DOM, outputting structured Markdown headings for all three depths, all kill-gate cards, all tables, all glossary rows, all references, and the BibTeX block.
+- Link `PERSPECTIVE.md` from both the page footer and the top of `README.md` ("AI agents, start here").
+
+---
+
+## 8. Narrated Walkthrough Videos, Clean Voiceover & Looping Behavior GIFs (Optional)
+
+An Open Perspective can pair `01 / Surface` with a calm, ~2–3 minute narrated video (`#summary-video-section`) plus 4 short looping GIFs of standout agent behaviors (used in the 4-card breakdown and near the top of `README.md`).
+
+### Visual & Editorial Style (Disney Research / ETH Zürich pattern)
+- **Audio-first timeline locking:** Synthesize every spoken segment *first*, measure its exact duration, and size each scene from those durations plus natural pauses (`0.5–0.8 s` between sentences, `1.8 s` for quiet chapter title cards). Never rush narration to fit fixed clip lengths.
+- **Calm, measured voiceover:** Use a warm, steady neural voice slightly slowed down (e.g., `edge-tts` `en-US-BrianNeural` at `--rate="-6%"`, with ~1 s polite pause + retry backoff between calls). State kills, neutral ablations, and caveats as calmly and plainly as passes.
+- **Uncluttered motion & dense trails:** Capture states at `2×–3×` real time with dense ring-buffer trails (every 2–3 ticks) so curves stay smooth. Separate acts with clean chapter divider cards and crisp side-by-side labels.
+- **Web-streamable MP4 + captions:** Encode as `1280×720` @ `30 FPS` `H.264` (`yuv420p`, `crf 22–23`) + `48 kHz` stereo `AAC` (`128 kbps`) with `movflags=+faststart`, a crisp `poster.jpg`, and synced English WebVTT captions (`<track kind="captions" ... default>`).
+
+### Ensuring Clean, Pop-Free Voiceover Audio (Critical PyAV / FFmpeg Checklist)
+When assembling narrated videos programmatically with `PyAV` (`av`) and `Pillow`, one FFmpeg memory-alignment quirk will corrupt the voiceover if overlooked:
+
+1. **Slice resampled PCM planes to exact byte counts (`[: out_f.samples * 2]`).** FFmpeg aligns audio buffers to SIMD boundaries, so `bytes(out_f.planes[0])` is often longer than `out_f.samples * bytes_per_sample` (e.g., 128 trailing zero bytes per 24 ms MP3 frame). Appending the un-sliced buffer injects ~40 short silence dropouts per second—making the narrator sound like they are speaking through a spinning fan. Always slice strictly to `bytes(out_f.planes[0])[: out_f.samples * 2]` (for `s16` mono).
+2. **Apply 5 ms anti-pop micro-fades on every clip.** Linearly ramp the first and last `240` samples (5 ms at 48 kHz) of each synthesized segment from/to zero so joins never click.
+3. **Feed exact `frame_size` chunks into AAC.** Pad the master PCM buffer with trailing silence to a multiple of `astream.codec_context.frame_size` (`1024` samples), increment `af.pts` cleanly by `chunk_samples`, and zero-pad only if `af.planes[0].buffer_size > len(chunk)`.
+4. **Run a post-encode audio continuity audit before shipping.** Decode the final `.mp4` back via `PyAV` and verify:
+   - `|video_duration − audio_duration| < 0.05 s`,
+   - active speech RMS energy is healthy (~65–80% of chunks active), and
+   - there are **zero** periodic short zero-runs (`20–300` samples spaced every `~1024–1152` samples) during active speech.
+
+### Looping Behavior GIFs
+- Capture 4 short (4–6 s) real clips showing distinct qualitative behaviors (e.g., sweeping transport, nimble fine-alignment, touch mapping of an unseen object, recovery from an abrupt dynamics shift).
+- Render at `560 px` width, `15–20 FPS`, quantized to a shared `96`-color adaptive palette (`dither=NONE`, `optimize=True`, ~1 s hold on the final frame) so each GIF stays sharp and `< 250 KB`.
+- Embed them in the 4-card breakdown on `01 / Surface` (optionally toggleable) and in a 2×2 Markdown table near the top of `README.md`.
+
+---
+
+## 9. Engineering & Accessibility Rules
+
+1. **Single-File Page Shell:** All HTML, Tailwind config, custom CSS, and UI JS live in `index.html` (no build step, no bundler). Loading a shared UMD engine (`<script src="K2-thru-K5/sim.js">`) and static media/figures is encouraged so simulations stay real.
+2. **Centralized Video Chapter Config:** Place `VIDEO_CHAPTERS` at the very top of the page `<script>`:
+   ```js
+   const VIDEO_CHAPTERS = [
+     { start: 0,   timeLabel: '01 // 00:00', label: '...', badge: '01 / 04 • ...' },
+     { start: 23,  timeLabel: '02 // 00:23', label: '...', badge: '02 / 04 • ...' },
+     { start: 81,  timeLabel: '03 // 01:21', label: '...', badge: '03 / 04 • ...' },
+     { start: 118, timeLabel: '04 // 01:58', label: '...', badge: '04 / 04 • ...' }
+   ];
+   ```
+3. **Safe Vanilla JS:**
+   - Wrap scripts in `(function () { 'use strict'; ... })();`.
+   - Bind listeners inside `initApp()` triggered on `DOMContentLoaded` (or immediately if `readyState !== 'loading'`).
+   - Null-guard every DOM lookup (`if (!el) return;`).
+   - Pause/skip `requestAnimationFrame` canvas work when `activeDepth !== 'surface'`; re-run `resizeCanvases()` via `requestAnimationFrame` when returning to `surface` and on `window.resize`.
+4. **Touch, HTML Validity & Mobile Check:**
+   - Add `.nav-tap` (`touch-action: manipulation`) to interactive buttons and clickable cards.
+   - Give clickable `<div>` cards `role="button"`, `tabindex="0"`, and `Enter`/`Space` keyboard handlers.
+   - **Never nest `<a>` inside `<a>`.**
+   - Use `target="_blank" rel="noopener noreferrer"` on external links.
+   - Verify **zero horizontal overflow at 390 px** mobile viewport width and **zero console errors** across all 3 depths.
+
+---
+
+## 10. Credit, Contact, References & Licences
+
+- **Byline & AI credit:** Name the human author(s) and AI collaborator clearly (e.g., `Von Simmons with Gemini`). State who did what in the footer and `README.md`: the human brings direction, framing, and judgments; the AI brings implementation, harnesses, drafting, and site engineering. Include model name and role.
+- **Contact:** If the author is an independent researcher, say so and make the repository's **GitHub Issues** page the contact point.
+- **Full release date:** Month, day, and year in the hero metadata and colophon footer.
+- **Licences:** Code under MIT (`LICENSE`); prose, figures, papers, and media under CC BY 4.0 (`LICENSE-DOCS.md`).
+- **References:** Every reference must exist (verify DOIs/URLs). Tag each entry with how it was read (`[full]`, `[partial]`, `[abstract]`, `[survey]`, `[memory]`, `[direct predecessor]`).
+
+---
+
+## 11. Repo Layout & Workflow
 
 ```
 <project>/
-├── OPEN_PERSPECTIVE_TEMPLATE.md   # this file (copied forward, required)
-├── template/                      # the starter kit (copied forward, required)
-├── PERSPECTIVE.md                 # the text version for agents, generated from site/index.html (required)
-├── README.md                      # one screen: what it is, live link, file table, credits
-├── LICENSE, LICENSE-DOCS.md
-├── site/                          # deployed to GitHub Pages as is
-│   ├── index.html                 # the interactive perspective
-│   ├── style.css
-│   ├── lib/nb.js, lib/toc.js      # controls, legend, strip chart, seeded RNG; contents + ☰ menu
-│   ├── lib/theme.js               # light/dark toggle under the ☰ button
-│   ├── sims/<name>_model.js       # pure models, shared with the runners
-│   ├── sims/<name>.js             # one view per sim
-│   └── data/*.json                # results written by the runners
-├── tools/stageN.js                # one runner per stage: tune, then evaluate
-├── tools/page_to_md.py            # builds PERSPECTIVE.md from the page
-├── paper/ or survey/              # companion paper, if any (source, bib, PDF, checker)
-└── .github/workflows/             # pages.yml deploys site/ on every push to main; text-version.yml checks PERSPECTIVE.md
+├── OPEN_PERSPECTIVE_TEMPLATE.md   # this file (carried forward, required)
+├── PERSPECTIVE.md                 # auto-generated text version for AI agents (required)
+├── README.md                      # quick links, 2×2 GIF table, kill scoreboard, repro commands
+├── index.html                     # self-contained v3 progressive-depth Open Perspective page
+├── LICENSE, LICENSE-DOCS.md       # MIT (code) + CC BY 4.0 (text/figures/media)
+├── site/
+│   ├── figures/*.png              # script-generated data figures
+│   └── media/                     # narrated .mp4, .vtt captions, poster.jpg, gifs/*.gif
+├── <experiment_or_sim>/           # shared UMD sim.js, full-screen lab, verify runner, JSON results
+├── paper/ or survey/              # optional dense companion PDF(s), LaTeX, verified bib
+├── tools/                         # page_to_md.py, figure/video/GIF generators, verification runners
+├── archive/                       # optional archived earlier skins/templates (e.g. v2_perspective/)
+└── .github/workflows/pages.yml    # GitHub Pages deploy on push to main
 ```
 
----
-
-## 11. Workflow (one human with an AI collaborator)
-
 | Step | What the agent does | What the human does |
-| --- | --- | --- |
-| 1. Pitch | Reads the idea and proposes a staged plan with whiff and kill rules | Brings the idea, approves the plan |
-| 2. Skeleton | Copies `template/`, fills the title block, In short, glossary and diagram | Checks the framing |
-| 3. Each stage | Pre-registers, builds the model and sim, tunes, freezes, evaluates, writes it up | Plays with the sim, asks questions, steers |
-| 4. Wrap-up | Writes the key takeaways and "What we learned", and updates the status and short answer | Decides when to stop |
-| 5. Release | Checks phones and dark mode, checks the deploy, fills credits | Names, affiliations, release |
-
-Run `python3 tools/page_to_md.py` before every push so `PERSPECTIVE.md` matches the page. Push to `main` whenever a stage is ready, if the author allows it; the Pages deploy is the check. After each push, confirm that the Actions run for that commit succeeded.
+| :--- | :--- | :--- |
+| 1. Pitch & Rules | Proposes falsifiable kill gates and evaluation protocol | Brings the question, approves rules |
+| 2. Build & Verify | Implements shared UMD model, leak guards, frozen runners, held-out sweeps | Pokes live sims, questions shortcuts, steers |
+| 3. Media & Paper | Renders real-trajectory video (clean PyAV audio), GIFs, figures, optional PDF | Reviews clarity, tone, and visual pacing |
+| 4. v3 Page & Docs | Populates all 3 depths with 100% verified data, generates `PERSPECTIVE.md`, updates `README.md` | Checks framing, aesthetics, and honest caveats |
+| 5. Release | Verifies all 3 depths, 390 px mobile, zero console errors, and green Pages deploy | Approves release |
 
 ---
 
-## 12. Release checklist
+## 12. Unified Agent Swap-In & Release Checklist
 
-- [ ] `OPEN_PERSPECTIVE_TEMPLATE.md` and `template/` are in the repo
-- [ ] `PERSPECTIVE.md` is regenerated from the final page (`python3 tools/page_to_md.py --check` passes) and linked from the footer and README; every sim has `data-src` and every figure has an `md-only` description
-- [ ] Title is catchy and its subtitle is a plain question; tab title matches
-- [ ] In short, key takeaways, glossary, diagram, short answer and "What we learned" are present and agree with each other
-- [ ] Every stage has its "In one paragraph" box with an answer, a sim, things to try, folded details and a verdict box
-- [ ] Every coloured sim or chart has a visible key; multi-agent sims have toggles with the main agent shown by default
-- [ ] Every number comes from a runner and a data file; evaluation ran after a frozen commit
-- [ ] The ☰ menu works from anywhere; "In short" goes to the very top; sims are marked ▶
-- [ ] No sideways page scroll at 390 px; no console errors; the light/dark toggle works and every sim, key and diagram reads well in both modes
-- [ ] References have DOIs or URLs and read-status tags; no invented entries
-- [ ] AI credit, date, licences and the issues link are in the footer and README
-- [ ] If the page includes a narrated video, verify A/V durations match, WebVTT captions load, and a decoded-audio check shows zero periodic dropouts
-- [ ] The Pages deploy for the last commit succeeded
+Before shipping a page built from this template, verify every item:
 
----
-
-## 13. Narrated walkthrough videos, clean voiceover, and behavior GIFs (optional)
-
-An Open Perspective page can include a calm, ~2–3 minute narrated video (`#video`, linked from a pill button near the top) plus 3–4 short looping GIFs of standout agent behaviors (useful both on the page and near the top of `README.md` for GitHub visitors).
-
-### Visual and editorial style (Disney Research / ETH Zürich pattern)
-
-- **Audio-first timeline locking.** Synthesize every spoken segment *first*, measure its exact duration, and size each video scene from those durations plus natural breathing pauses (`0.5–0.8 s` between sentences, `1.8 s` for quiet chapter title cards). Never force a narrator to rush over fixed clip lengths.
-- **Calm, measured voiceover.** Use a warm, steady neural voice slightly slowed down (for example `edge-tts` with `en-US-BrianNeural` at `--rate="-6%"`, adding a polite ~1 s pause + retry backoff between calls). Keep sentences plain, direct, and honest—include kills and limitations in the narration just as plainly as passes.
-- **Uncluttered motion.** Open with a clean title card, crossfade into live footage under the intro thesis, separate acts with minimalist chapter divider cards (`01 / 05`, `02 / 05`, …), and use crisp side-by-side labels (`With X` vs. `Without X`) with animated progress/metric bars rather than walls of dense text.
-- **Dense trails & smooth pacing.** Capture simulation states at calm viewing speed (`2×–3×` real time) and store dense ring-buffer trails (every 2–3 physics ticks) so motion arcs render as smooth curves instead of jagged polygons.
-- **Always ship WebVTT captions and web-streamable MP4.** Encode as `1280×720` @ `30 FPS` `H.264` (`yuv420p`, `crf 22–23`) + `48 kHz` stereo `AAC` (`128 kbps`) with `movflags=+faststart` (so browsers start playing immediately), a crisp `poster.jpg`, and a synced `<track kind="captions" src="...vtt" srclang="en" label="English" default>`.
-
-### Ensuring clean, pop-free voiceover audio (critical PyAV / FFmpeg checklist)
-
-When building narrated videos programmatically with `PyAV` (`av`) and `Pillow`, one subtle FFmpeg memory-layout behavior will ruin the voiceover if missed:
-
-1. **Always slice resampled PCM planes to exact sample byte counts (`[: out_f.samples * 2]`).** FFmpeg aligns audio plane buffers to SIMD boundaries, so `bytes(out_f.planes[0])` is routinely **longer** than `out_f.samples * bytes_per_sample` (e.g., 128 trailing zero bytes per 24 ms frame). Appending the full buffer injects periodic ~1–2 ms silence dropouts ~40 times per second—making the narrator sound like they are speaking through a spinning fan. Always extract strictly `bytes(out_f.planes[0])[: out_f.samples * 2]` (for `s16` mono).
-2. **Apply 5 ms anti-pop micro-fades on every segment.** Ramp the first and last `240` samples (5 ms at 48 kHz) of each synthesized clip linearly from/to zero so segment joins never produce DC clicks.
-3. **Feed exact `frame_size` chunks into the AAC encoder.** Pad the master PCM buffer with trailing silence to a multiple of `astream.codec_context.frame_size` (typically `1024` samples), increment `af.pts` cleanly by `chunk_samples`, and when calling `af.planes[0].update(...)`, zero-pad only if `af.planes[0].buffer_size > len(chunk)`.
-4. **Run a post-encode audio continuity audit before shipping.** Decode the finished `.mp4` back through `PyAV` and verify:
-   - `video_duration ≈ audio_duration` (within `< 0.05 s`),
-   - active speech RMS energy is present (~65–80% of chunks active), and
-   - there are **zero** periodic short zero-runs (`20–300` samples spaced every `~1024–1152` samples) during active speech.
-
-### Looping behavior GIFs
-
-- Capture 3–4 short (4–6 s) real clips that show distinct qualitative behaviors (sweeping navigation arcs, nimble micro-adjustments, live map building, or recovery from a sudden dynamics change).
-- Render at `560 px` width, `15–20 FPS`, quantized to a shared `96`-color adaptive palette (`dither=NONE`, `optimize=True`, ~1 s hold on the final frame) so each GIF stays crisp and under `~250 KB`.
-- Embed them in a 2×2 grid on the page *and* in a 2×2 Markdown table near the top of `README.md`.
+- [ ] `OPEN_PERSPECTIVE_TEMPLATE.md` is carried forward at repo root (and any archived older skin is preserved cleanly in `archive/`).
+- [ ] **Zero placeholder metrics or mockup copy** remain — every number traces to a runner and JSON file in the repo, and honest epistemic framing ("what we intended to build — evaluate it for yourself") is visible on `01 / Surface`.
+- [ ] `<title>`, header/footer attribution, full release date, artifact slug, and plain-question subtitle match.
+- [ ] Direct resource pills link to valid **Paper (PDF)**, **Repository**, **Live Lab**, and **Agent Text (`PERSPECTIVE.md`)**.
+- [ ] `VIDEO_CHAPTERS` timestamps, badges, `#chap-pill-0..3`, `[data-card-chap="0..3"]`, `<source>` URLs, `poster.jpg`, and `.vtt` captions all match and load cleanly; if newly rendered, decoded audio passed the PyAV continuity audit.
+- [ ] `01 / Surface` interactive sandbox runs the **real shared UMD engine** (or is explicitly badged `ILLUSTRATIVE SANDBOX`), has 3–4 compact controls, supports mouse + touch, pauses `rAF` when off `surface`, and carries `data-src`.
+- [ ] `02 / Verification` includes all kill gates (with at least one honest `KILLED` dead end or pruned candidate), static leak & generalization audits, valid non-nested lab cards, and honest *What we learned* / *What would come next* discussion.
+- [ ] `03 / Formalism` includes the 4-stage white-box pipeline, formal equation with every symbol defined, inline SVG block diagram (with `.md-only` text), 95%-CI evaluation/ablation tables, data-rendered figures, plain-language glossary (*whiff*, *kill*, *seed*, *oracle*), literature lineage + novelty check, verified references with read-status tags, and working `Copy BibTeX & Spec`.
+- [ ] `PERSPECTIVE.md` is regenerated via `python3 tools/page_to_md.py` (`--check` passes) and captures all 3 depth layers (`#layer-surface`, `#layer-verification`, `#layer-formalism`).
+- [ ] Zero console errors across all 3 depths, zero horizontal overflow at 390 px mobile width, and GitHub Pages deploy is green.
 
 ---
 
-## Changes to the template
+## Changes to the Template
 
-- 2026-12-04: First version, from *Five Fields in 2D* (Von Simmons with Claude Opus 5.5).
-- 2026-12-04: Added the light/dark toggle with a pixel-art icon under the ☰ button (`lib/theme.js`).
-- 2026-12-04: Added the required text version for agents, `PERSPECTIVE.md`, generated by `tools/page_to_md.py` and checked in CI.
-- 2026-12-06: Added Section 13 documenting Disney-Research-style narrated walkthrough videos, clean PyAV/AAC audio practices (SIMD plane slicing, micro-fades, continuity audit), WebVTT captions, and looping behavior GIFs (from *Curious Manipulation in 2D*, Von Simmons with Gemini).
+- **2026-12-04 (v1–v2):** First interactive Open Perspective template from *Five Fields in 2D* (Von Simmons with Claude Opus 5.5); added pixel-art light/dark toggle (`lib/theme.js`) and required auto-generated `PERSPECTIVE.md` (`tools/page_to_md.py`).
+- **2026-12-06 (v2.1):** Added Disney-Research-style narrated walkthrough video guide, critical PyAV/FFmpeg clean-audio checklist (SIMD plane slicing, 5 ms anti-pop micro-fades, continuity audit), WebVTT captions, and looping behavior GIFs (from *Curious Manipulation in 2D*, Von Simmons with Gemini).
+- **2026-12-07 (v3):** Adopted the **Warm Archival Survey** visual design system (`Newsreader` / `Plus Jakarta Sans` / `JetBrains Mono`, warm linen palette, `.survey-grid`, `.crosshair-box`) and **Three-Layer Progressive Depth Architecture** (`01 / Surface`, `02 / Verification`, `03 / Formalism`) with chapter-synced hero video, 4-card breakdown (with optional toggleable GIF previews), interactive real-engine Feel-It sandbox, sticky depth bar + desktop right-margin scrubber, and one-click BibTeX—while merging and preserving all v2 scientific rigor (carry-forward rule, epistemic framing, shared UMD engine mandate, pre-registration & 95% CIs, multi-depth `PERSPECTIVE.md` extraction, cross-disciplinary glossary, verified read-status references, and clean narrated video/GIF engineering). Previous v2 spec archived at `archive/v2_perspective/OPEN_PERSPECTIVE_TEMPLATE_V2.md`.
 
 *Template derived from Five Fields in 2D, Slugbot, and Curious Manipulation in 2D (Von Simmons with Claude Opus 5.5 and Gemini, 2026). CC BY 4.0.*
