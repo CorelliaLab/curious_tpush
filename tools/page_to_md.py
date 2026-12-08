@@ -145,13 +145,36 @@ class MD:
                 out.append(self.lst(s, depth + 1))
         return "\n".join(out)
 
+    def raw_text(self, n):
+        if isinstance(n, str):
+            return n
+        if n.tag in SKIP:
+            return ""
+        return "".join(self.raw_text(k) for k in n.kids)
+
     def block(self, n):
         if isinstance(n, str):
             t = re.sub(r"\s+", " ", n).strip()
             return [t] if t else []
         t, c = n.tag, n.cls()
-        if t in SKIP or "sim-key" in c or "diag-key" in c:
+        nid = n.attrs.get("id", "")
+        if t in SKIP or "sim-key" in c or "diag-key" in c or nid in ("video-error-banner", "blindfold-hint"):
             return []
+        if t == "pre":
+            lang = "bibtex" if nid == "bibtex-source" else ""
+            body = self.raw_text(n).strip("\n")
+            return [f"```{lang}\n{body}\n```"] if body else []
+        if t == "section" and nid.startswith("layer-"):
+            label_map = {
+                "layer-surface": "Depth 01 / Surface — Visual Abstract",
+                "layer-verification": "Depth 02 / Verification — Kill Criteria & Audits",
+                "layer-formalism": "Depth 03 / Formalism — Architecture, Ablations & Lineage",
+            }
+            hdr = label_map.get(nid, nid)
+            out = [f"---\n\n## {hdr}"]
+            for k in n.kids:
+                out += self.block(k)
+            return out
         if t in ("h1", "h2", "h3", "h4"):
             return ["#" * int(t[1]) + " " + self.inline(n).strip()]
         if t in ("p", "footer"):
@@ -179,8 +202,8 @@ class MD:
                     desc = self.inline(p_el).strip() if p_el else ""
                     items.append(f"- **[{ttl}]({h})** — {desc}")
             return ["\n".join(items)] if items else []
-        if "sim" in c and n.attrs.get("id"):
-            sid, src = n.attrs["id"], (n.attrs.get("data-src") or "").split()
+        if "sim" in c and nid:
+            sid, src = nid, (n.attrs.get("data-src") or "").split()
             files = ", ".join(f"[`{f}`]({self.repo}/blob/main/{f})" for f in src)
             return [f"> **Live simulation** (runs in the browser, not in this file): [open it]({self.site}#{sid}). Source: {files}."]
         if t == "details":
@@ -245,10 +268,16 @@ def build():
     md = MD(site, repo)
     main = find(tr.root, lambda n: n.tag == "main")
     blocks = md.block(main)
+    footer = find(tr.root, lambda n: n.tag == "footer")
+    if footer:
+        f_txt = md.inline(footer).strip()
+        if f_txt:
+            blocks.append("---\n\n" + f_txt)
     head = (
         f"<!-- Generated from index.html by tools/page_to_md.py. Do not edit by hand: edit index.html and re-run. -->\n\n"
         f"> **For agents and anyone reading without a browser.** This is the full text of the interactive Open Perspective at {site} "
-        f"(source: {repo}). The live simulations run on the page; each is linked below with its source files. "
+        f"(source: {repo}). All three progressive depth layers (`01 / Surface`, `02 / Verification`, `03 / Formalism`) are extracted below. "
+        f"The live simulation runs on the page and is linked with its source files. "
         f"Every benchmark number comes directly from `K2-thru-K5/verify.js` (`K2-thru-K5/benchmark_results.json`), "
         f"`K2_pymunk_port/verify.py`, and `K1_leak_excision/verify.js`.\n"
     )

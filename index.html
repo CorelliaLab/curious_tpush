@@ -1,587 +1,1972 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Curious Manipulation in 2D: Can a robot learn to push unknown objects by coaching and touch alone?</title>
-<meta name="description" content="An Open Perspective with live 2D simulations: exploring what we set out to build in zero-demo, zero-oracle planar pushing, tracing the route from mode_switch_g, and reporting all five kill tests (K1–K5) honestly.">
-<meta property="og:title" content="Curious Manipulation in 2D: Coaching, Touch, and Frozen Physics Memory">
-<meta property="og:image" content="site/figures/hero_strip.png">
-<meta name="op:site" content="https://corellialab.github.io/curious_tpush/">
-<meta name="op:repo" content="https://github.com/CorelliaLab/curious_tpush">
-<link rel="stylesheet" href="site/style.css">
-<script src="site/lib/theme.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curious Manipulation in 2D: Can a small transparent controller learn to push unknown objects by coaching and touch alone?</title>
+  <meta name="description" content="An Open Perspective with a live zero-oracle 2D simulation: exploring what we intended to build in coaching-driven planar pushing, tracing the route from mode_switch_g, and reporting all five kill tests (K1–K5) honestly." />
+  <meta property="og:title" content="Curious Manipulation in 2D — Corellia Lab Open Perspective" />
+  <meta property="og:image" content="site/figures/hero_strip.png" />
+  <meta name="op:site" content="https://corellialab.github.io/curious_tpush/" />
+  <meta name="op:repo" content="https://github.com/CorelliaLab/curious_tpush" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#F6F1E7',
+            linenCard: '#FDFBF7',
+            linenAlt: '#EFE8DA',
+            sand: '#E3D9C6',
+            espresso: '#26211B',
+            umber: '#6E655A',
+            umberFaint: '#9B8F80',
+            terracotta: '#C8643B',
+            ochre: '#B58438',
+            sage: '#4D7A62'
+          },
+          fontFamily: {
+            serif: ['"Newsreader"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F6F1E7;
+      color: #26211B;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Warm archival survey grid */
+    .survey-grid {
+      background-image:
+        linear-gradient(to right, rgba(38, 33, 27, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(38, 33, 27, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Subtle corner crosshair registration ticks */
+    .crosshair-box {
+      position: relative;
+    }
+    .crosshair-box::before,
+    .crosshair-box::after {
+      content: '+';
+      position: absolute;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1;
+      color: #9B8F80;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .crosshair-box::before {
+      top: -6px;
+      left: -4px;
+    }
+    .crosshair-box::after {
+      bottom: -6px;
+      right: -4px;
+    }
+
+    .nav-tap {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .layer-section {
+      animation: fadeSlideIn 0.26s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    canvas {
+      touch-action: none;
+    }
+
+    /* Hidden on screen, preserved verbatim by tools/page_to_md.py for PERSPECTIVE.md */
+    .md-only {
+      display: none;
+    }
+
+    /* Archival inline SVG diagram tokens */
+    .diag-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    svg.arch-diag {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+    }
+    svg.arch-diag .bound {
+      fill: rgba(246, 241, 231, 0.7);
+      stroke: #C8BFA8;
+      stroke-width: 1.3;
+      stroke-dasharray: 5 4;
+    }
+    svg.arch-diag .blk rect {
+      stroke-width: 1.3;
+    }
+    svg.arch-diag .blk.slow rect { fill: #EDF3EF; stroke: #4D7A62; }
+    svg.arch-diag .blk.fast rect { fill: #FAF0EA; stroke: #C8643B; }
+    svg.arch-diag .blk.mem rect  { fill: #F8F2E4; stroke: #B58438; }
+    svg.arch-diag .blk.gate rect { fill: #F2ECE0; stroke: #6E655A; }
+    svg.arch-diag .blk.world rect { fill: #FDFBF7; stroke: #9B8F80; }
+    svg.arch-diag .sig path {
+      fill: none;
+      stroke: #6E655A;
+      stroke-width: 1.35;
+    }
+    svg.arch-diag .ahd { fill: #6E655A; }
+    svg.arch-diag .bt {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      fill: #26211B;
+    }
+    svg.arch-diag .bs {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 10.5px;
+      fill: #6E655A;
+    }
+    svg.arch-diag .axis {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      fill: #6E655A;
+    }
+    svg.arch-diag .lab {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.8px;
+      fill: #6E655A;
+    }
+    svg.arch-diag .tag-s {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.8px;
+      font-weight: 500;
+      fill: #4D7A62;
+    }
+    svg.arch-diag .tag-k {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.8px;
+      font-weight: 500;
+      fill: #C8643B;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F6F1E7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D7CBB6;
+      border-radius: 9999px;
+    }
+  </style>
 </head>
-<body>
-<nav id="toc" aria-label="Contents"></nav>
-<main>
-
-<header class="title" id="top">
-  <h1>Curious Manipulation in 2D</h1>
-  <p class="sub">Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?</p>
-  <p class="sub2">An Open Perspective with live 2D simulations</p>
-  <div class="meta">
-    Von Simmons with Gemini · December 6, 2026 · follows <a href="https://github.com/CorelliaLab/mode_switch_g"><em>Mode Switch in 2D</em></a><sup class="cite"><a href="#ref-modeswitch">[1]</a></sup> and the 69-source audit <a href="survey/paper/curious_manipulator_survey.pdf"><em>Curious Manipulator Survey</em></a><sup class="cite"><a href="#ref-survey">[2]</a></sup> ·
-    <a href="https://github.com/CorelliaLab/curious_tpush">code</a> ·
-    <a href="https://github.com/CorelliaLab/curious_tpush/issues">questions: open an issue</a>
-  </div>
-  <div class="status">5 of 5 kill tests evaluated (516 held-out runs) · K1, K2 &amp; K3 passed · K4 killed · K5 isolated 2 load-bearing pillars &amp; 3 prune candidates</div>
-
-  <div class="buttons">
-    <a class="btn" href="paper/curious_manipulator_paper.pdf">Paper (PDF)</a>
-    <a class="btn alt" href="#video">Video</a>
-    <a class="btn alt" href="K2-thru-K5/">Live Lab (K2–K5)</a>
-    <a class="btn alt" href="#tests">Kill Tests</a>
-    <a class="btn alt" href="#lineage">Lineage</a>
-    <a class="btn alt" href="survey/paper/curious_manipulator_survey.pdf">Survey</a>
-    <a class="btn alt" href="https://github.com/CorelliaLab/curious_tpush">Code &amp; Docs</a>
-  </div>
-  <p class="morelinks">Also: <a href="K2_pymunk_port/">K2 Chipmunk2D Viewer</a> &nbsp;·&nbsp; <a href="K1_leak_excision/">K1 Leak Excision</a> &nbsp;·&nbsp; <a href="#labs">Demos 01–10</a> &nbsp;·&nbsp; <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/PERSPECTIVE.md">Agent text (PERSPECTIVE.md)</a></p>
-</header>
-
-<figure class="hero-figure">
-  <img src="site/figures/hero_strip.png" alt="Five-panel progression from blank slate (1.2 s) to touch mapping (22 s), coached mastery (93 s), physics shift (240 s), and zero-edit unseen L-block transfer (119 s).">
-  <figcaption><b>One real blank-slate run of <code>K2-thru-K5/sim.js</code> (held-out seed 5001), plus an unseen L-block transfer.</b> Every decision is made without shape vertices, ground-truth overlap, contact wrench sensors, or wind flags (0 static leak violations): the pusher starts blind, paints a local touch map from kinematic bumps (teal dots) and push spots (amber/green), discovers which pad triggers sparse rewards via a 5-chapter coach, spawns a second physics card when hidden weights shift, and transfers untouched to an unseen L-block.</figcaption>
-</figure>
-
-<div class="cell box-epistemic">
-  <span class="tag">Epistemic note — what we intended to do (evaluate it for yourself)</span>
-  This project crosses robotics, control theory, reinforcement learning, and cognitive modeling, and was built iteratively with an AI collaborator. Because no single person can easily guarantee every subtle interaction inside a multi-field codebase, <b>we frame everything on this page as what we intended to build and test—not as settled or definitive claims.</b> Below we show the exact mechanisms we aimed for, the six hidden shortcuts we caught in our own early prototype, the five falsifiable kill tests we ran to stress-test the clean version, and every pass <em>and</em> failure our scripts reported. Every live simulation, leak guard, frozen runner, and raw JSON output is open so you (or your own coding agent) can poke it, break it, and judge for yourself.
-</div>
-
-<div class="abstract">
-  <b>IN SHORT.</b> In our previous project (<a href="https://github.com/CorelliaLab/mode_switch_g"><em>Mode Switch in 2D</em></a><sup class="cite"><a href="#ref-modeswitch">[1]</a></sup>), saving past physics models on a shelf lost to a single fast continuous learner because relearning simple 2D motion from scratch took only ~2 seconds. Here we moved to the harder setting that result pointed toward: pushing awkward, concave shapes (like the <b>Push-T</b> benchmark) into precise target poses with <b>zero human examples</b>, <b>zero neural networks</b>, and <b>zero prior knowledge of the object's shape or weight</b>. We set out to build a small, transparent controller (a white-box factorized loop) that learns by <b>coaching</b> (graduated drills with sparse yes/no rewards) rather than by copying demonstrations, maps unknown objects purely by touch (occupancy grid &amp; affordances), stores separate frozen physics "cards" (Soft-MOSAIC RLS) for sudden regime shifts, slows down gently near the target (Focus/Boredom), and compiles recurring pushes into reusable multi-step skills. After catching six hidden helpers in our first prototype, we stripped them out, enforced automated leak guards, and ran five pre-registered kill tests across <b>516 held-out simulation runs</b> plus a port to the standard C physics engine (<code>Chipmunk2D</code> / <code>pymunk</code>). <b>What came out:</b> the touch map, zero-wrench Chipmunk2D port (<b>80% frozen / 88% online</b> at strict &gt;95% overlap in 5.6k–12.5k steps), and zero-edit transfer to four unseen shapes (<code>L, C, U, I</code>) all passed. Meanwhile, our 30-seed ablation <b>killed</b> our Ice escape fix (K4) and revealed that only <b>two</b> internal modules carried massive statistical weight (<b>Multi-Slot Physics Memory</b> and <b>Boredom+Focus</b>), whereas <b>compiled skill macros</b>, <b>reconsolidation</b>, and <b>frustration</b> did not earn statistically significant lift. Every section below stands on its own; use the ☰ menu (top right) to jump, and the ▶ entries to go straight to a live simulation.
-</div>
-
-<div class="cell takeaways" id="takeaways">
-  <span class="tag">Key takeaways</span>
-  <ul>
-    <li><b>Multi-slot physics memory flipped from losing in <code>mode_switch_g</code> to a massive win here.</b> Replacing the frozen Multi-Slot Physics Bank with a single fast continuous learner collapsed performance from <code>6.70 → 0.00</code> goals in Curriculum and <code>6.97 → 0.83</code> under 4-regime shifts (<a href="#k4k5">K5</a>: <code>+6.70 ± 1.61*</code> / <code>+6.13 ± 1.10*</code>).</li>
-    <li><b>Touch mapping worked with zero shape oracles—and transferred untouched to 4 unseen shapes.</b> Stripping out ground-truth overlap (K1) left our touch-grid agent beating our leaked prototype (<code>7.06</code> vs. <code>6.13</code>), while swapping in unseen <code>L, C, U, I</code> blocks with zero code edits solved all four from blank slate (<a href="#k1k3">K1 &amp; K3</a>).</li>
-    <li><b>Without a wrench sensor or demonstrations, the core loop cleared standard Chipmunk2D <code>PushT-v0</code> in ~5.6k steps.</b> Using only 5D state on native <code>libchipmunk.so.7</code> + <code>Shapely</code>, the agent reached <b>80.0% frozen</b> (<code>5,576</code> steps) and <b>88.0% online</b> (<code>12,487</code> steps) at strict <code>&gt;95%</code> overlap (<a href="#k2">K2</a>)—versus 0% for standard online RL and 4,000,000 steps for online diffusion RL<sup class="cite"><a href="#ref-esm">[5]</a></sup>.</li>
-    <li><b>Boredom + Focus precision control was the second load-bearing pillar.</b> Removing overshoot-triggered slowing (Focus) and stall-triggered release (Boredom) collapsed solves from <code>6.70 → 1.63</code> and <code>6.97 → 2.13</code> (<a href="#k4k5">K5</a>: <code>+5.07 ± 1.69*</code> / <code>+4.83 ± 1.26*</code>).</li>
-    <li><b>Honest kills and prune candidates: Frustration (K4), Reconsolidation, and Compiled Skill Macros did not earn statistically significant lift on 30 fresh seeds.</b> Our K4 Ice escape fix was <b>killed</b> (<code>1.03</code> vs. Demo 09's <code>1.23</code> on Ice); Demo 10's earlier 8-seed jump turned out to be small-sample variance. Compiled skill macros were statistically neutral (<code>-1.03 ± 1.86</code> S1, <code>+0.70 ± 1.45</code> S2) and Reconsolidation was redundant whenever bank slots exceeded active regimes (<a href="#k4k5">K4 &amp; K5</a>).</li>
-  </ul>
-  <p class="note">Full plain-language discussion in <a href="#learned">What we learned</a>, near the end of the page.</p>
-</div>
-
-<h2 id="video">Video overview</h2>
-<p>A calm, narrated ~3-minute walkthrough rendered directly from real held-out simulation trajectories (<code>K2-thru-K5/sim.js</code> and native <code>Chipmunk2D 7.0.3</code>): blank-slate coaching &amp; live touch mapping, zero-edit unseen <code>L</code> and <code>U</code> shapes, the side-by-side Multi-Slot vs. Single-Slot RLS flip from <code>mode_switch_g</code>, strict <code>&gt;95%</code> overlap on standard <code>PushT-v0</code> without a wrench sensor, and our honest K1–K5 audit.</p>
-<figure class="video-figure">
-  <video controls playsinline preload="metadata" poster="site/media/poster.jpg">
-    <source src="site/media/curious_manipulator.mp4" type="video/mp4">
-    <track kind="captions" src="site/media/curious_manipulator.vtt" srclang="en" label="English" default>
-  </video>
-  <figcaption><b>Narrated walkthrough rendered directly from real simulation runs (0 mockups, synced English captions included).</b> Regenerable via <code>node tools/capture_video_tracks.js &amp;&amp; python3 tools/generate_narration.py &amp;&amp; python3 tools/render_video.py</code>. Direct files: <a href="site/media/curious_manipulator.mp4"><code>curious_manipulator.mp4</code></a> · <a href="site/media/curious_manipulator.vtt"><code>captions (.vtt)</code></a>.</figcaption>
-</figure>
-
-<h2 id="behaviors">Signature behaviors in motion</h2>
-<p>Four short, looping clips captured directly from real zero-oracle runs—highlighting how the controller handles large sweeping maneuvers, delicate fine-motor finishing, unknown concave shapes, and abrupt changes in dynamics:</p>
-<div class="gif-grid">
-  <figure class="gif-card">
-    <img src="site/media/gifs/sweep_circle.gif" alt="Pusher executing a large sweeping concave circling maneuver around the T-block along its touch-grid Dijkstra path and pushing into the goal." loading="lazy">
-    <figcaption><b>Sweeping concave circling</b>Disengages cleanly, follows its own touch-grid Dijkstra arc (amber) all the way around a lobe, and drives the T-block onto the pad.</figcaption>
-  </figure>
-  <figure class="gif-card">
-    <img src="site/media/gifs/nimble_finish.gif" alt="Pusher performing nimble sub-pixel alternating micro-adjustments on dry-friction Chipmunk2D PushT-v0 until overlap crosses 95 percent." loading="lazy">
-    <figcaption><b>Nimble sub-pixel finishing (Chipmunk2D)</b>Alternates tiny, damped nudges using its online-learned pusher PD inverse until Shapely overlap crosses strict <code>&gt;95%</code>.</figcaption>
-  </figure>
-  <figure class="gif-card">
-    <img src="site/media/gifs/touch_sculpt.gif" alt="Blank-slate agent bumping around an unseen U-fork and sculpting its local occupancy silhouette from 0 to 73 cells with zero code edits." loading="lazy">
-    <figcaption><b>Sculpting an unseen U-fork by touch</b>Starts at <code>0</code> cells with zero edits, carves free space, paints 73 solid cells, and promotes green LTM push spots live.</figcaption>
-  </figure>
-  <figure class="gif-card">
-    <img src="site/media/gifs/dynamics_shift.gif" alt="Unannounced Weighted Base shift plus external wind gust spikes Physics Surprise, spawns Card #2, and recovers to score a goal." loading="lazy">
-    <figcaption><b>Sudden dynamics shift + gust recovery</b>An unannounced weight shift and wind gust spike Surprise, spawn specialist Card #2, and recover smoothly into a solve.</figcaption>
-  </figure>
-</div>
-
-<h2 id="design">The design at a glance</h2>
-<p>This diagram shows the full system we set out to build, drawn like a control-engineering schematic so readers from different fields can see what talks to what. Each box is one clear role; each arrow is a signal. Small tags on each block show how it fared in the K1–K5 kill tests (blue = passed / load-bearing; red = killed or neutral prune candidate).</p>
-
-<figure id="fig-design">
-<div class="diagram-wrap">
-<svg viewBox="0 0 820 430" class="fig diag" role="img" aria-label="Control block diagram of the factorized curious manipulator: kinematic contact estimator, touch occupancy grid and affordances, multi-slot physics memory bank, boredom/focus homeostasis, procedural skill bank, and coaching world.">
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahd"/></marker></defs>
-
-<!-- Agent dashed boundary -->
-<rect x="14" y="14" width="585" height="398" rx="12" class="bound"/>
-<text x="28" y="34" class="axis" style="font-weight:600">The Agent (zero shape, IoU, gust, contact, or wrench oracles)</text>
-<text x="708" y="34" class="axis" text-anchor="middle" style="font-weight:600">Outside the Agent</text>
-
-<!-- Signals -->
-<g class="sig" marker-end="url(#ah)">
-  <!-- World obs -> Contact estimator -->
-  <path d="M620,105 H578"/>
-  <!-- World reward -> Coaching GoalModel -->
-  <path d="M620,255 H578"/>
-  <!-- Contact est -> Touch map -->
-  <path d="M402,105 H354"/>
-  <!-- Contact est -> Physics bank -->
-  <path d="M490,140 V172"/>
-  <!-- Touch map -> Planner -->
-  <path d="M195,140 V314"/>
-  <!-- Physics bank -> Planner -->
-  <path d="M412,240 H268 V314"/>
-  <!-- GoalModel -> Planner -->
-  <path d="M402,348 H354"/>
-  <!-- Homeostasis -> Planner -->
-  <path d="M195,274 V314"/>
-  <!-- Touch/Surprise -> Homeostasis -->
-  <path d="M354,210 H315"/>
-  <!-- Skills -> Planner (dashed optional) -->
-  <path d="M380,295 H354"/>
-  <!-- Planner action -> World -->
-  <path d="M354,366 H708 V160"/>
-</g>
-
-<!-- Top-Left: Touch Map & Affordances -->
-<g class="blk slow"><rect x="34" y="60" width="320" height="80" rx="8"/></g>
-<text x="194" y="83" class="bt" text-anchor="middle">Touch Map &amp; Affordances</text>
-<text x="194" y="102" class="bs" text-anchor="middle">19×19 local occupancy grid · Dijkstra circling</text>
-<text x="194" y="118" class="bs" text-anchor="middle">self-IoU from painted cells · STM → LTM spots</text>
-<text x="194" y="134" class="tag-s" text-anchor="middle">K1 &amp; K3 PASS (load-bearing; 4/4 unseen shapes)</text>
-
-<!-- Top-Right (inside agent): Kinematic Contact Estimator -->
-<g class="blk fast"><rect x="402" y="60" width="176" height="80" rx="8"/></g>
-<text x="490" y="83" class="bt" text-anchor="middle">Kinematic Estimator</text>
-<text x="490" y="102" class="bs" text-anchor="middle">effector &amp; object accel</text>
-<text x="490" y="118" class="bs" text-anchor="middle">residuals → est. impulse</text>
-<text x="490" y="134" class="tag-s" text-anchor="middle">K2 PASS (0 wrench sensor)</text>
-
-<!-- Middle-Right (inside agent): Multi-Slot Physics Bank -->
-<g class="blk mem"><rect x="354" y="172" width="224" height="72" rx="8"/></g>
-<text x="466" y="194" class="bt" text-anchor="middle">Multi-Slot Physics Bank</text>
-<text x="466" y="212" class="bs" text-anchor="middle">up to 6 Soft-MOSAIC Huber RLS cards</text>
-<text x="466" y="228" class="bs" text-anchor="middle">maturity freezing · surprise spawning</text>
-<text x="466" y="241" class="tag-s" text-anchor="middle">K5 KEEP (+6.70* S1 / +6.13* S2)</text>
-
-<!-- Middle-Left: Homeostasis (Boredom + Focus vs Frustration) -->
-<g class="blk gate"><rect x="34" y="172" width="281" height="102" rx="8"/></g>
-<text x="174" y="194" class="bt" text-anchor="middle">Homeostatic Dials</text>
-<text x="174" y="212" class="bs" text-anchor="middle">Focus: slow compliant micro-pushes near goal</text>
-<text x="174" y="228" class="bs" text-anchor="middle">Boredom: stall release (inhibits Focus)</text>
-<text x="174" y="244" class="tag-s" text-anchor="middle">K5 KEEP (+5.07* S1 / +4.83* S2)</text>
-<text x="174" y="262" class="tag-k" text-anchor="middle">Frustration / joltEscape: K4 KILL &amp; K5 PRUNE</text>
-
-<!-- Small box: Procedural Skills & Reconsolidation -->
-<g class="blk mem"><rect x="380" y="264" width="198" height="44" rx="8" stroke-dasharray="4 3"/></g>
-<text x="479" y="283" class="bs" text-anchor="middle" style="font-weight:600">Skill Macros &amp; Reconsolidation</text>
-<text x="479" y="300" class="tag-k" text-anchor="middle">K5 NEUTRAL / PRUNE CANDIDATES</text>
-
-<!-- Bottom-Right (inside agent): Sparse GoalModel -->
-<g class="blk slow"><rect x="402" y="324" width="176" height="68" rx="8"/></g>
-<text x="490" y="346" class="bt" text-anchor="middle">Sparse GoalModel</text>
-<text x="490" y="364" class="bs" text-anchor="middle">scores 6 pose channels from</text>
-<text x="490" y="380" class="bs" text-anchor="middle">binary reward pings only</text>
-
-<!-- Bottom-Left: Live-Rollout Planner & Action -->
-<g class="blk fast"><rect x="34" y="314" width="320" height="78" rx="8"/></g>
-<text x="194" y="337" class="bt" text-anchor="middle">2-Step Mental Rollout &amp; Motor Inverse</text>
-<text x="194" y="356" class="bs" text-anchor="middle">simulates candidate spots via active physics card;</text>
-<text x="194" y="372" class="bs" text-anchor="middle">inverts learned effector model → pusher command u</text>
-<text x="194" y="386" class="tag-s" text-anchor="middle">runs live at 60 Hz on one CPU core</text>
-
-<!-- Outside: Physics World + Coaching Textbook -->
-<g class="blk world"><rect x="620" y="60" width="184" height="100" rx="8"/></g>
-<text x="712" y="84" class="bt" text-anchor="middle">Body + 2D World</text>
-<text x="712" y="103" class="bs" text-anchor="middle">unknown shape (T/L/C/U/I)</text>
-<text x="712" y="119" class="bs" text-anchor="middle">hidden weights, ice, gusts</text>
-<text x="712" y="135" class="bs" text-anchor="middle">or Chipmunk2D PushT-v0</text>
-<text x="712" y="151" class="tag-s" text-anchor="middle">outputs 5D/kinematics only</text>
-
-<g class="blk world"><rect x="620" y="205" width="184" height="100" rx="8"/></g>
-<text x="712" y="229" class="bt" text-anchor="middle">Adaptive Coach</text>
-<text x="712" y="248" class="bs" text-anchor="middle">5-Chapter Textbook</text>
-<text x="712" y="264" class="bs" text-anchor="middle">binary reward ping (0 / 1)</text>
-<text x="712" y="280" class="bs" text-anchor="middle">drills weak angles &amp; shifts</text>
-<text x="712" y="296" class="tag-s" text-anchor="middle">0 human demonstrations</text>
-
-<!-- Signal labels -->
-<text x="598" y="96" class="lab" text-anchor="middle">pose, vel</text>
-<text x="598" y="246" class="lab" text-anchor="middle">ping 0/1</text>
-<text x="520" y="358" class="lab" text-anchor="middle">pusher force u</text>
-</svg>
-</div>
-<div class="diag-key">
-  <span><i class="sw slow"></i>Geometry &amp; Goal inference</span>
-  <span><i class="sw fast"></i>Fast estimation &amp; motor control</span>
-  <span><i class="sw mem"></i>Physics memory &amp; skills</span>
-  <span><i class="sw gate"></i>Homeostatic dials</span>
-  <span><i class="sw world"></i>Physics world &amp; coach</span>
-</div>
-<figcaption><b>Figure 0. Factorized architecture we set out to test.</b> Unlike end-to-end neural policies that ask one network to rediscover geometry and Newtonian mechanics from scratch, this loop separates <em>what shape am I touching?</em>, <em>how does it slide today?</em>, <em>where should I nudge softly?</em>, and <em>which pad gives reward?</em> Dashed outlines mark modules that did not earn statistically significant lift in K5.</figcaption>
-</figure>
-
-<h2 id="glossary">Words used on this page</h2>
-<p>Because this project pulls ideas from control theory, robotics, reinforcement learning, and cognitive modeling, we translate every key term into plain words up front:</p>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Word</th><th>Plain meaning on this page</th></tr></thead>
-  <tbody>
-    <tr><td><b>Whiff</b></td><td>A pre-registered <b>pass</b>—a test crossed the bar we wrote down before running held-out seeds.</td></tr>
-    <tr><td><b>Kill</b></td><td>A pre-registered <b>failure</b> (not "skill"!). When a test triggers its kill rule, we record the failure plainly and stop defending that module.</td></tr>
-    <tr><td><b>Seed</b></td><td>A fixed number driving the random generator. Tuning seeds (<code>101..808</code>) and held-out evaluation seeds (<code>5001..5552</code>) never overlap.</td></tr>
-    <tr><td><b>Oracle / Leak</b></td><td>Hidden simulator truth the agent is not supposed to know—such as exact polygon corners, true overlap percentage, contact force sensors, or a "wind is blowing" boolean. Automated <b>Static Leak Guards</b> scan the agent code and abort if any forbidden token appears.</td></tr>
-    <tr><td><b>Coaching vs. Examples</b></td><td><b>Examples</b> (imitation learning / behavior cloning) mean recording hundreds of human demonstrations for the agent to copy. <b>Coaching</b> (curriculum shaping) means giving zero examples and instead arranging easier-to-harder practice setups with a simple yes/no reward ping.</td></tr>
-    <tr><td><b>Touch map &amp; affordances</b></td><td>A small 19×19 grid painted wherever the pusher bumps the object (and carved empty wherever it moves freely), plus memorized contact spots ("affordances") where pushing reliably moves or rotates the object.</td></tr>
-    <tr><td><b>Physics card (Multi-Slot Bank)</b></td><td>A tiny linear dynamics model (Soft-MOSAIC + Huber RLS) predicting how the object slides and spins when pushed. Once a card matures, its learning rate freezes so noisy bumps cannot wreck it; if physics suddenly changes, the bank spawns a fresh card.</td></tr>
-    <tr><td><b>Focus &amp; Boredom</b></td><td>Two simple coupled dials: <b>Focus</b> softens pushes into gentle micro-nudges near the target so the block doesn't overshoot; <b>Boredom</b> rises when progress stalls and turns Focus back down so the pusher doesn't freeze in place.</td></tr>
-    <tr><td><b>Procedural skill macro</b></td><td>A memorized multi-step push sequence stored in relative polar-log coordinates and checked by quick mental simulation before firing. (Tested in K5: statistically neutral on 30 fresh seeds.)</td></tr>
-    <tr><td><b>PushT-v0 / Chipmunk2D</b></td><td>The standard robotics pushing benchmark (<code>gym-pusht</code>, built on the C physics engine <code>Chipmunk2D</code> / <code>pymunk</code>), requiring strict <code>&gt;95%</code> polygon area overlap under dry friction with no force sensor.</td></tr>
-  </tbody>
-</table>
-</div>
-
-<h2 id="short-answer">The short answer</h2>
-<p><b>Verdict: Three pillars held up cleanly (K1, K2, K3 &amp; K5); one flagship addition failed (K4); two to three extras look pruneable (K5).</b> Rather than proving every piece of our 10-demo prototype necessary, the five kill tests stripped the system down to a remarkably lean, verifiable core—and flipped our earlier negative result from <code>mode_switch_g</code>.</p>
-
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Kill Test</th><th>Question we tested</th><th>Held-out result</th><th>Verdict</th></tr></thead>
-  <tbody>
-    <tr>
-      <td><b>Static Leak Guard</b></td>
-      <td>Zero shape, overlap, gust, contact, or wrench oracles in agent code?</td>
-      <td><code>0</code> violations across 21 forbidden JS tokens and 7 Python tokens.</td>
-      <td><span class="pill pill-pass">Pass</span></td>
-    </tr>
-    <tr>
-      <td><a href="#k1k3"><b>K1 · Leak Excision</b></a></td>
-      <td>Does pushing survive when ground-truth overlap (L1) and gust flags (L2) are deleted?</td>
-      <td>Touch-grid <code>K1b</code> beat leaked Demo 10 on 16 fresh seeds (<code>7.06</code> vs. <code>6.13</code> full goals); blind pose proxy <code>K1a</code> collapsed to <code>0.00</code>.</td>
-      <td><span class="pill pill-pass">Pass</span></td>
-    </tr>
-    <tr>
-      <td><a href="#k2"><b>K2 · 0-Wrench Chipmunk2D</b></a></td>
-      <td>Without a force/torque sensor, can it pass strict <code>&gt;95%</code> overlap on standard <code>PushT-v0</code> in <code>≤200k</code> steps?</td>
-      <td><b>80.0% frozen</b> (<code>5,576</code> steps) / <b>88.0% online</b> (<code>12,487</code> steps) on 50 held-out episodes; 0-wrench JS held <code>6.97–7.83</code> on 4-regime stress.</td>
-      <td><span class="pill pill-pass">Pass</span></td>
-    </tr>
-    <tr>
-      <td><a href="#k1k3"><b>K3 · Unseen Shapes</b></a></td>
-      <td>Does zero-edit touch mapping transfer off the T-block to unseen <code>L, C, U, I</code> shapes?</td>
-      <td><b>4/4 unseen shapes</b> mapped <code>63–79</code> cells, reached Ch.<code>3.75–4.25</code>, and solved <code>4.00–6.33</code> multi-regime goals (12 fresh seeds).</td>
-      <td><span class="pill pill-pass">Pass</span></td>
-    </tr>
-    <tr>
-      <td><a href="#k4k5"><b>K4 · Ice Escape Fix</b></a></td>
-      <td>Does coasting-bounded <code>joltEscape</code> beat Demo 09 on Suite 1, Suite 2, <em>and</em> Ice?</td>
-      <td>Trailed Demo 09 on all three across 30 fresh seeds (S1 <code>6.70</code> vs. <code>7.10</code>; S2 <code>6.97</code> vs. <code>7.83</code>; Ice <code>1.03</code> vs. <code>1.23</code>).</td>
-      <td><span class="pill pill-kill">Kill</span></td>
-    </tr>
-    <tr>
-      <td><a href="#k4k5"><b>K5 · 30-Seed Ablation</b></a></td>
-      <td>Which modules actually earn statistically significant lift across 516 held-out runs?</td>
-      <td><b>Keep:</b> Multi-Slot Bank (<code>+6.70*</code>/<code>+6.13*</code>), Boredom+Focus (<code>+5.07*</code>/<code>+4.83*</code>). <b>Prune / Neutral:</b> Frustration, Reconsolidation, Skill Macros.</td>
-      <td><span class="pill pill-audit">Audited</span></td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<h2 id="lineage">How we got here from <code>mode_switch_g</code></h2>
-<p>This repository did not start out trying to build a Push-T solver. It started directly from a failure in <a href="https://github.com/CorelliaLab/mode_switch_g"><code>CorelliaLab/mode_switch_g</code></a><sup class="cite"><a href="#ref-modeswitch">[1]</a></sup> (which itself followed up on <a href="https://corellialab.github.io/five_fields/"><em>Five Fields in 2D</em></a><sup class="cite"><a href="#ref-fivefields">[3]</a></sup>).</p>
-
-<p>In <code>mode_switch_g</code>, we tested a five-step confusion-driven loop—coast with low plasticity, watch for surprise, probe actively, archive old models, and recall them—in two simple 2D worlds (four-corner foraging and circle tracking with flipped motors). That project hit its pre-registered stop rule cleanly: active probing beat passive memory twice, and low-plasticity coasting prevented 8× as many rock crashes, <b>yet the full archive loop lost by nearly 2× to a single fast continuous learner</b>. Why? Because in a simple 2D point-mass world, a single continuous learner could re-identify flipped motors from scratch in 1.8 seconds—faster than a discrete alarm could confirm the change wasn't a brief wind gust.</p>
-
-<p>The closing boundary map of <code>mode_switch_g</code> left three concrete hypotheses for where multi-slot memory might actually pay off:</p>
-<ol>
-  <li><b>Drop hard on/off alarms</b> in favor of continuous, soft surprise blending across physics cards (Soft-MOSAIC<sup class="cite"><a href="#ref-mosaic">[6]</a></sup>).</li>
-  <li><b>Move to a harder, non-convex contact task</b> where relearning from scratch is genuinely slow and where erratic contact impacts corrupt a perpetually plastic single learner.</li>
-  <li><b>Add active physical exploration and graduated coaching</b> so the agent has to discover both an unknown object's shape and its hidden physics on the fly.</li>
-</ol>
-
-<p>That exact roadmap led to our 10-demo exploratory arc (<code>demos/01</code> through <code>demos/10</code>)—starting from Soft-MOSAIC pushing (Demo 01), adding boredom/reconsolidation (Demos 02–03), testing a 4-joint crawler (Demo 04), moving to concave Push-T dynamics (Demo 05), removing hardcoded push patches in favor of a touch grid (Demo 06), adding Focus micro-pushing (Demo 07), procedural skills (Demo 08), a 5-chapter coaching textbook (Demo 09), and a frustration cycle-breaker (Demo 10). We then froze Demo 10 completely untouched, ran a 69-source literature and leak audit (<a href="survey/paper/curious_manipulator_survey.pdf"><code>survey/</code></a><sup class="cite"><a href="#ref-survey">[2]</a></sup>), uncovered six hidden leaks (L1–L6), and built the clean <code>K1</code>–<code>K5</code> verification suite reported here.</p>
-
-<h2 id="idea">What we set out to do — coaching, skills, and mastery (and a novelty check)</h2>
-<p>Modern robotic manipulation has largely split into two heavy extremes: <b>imitation learning from human examples</b> (e.g., Diffusion Policy<sup class="cite"><a href="#ref-diffusion">[4]</a></sup>, VQ-BeT<sup class="cite"><a href="#ref-vqbet">[7]</a></sup>, which need 200+ expert trajectories and fixed physics) and <b>deep reinforcement learning from scratch</b> (which needs zero examples, yet in recent Push-T benchmarks standard RL algorithms—PPO, SAC, TD3—scored <b>0%</b> even after 4,000,000 steps, and specialized diffusion RL needed 4,000,000 steps<sup class="cite"><a href="#ref-esm">[5]</a></sup>).</p>
-
-<p>We set out to explore a quieter third path—aiming for three intuitive behaviors in one transparent, CPU-speed controller:</p>
-<ul>
-  <li><b>1. Learning by coaching instead of from examples:</b> Rather than recording demonstrations, an automated coach (our <em>5-Chapter Adaptive Textbook</em>) starts with easy 1-tap alignments, progresses to sliding, spinning, and weak-spot drills, and finally injects sudden hidden physics switches. The agent receives only a sparse binary reward ping (<code>0</code> or <code>1</code>) when the block sits on the right landmark pad—and has to figure out which pad matters, even if you click <em>Swap Pad</em> live.</li>
-  <li><b>2. Building increasing mastery on the job:</b> From a completely blank slate (zero shape cells, zero push spots, uncalibrated physics), the agent first wobbles to learn how its own pusher responds, then bumps around the unknown object to paint a local silhouette, promotes reliable contact spots from short-term into long-term memory, locks calibrated physics cards so later bumps can't erode them, and uses Focus/Boredom to tighten final alignment precision.</li>
-  <li><b>3. Attempting to gain reusable multi-step skills on the fly:</b> We also built an <em>Elastic Procedural Skill Bank</em> that segments successful push sequences into relative polar-log macros and checks each macro through a live mental rollout before firing.</li>
-</ul>
-
-<div class="cell">
-  <span class="tag">Novelty &amp; honesty double-check</span>
-  <b>Are coaching, on-the-fly skill acquisition, and online mastery new ideas? No—not in principle.</b> Our 69-source survey<sup class="cite"><a href="#ref-survey">[2]</a></sup> traces every single piece back 15–40 years: curriculum shaping (Bengio et al.<sup class="cite"><a href="#ref-bengio">[8]</a></sup>, Florensa et al., Oudeyer's intrinsic-motivation playgrounds<sup class="cite"><a href="#ref-oudeyer">[9]</a></sup>), occupancy grids &amp; tactile affordances (Elfes<sup class="cite"><a href="#ref-elfes">[10]</a></sup>, Ugur &amp; Piater<sup class="cite"><a href="#ref-ugur">[11]</a></sup>), MOSAIC multiple models (Haruno et al.<sup class="cite"><a href="#ref-mosaic">[6]</a></sup>), compliant admittance (Hogan<sup class="cite"><a href="#ref-hogan">[12]</a></sup>), frustration deadlock breakers (Jauffret et al.<sup class="cite"><a href="#ref-jauffret">[13]</a></sup>), and skill compilation (Konidaris &amp; Barto<sup class="cite"><a href="#ref-konidaris">[14]</a></sup>, ACT-R, Soar).<br><br>
-  <b>And critically, check what K5 actually reported about "gaining skills on the fly":</b> when we ablated the <em>Procedural Skill Bank</em> on 30 held-out seeds, compiled multi-step macros were <b>statistically neutral</b> (<code>-1.03 ± 1.86</code> on Curriculum, <code>+0.70 ± 1.45</code> on 4-Regime Stress). The real blank-slate mastery you see in the simulations came overwhelmingly from <b>touch-built geometry + affordances</b> (K1/K3), <b>maturity-frozen Multi-Slot Physics Memory</b> (K5), and <b>Boredom+Focus homeostasis</b> (K5)—not from compiled macros or Frustration.
-</div>
-
-<h2 id="methodology">How we tested it (and what a 2D sim cannot show)</h2>
-<ul>
-  <li><b>Leak excision enforced in code:</b> Our audit of Demo 10 caught six leaks (L1: ground-truth <code>computeTIoU</code>; L2: privileged <code>world.gustActive</code>; L3: known spring constants; L4: pre-structured goal channels; L5: textbook peeking at internal variables; L6: reusing 8 dev seeds). In <code>K2-thru-K5/sim.js</code> and <code>K2_pymunk_port/agent.py</code>, we stripped shape, overlap, gust, contact, and wrench oracles and wired an automated <b>Static Leak Guard</b> into both runners (<code>0</code> violations). Note that L4 (6 pre-structured pose channels in <code>GoalModel</code>) remains an explicit simplifying assumption—we do not claim arbitrary reward discovery from raw pixels.</li>
-  <li><b>Frozen hyperparameters &amp; held-out seeds:</b> All tuning stayed on legacy seeds <code>101..808</code> (plus quick 4-seed dev checks for K4). Every K3, K4, and K5 result reported below comes from fresh held-out seeds <code>5001..5552</code> (<code>5001 + 19*i</code>), totaling <b>516 headless runs</b> written verbatim by <code>node K2-thru-K5/verify.js</code> into <a href="K2-thru-K5/benchmark_results.json"><code>K2-thru-K5/benchmark_results.json</code></a>. All ranges are 95% <em>t</em>-confidence intervals over seeds; paired differences count only when the 95% CI excludes zero.</li>
-  <li><b>What 2D simulation cannot prove:</b> Both environments hand the agent clean 2D rigid-body coordinates (5D state in Chipmunk2D), not raw camera pixels, 3D out-of-plane tipping, or real motor backlash. Comparing against vision-only policies on perception would be unfair; the apples-to-apples comparison is state-space planar pushing.</li>
-</ul>
-
-<h2 id="tests">The five kill tests (with live simulations)</h2>
-
-<!-- ======================== K1 & K3 ======================== -->
-<h3 id="k1k3">K1 &amp; K3 · Coaching, Touch Mapping, and Zero-Edit Unseen Shapes</h3>
-
-<div class="cell">
-  <span class="tag">In one paragraph</span>
-  <b>Question:</b> If we delete ground-truth shape overlap (K1) and drop four completely unseen shapes (<code>L, C, U, I</code>) into the arena with zero agent code changes (K3), can the agent still map the shape by touch, discover the reward pad through coaching, and solve both the curriculum and 4-regime physics switches?
-  <b>Answer: Pass (both K1 and K3).</b> Replacing true overlap with a blind pose proxy (<code>K1a</code>) collapsed solves to <code>0.00</code>, whereas evaluating overlap strictly on the agent's own touch-painted grid (<code>K1b</code>) beat leaked Demo 10 on 16 fresh seeds (<code>7.06</code> vs. <code>6.13</code>). With zero code edits, all <b>4/4 unseen shapes</b> built 63–79 cell silhouettes and solved both Suite 1 and Suite 2 (including Ice).
-</div>
-
-<p><b>Why this test:</b> A white-box controller can easily look smart because its author secretly baked in the T-block's geometry. Excising every shape and IoU call (K1) and swapping in unfamiliar concave and symmetric blocks (K3) tests whether the touch map and affordance loop actually do general geometric work.</p>
-
-<div class="sim" id="sim-coaching" data-src="K2-thru-K5/sim.js site/sims/perspective_sims.js"></div>
-<p class="sim-caption"><b>Sim 1. Blank-slate coaching &amp; unseen shapes (K1 &amp; K3).</b> Left: live arena running the exact zero-oracle <code>K2-thru-K5/sim.js</code> engine. Right: the agent's private local touch map (teal cells), Dijkstra circling path (amber line), and push spots (amber STM, green LTM) overlaid on a faint dashed ground-truth reference hidden from the agent.</p>
-
-<div class="cell">
-  <span class="tag">Things to try in Sim 1</span>
-  <ol>
-    <li><b>Switch Object Shape to <code>L-Block</code> or <code>U-Fork</code> and watch the right panel:</b> Starting from 0 cells, the pusher pokes the edges, paints the unseen silhouette in teal, and automatically promotes reliable push spots to green LTM circles—with zero code changes.</li>
-    <li><b>Click "Swap Reward Pad" once it reaches Ch.2 or Ch.3:</b> The active reward silently flips from green to blue. Watch <code>goalConf</code> drop as expected rewards stop firing, prompting the agent to explore and re-lock onto the new pad.</li>
-    <li><b>Switch Coaching to <code>Ch.5 · Physics Switches</code>:</b> Watch the card counter climb as hidden mass shifts force the agent to spawn new specialist physics cards.</li>
-  </ol>
-</div>
-
-<figure>
-  <img class="data-fig" src="site/figures/fig_k3_shapes.png" alt="Bar chart of K3 unseen shape transfer across T, L, C, U, and I blocks on 12 held-out seeds with 95% confidence intervals.">
-  <figcaption><b>Figure 1. K3 zero-edit unseen shape transfer (12 held-out seeds 5001–5210, ±95% CI).</b> Every unseen shape solved both the 400 s Sparse Curriculum (Suite 1) and the 360 s 4-Regime Stress suite (Suite 2, including Ice) cold from blank slate. Concave (<code>C, U</code>) and 180°-symmetric (<code>I</code>) shapes took slightly longer per full solve than <code>T</code>/<code>L</code>, yet still mapped denser silhouettes (76–79 cells) and averaged 21.8–22.8 curriculum solves per run.</figcaption>
-</figure>
-
-<details class="more">
-  <summary>Show K1 &amp; K3 pre-registered rules and full held-out tables</summary>
-  <p><b>K1 held-out results (16 fresh seeds 1001–1256, zero retuning, <code>node K1_leak_excision/verify.js</code>):</b></p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Arm</th><th>S1 Full Goals (mean ± SD)</th><th>S1 Ch.5 Goals</th><th>S2 Total (4-Regime)</th><th>S2 Ice</th></tr></thead>
-    <tbody>
-      <tr><td>Demo 09 (baseline, Frust OFF)</td><td>7.50 ± 2.56</td><td>0.31</td><td>6.88 ± 3.05</td><td>0.81</td></tr>
-      <tr><td>Demo 10 (leaked snapshot)</td><td>6.13 ± 3.28</td><td>0.25</td><td>6.31 ± 2.52</td><td>0.81</td></tr>
-      <tr><td><code>K1a</code> (0-leak, blind pose proxy)</td><td><b>0.00 ± 0.00</b></td><td>0.00</td><td><b>0.06 ± 0.25</b></td><td>0.00</td></tr>
-      <tr><td><b><code>K1b</code> (0-leak, touch-grid self-IoU)</b></td><td><b>7.06 ± 3.04</b></td><td><b>0.44</b></td><td>5.94 ± 3.34</td><td>0.81</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p><b>K3 held-out results (12 fresh seeds 5001–5210, zero agent edits, <code>K2-thru-K5/benchmark_results.json</code>):</b></p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Shape</th><th>S1 Total</th><th>S1 Full (±95% CI)</th><th>Max Ch.</th><th>Cells</th><th>Skills</th><th>S2 Total (±95% CI)</th><th>S2 Ice</th></tr></thead>
-    <tbody>
-      <tr><td><b>T-Block</b> (ref.)</td><td>25.83</td><td>7.00 ± 2.87</td><td>4.17</td><td>61.7</td><td>14.1</td><td>6.83 ± 1.54</td><td>1.00</td></tr>
-      <tr><td><b>L-Block</b> (unseen)</td><td>26.42</td><td>6.42 ± 1.81</td><td>4.25</td><td>63.1</td><td>13.3</td><td>6.33 ± 1.41</td><td>0.92</td></tr>
-      <tr><td><b>C-Bracket</b> (unseen)</td><td>21.83</td><td>3.25 ± 1.96</td><td>3.75</td><td>76.8</td><td>11.3</td><td>5.08 ± 1.64</td><td>0.92</td></tr>
-      <tr><td><b>U-Fork</b> (unseen)</td><td>22.67</td><td>4.83 ± 2.17</td><td>3.75</td><td>79.0</td><td>12.2</td><td>4.50 ± 1.71</td><td>0.83</td></tr>
-      <tr><td><b>I-Beam</b> (unseen)</td><td>22.83</td><td>3.83 ± 1.91</td><td>3.75</td><td>75.8</td><td>12.5</td><td>4.00 ± 1.25</td><td>1.00</td></tr>
-    </tbody>
-  </table>
-  </div>
-</details>
-
-<div class="cell box-whiff">
-  <span class="tag">Verdict — K1 &amp; K3 Pass</span>
-  Touch-built local geometry is genuinely load-bearing (<code>K1b 7.06</code> vs. blind pose <code>K1a 0.00</code>) and transfers untouched to 4/4 unseen shapes (<code>L, C, U, I</code>) from blank slate. <em>Not novel in concept:</em> local occupancy grids and tactile affordances are classic robotics tools; the result here is verifying they carry the full control loop without hidden shape oracles.
-</div>
-
-<!-- ======================== K2 ======================== -->
-<h3 id="k2">K2 · Dropping the Wrench Sensor on Standard Chipmunk2D (<code>PushT-v0</code>)</h3>
-
-<div class="cell">
-  <span class="tag">In one paragraph</span>
-  <b>Question:</b> Our custom JS simulator uses smooth viscous physics and originally gave exact contact wrenches. If we remove the wrench sensor entirely and port the factorized loop to the standard dry-friction C physics engine (<code>Chipmunk2D 7.0.3</code> / <code>pymunk</code> + <code>Shapely</code>) at the strict <code>&gt;95%</code> overlap bar, can it clear <code>≥50%</code> success within <code>≤200,000</code> steps?
-  <b>Answer: Pass.</b> With 0 leak violations and 5D state only, the completely <b>frozen</b> policy after 25 online episodes (<code>5,576</code> steps) scored <b>80.0%</b> (40/50) strict <code>&gt;95%</code> overlap; continual online evaluation reached <b>88.0%</b> (44/50 in <code>12,487</code> total steps). Inside our JS engine, excising the wrench/contact sensor also kept Suite 2 at <code>6.97–7.83</code>.
-</div>
-
-<p><b>Why this test:</b> A controller that works only in its author's custom simulator is suspect. Porting to bit-faithful <code>gym-pusht</code> (<code>libchipmunk.so.7</code>, quasi-static dry friction, unmodeled critically damped pusher PD lag, and <code>&gt;95%</code> Shapely overlap) exposed three real engineering bugs—pusher PD overshoot, RLS covariance windup past 10k steps, and grazing-contact poisoning of the limit surface—all of which had to be solved cleanly without oracles.</p>
-
-<div class="sim" id="sim-pymunk" data-src="K2_pymunk_port/agent.py K2_pymunk_port/pusht_chipmunk_env.py site/sims/perspective_sims.js"></div>
-<p class="sim-caption"><b>Sim 2. Real native Chipmunk2D 7.0.3 <code>PushT-v0</code> recordings (K2).</b> Left: exact <code>512×512 px</code> dry-friction Push-T episodes from <code>K2_pymunk_port/replays.json</code> targeting strict <code>&gt;95%</code> Shapely overlap. Right: the agent's private local touch silhouette and 48 learned push affordances built purely from 5D state kinematics.</p>
-
-<div class="cell">
-  <span class="tag">Things to try in Sim 2</span>
-  <ol>
-    <li><b>Pick Track → <code>Blank-Slate Learning Arc (Train Ep 1→15)</code>:</b> Compare Episode 1 (messy early bumps building the touch map) with Episode 10 (first clean <code>&gt;95%</code> solve after just ~2,700 total steps).</li>
-    <li><b>Switch to <code>Held-Out Stationary PushT-v0</code>:</b> Watch the micro-nudging finish as coverage climbs from <code>90% → 95%+</code> using the online-learned pusher PD inverse.</li>
-    <li><b>Switch to <code>Live Shifted CoG (0,45)→(0,85)</code>:</b> Watch what happens when the block's hidden center of mass shifts mid-stream with no reset (45% strict <code>&gt;95%</code> recovery via surprise-gated RLS thaw—an honest boundary showing why porting the full Multi-Slot Bank into Chipmunk2D is a clear next step).</li>
-  </ol>
-</div>
-
-<figure>
-  <img class="data-fig" src="site/figures/fig_k2_pymunk.png" alt="Bar chart comparing K2 native Chipmunk2D PushT-v0 results (80% frozen, 88% online, 45% shifted CoG) against published Push-T baselines.">
-  <figcaption><b>Figure 2. K2 standing on native Chipmunk2D <code>PushT-v0</code> (strict <code>&gt;95%</code> Shapely overlap).</b> Left: our 5D-state Curious Manipulator (0 demos, 0 neural nets, 0 wrench sensor). Right: published Push-T context—standard online RL (PPO/SAC/TD3, <code>0%</code> at 4M steps<sup class="cite"><a href="#ref-esm">[5]</a></sup>), online Diffusion RL (ESM, <code>100%</code> at 4M steps<sup class="cite"><a href="#ref-esm">[5]</a></sup>), and offline Diffusion Policy (<code>~71–75%</code> strict 95% on LeRobot from 206 human demos<sup class="cite"><a href="#ref-diffusion">[4]</a></sup><sup class="cite"><a href="#ref-lerobot">[15]</a></sup>).</figcaption>
-</figure>
-
-<details class="more">
-  <summary>Show K2 exact frozen/online audit &amp; honest state-vs-RGB caveat</summary>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Check (<code>K2_pymunk_port/verify.py</code>)</th><th>Strict <code>&gt;95%</code> Success</th><th>Avg Max Cov</th><th>Steps</th></tr></thead>
-    <tbody>
-      <tr><td>Static Leak Guard on <code>agent.py</code></td><td>0 violations</td><td>—</td><td>—</td></tr>
-      <tr><td>Frozen-weights eval after 15 train eps (50 held-out seeds 5000–5049)</td><td>44.0% (22/50)</td><td>0.6863</td><td>3,791 train</td></tr>
-      <tr><td><b>Frozen-weights eval after 25 train eps (50 held-out seeds 5000–5049)</b></td><td><b>80.0% (40/50)</b></td><td><b>0.8951</b></td><td><b>5,576 train</b></td></tr>
-      <tr><td><b>Continual-online eval (15 train + 50 held-out eval eps)</b></td><td><b>88.0% (44/50)</b></td><td><b>0.9521</b></td><td><b>12,487 total</b></td></tr>
-      <tr><td>Bonus: Live Shifted-CoG <code>(0,45)→(0,85)</code> (20 eps, seeds 7000–7019)</td><td>45.0% (9/20)</td><td>0.8007</td><td>20 eps</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="note"><b>Honest caveat:</b> Our K2 agent receives clean 5D rigid-body state <code>[agent_x, agent_y, block_x, block_y, block_angle]</code> plus target pose, not raw RGB camera pixels. It cannot be compared directly to vision-only Diffusion Policy or DINO-WM on perception; the fair comparison is state-space <code>PushT-v0</code>.</p>
-</details>
-
-<div class="cell box-whiff">
-  <span class="tag">Verdict — K2 Pass</span>
-  Cleared the pre-registered K2 bar (<code>≥50%</code> in <code>≤200k</code> steps) by wide margins: <b>80.0% completely frozen</b> in <code>5,576</code> steps (35× under budget) and <b>88.0% continual online</b> in <code>12,487</code> steps—roughly 320×–700× fewer environment steps than online Diffusion RL on state-space Push-T.
-</div>
-
-<!-- ======================== K4 & K5 ======================== -->
-<h3 id="k4k5">K4 &amp; K5 · Multi-Slot Memory vs. Single-Slot RLS, the Ice Kill, and 30-Seed Ablation</h3>
-
-<div class="cell">
-  <span class="tag">In one paragraph</span>
-  <b>Question:</b> (K4) Can coasting-bounded <code>joltEscape</code> fix Demo 10's Ice regression so one setting beats Demo 09 across Suite 1, Suite 2, and Ice? And (K5) across 30 fresh held-out seeds (516 total runs), which modules in our architecture actually earn statistically significant lift?
-  <b>Answer: K4 Kill · K5 Audited (2 massive pillars, 3 prune candidates).</b> On 30 fresh seeds, Demo 10's Frustration layer failed to beat Demo 09 (even with coasting bounds: S1 <code>6.70</code> vs. <code>7.10</code>, S2 <code>6.97</code> vs. <code>7.83</code>, Ice <code>1.03</code> vs. <code>1.23</code>). Meanwhile, removing either the <b>Multi-Slot Physics Bank</b> (<code>6.70 → 0.00</code> S1, <code>6.97 → 0.83</code> S2) or <b>Boredom + Focus</b> (<code>6.70 → 1.63</code> S1, <code>6.97 → 2.13</code> S2) caused catastrophic collapse (<code>p &lt; 0.0001</code>), while <b>Reconsolidation</b> and <b>Procedural Skill Macros</b> stayed statistically indistinguishable from zero.
-</div>
-
-<p><b>Why this test:</b> Complex cognitive architectures easily hide dead weight behind one or two strong mechanisms, and small 8-seed dev sets easily fool you with noise (Leak L6). Testing every single module head-to-head on 30 never-seen seeds tells us what actually did the work—and directly checks whether <code>mode_switch_g</code>'s multi-slot memory loss flips in this harder domain.</p>
-
-<div class="sim" id="sim-memory" data-src="K2-thru-K5/sim.js site/sims/perspective_sims.js"></div>
-<p class="sim-caption"><b>Sim 3. Side-by-side ablation race on identical physics shifts (K4 &amp; K5).</b> Left: Full Multi-Slot Physics Bank (up to 6 maturity-frozen cards). Right: Choose any K5 ablation rival (default: fair Single-Slot Fast RLS, <code>λ=0.96</code>) running on the exact same random seed and regime schedule, with a live cumulative-goals strip chart underneath.</p>
-
-<div class="cell">
-  <span class="tag">Things to try in Sim 3</span>
-  <ol>
-    <li><b>Leave Right Rival on <code>Single-Slot Fast RLS</code> and click "Next Regime Now" twice:</b> Watch the left agent spawn a fresh specialist card and keep scoring on <em>Weighted Base</em> and <em>Casters + Ice</em> while the single perpetually plastic learner gets eroded by noisy contact transients and stalls out.</li>
-    <li><b>Switch Right Rival to <code>w/o Boredom + Focus</code>:</b> Watch the right pusher overshoot the target pad repeatedly or stall without gentle fine-motor throttling.</li>
-    <li><b>Switch Right Rival to <code>w/o Frustration (Demo 09)</code> or <code>w/o Procedural Skills</code>:</b> Notice how closely the two sides match—visually confirming why K4 was killed and why compiled macros were statistically neutral on 30 fresh seeds.</li>
-  </ol>
-</div>
-
-<figure>
-  <img class="data-fig" src="site/figures/fig_k5_ablation.png" alt="Horizontal paired-difference bar chart of the 30-seed K5 factorial ablation showing Multi-Slot Bank and Boredom+Focus massively positive while Skills, Reconsolidation, K4 Jolt, and Frustration cross zero.">
-  <figcaption><b>Figure 3. K5 held-out 30-seed factorial ablation (paired <code>Full − Arm ± 95% CI</code>, seeds 5001–5552).</b> Green-shaded rows mark the only two modules whose 95% confidence intervals exclude zero on both Suite 1 and Suite 2. Grey bars cross the dashed zero line—no statistically significant lift over 30 fresh seeds.</figcaption>
-</figure>
-
-<details class="more">
-  <summary>Show full 30-seed K4/K5 tables (Suite 1 &amp; Suite 2, 516 total runs)</summary>
-  <p><b>Suite 1 — 400 s Sparse-Reward Curriculum (30 held-out seeds <code>5001..5552</code>, <code>K2-thru-K5/benchmark_results.json</code>):</b></p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Ablation Arm</th><th>Full Goals (±95% CI)</th><th>Ch.5 Goals</th><th>Stalls &gt;45 s</th><th>Paired Full − Arm (±95% CI)</th></tr></thead>
-    <tbody>
-      <tr><td>Full <code>K2-thru-K5</code> (0-oracle, K4)</td><td>6.70 ± 1.61</td><td>0.90 ± 0.52</td><td>1.27</td><td><em>(reference)</em></td></tr>
-      <tr><td>w/o Frustration (Demo 09 equiv.)</td><td>7.10 ± 1.41</td><td>0.67 ± 0.39</td><td>1.40</td><td>-0.40 ± 1.38</td></tr>
-      <tr><td>w/o K4 Coast Bound (Old Jolt)</td><td>7.37 ± 1.54</td><td>1.00 ± 0.59</td><td>1.13</td><td>-0.67 ± 1.03</td></tr>
-      <tr><td>w/o Procedural Skills</td><td>7.73 ± 1.31</td><td>0.90 ± 0.53</td><td>1.37</td><td>-1.03 ± 1.86</td></tr>
-      <tr><td>w/o Reconsolidation</td><td>6.70 ± 1.61</td><td>0.90 ± 0.52</td><td>1.23</td><td>+0.00 ± 0.00</td></tr>
-      <tr><td><b>w/o Boredom + Focus</b></td><td><b>1.63 ± 0.64</b></td><td><b>0.00 ± 0.00</b></td><td>1.13</td><td><b>+5.07 ± 1.69*</b></td></tr>
-      <tr><td><b>Single-Slot Fast RLS (no Bank)</b></td><td><b>0.00 ± 0.00</b></td><td><b>0.00 ± 0.00</b></td><td>0.10</td><td><b>+6.70 ± 1.61*</b></td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p><b>Suite 2 — 360 s 4-Regime Stress (Normal → Heavy Stem → Heavy Bar → Casters+Ice, 30 held-out seeds):</b></p>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>Ablation Arm</th><th>Total (±95% CI)</th><th>N / HS / HB</th><th>Ice (±95% CI)</th><th>Paired Full − Arm</th></tr></thead>
-    <tbody>
-      <tr><td>Full <code>K2-thru-K5</code> (0-oracle, K4)</td><td>6.97 ± 1.05</td><td>2.10 / 1.60 / 2.23</td><td>1.03 ± 0.37</td><td><em>(reference)</em></td></tr>
-      <tr><td>w/o Frustration (Demo 09 equiv.)</td><td>7.83 ± 1.01</td><td>2.27 / 2.03 / 2.30</td><td>1.23 ± 0.37</td><td>-0.87 ± 1.13</td></tr>
-      <tr><td>w/o K4 Coast Bound (Old Jolt)</td><td>7.33 ± 0.83</td><td>1.90 / 1.70 / 2.37</td><td>1.37 ± 0.30</td><td>-0.37 ± 0.94</td></tr>
-      <tr><td>w/o Procedural Skills</td><td>6.27 ± 1.12</td><td>1.63 / 1.53 / 2.27</td><td>0.83 ± 0.43</td><td>+0.70 ± 1.45</td></tr>
-      <tr><td>w/o Reconsolidation</td><td>7.00 ± 0.94</td><td>2.10 / 1.80 / 2.10</td><td>1.00 ± 0.34</td><td>-0.03 ± 0.58</td></tr>
-      <tr><td><b>w/o Boredom + Focus</b></td><td><b>2.13 ± 0.71</b></td><td>0.83 / 0.40 / 0.83</td><td><b>0.07 ± 0.09</b></td><td><b>+4.83 ± 1.26*</b></td></tr>
-      <tr><td><b>Single-Slot Fast RLS (no Bank)</b></td><td><b>0.83 ± 0.35</b></td><td>0.63 / 0.20 / 0.00</td><td><b>0.00 ± 0.00</b></td><td><b>+6.13 ± 1.10*</b></td></tr>
-    </tbody>
-  </table>
-  </div>
-</details>
-
-<div class="cell box-kill">
-  <span class="tag">Verdict — K4 Kill (Frustration / joltEscape)</span>
-  Coast-bounded <code>joltEscape</code> trailed Demo 09 on Suite 1 (<code>6.70</code> vs. <code>7.10</code>), Suite 2 (<code>6.97</code> vs. <code>7.83</code>), and Ice (<code>1.03</code> vs. <code>1.23</code>) across 30 fresh seeds. Demo 10's earlier 8-seed gain was small-sample variance (Leak L6). <b>Recommendation: prune <code>joltEscape</code> from the minimal core.</b>
-</div>
-
-<div class="cell box-whiff">
-  <span class="tag">Verdict — K5 Audited (2 Load-Bearing Pillars Proven, 3 Modules Flagged)</span>
-  <b>Keep:</b> Multi-Slot Physics Bank (<code>+6.70 ± 1.61*</code> S1, <code>+6.13 ± 1.10*</code> S2) and Boredom+Focus homeostasis (<code>+5.07 ± 1.69*</code> S1, <code>+4.83 ± 1.26*</code> S2), alongside K1/K3's touch-built geometry. <b>Prune / Redesign:</b> Frustration (<code>-0.40 / -0.87</code>), Reconsolidation (<code>+0.00 / -0.03</code>, redundant when <code>maxSlots = 6 ≥ N_regimes</code>), and Procedural Skill Macros (<code>-1.03 ± 1.86</code> S1, <code>+0.70 ± 1.45</code> S2 — neutral within 95% CI).
-</div>
-
-<h2 id="labs">Try the full-screen interactive labs</h2>
-<p>The inline simulations above show compact slices of the system. If you want the complete dashboards—2×2 factorial layouts, live internal meters, full textbook controls, all 10 exploratory stepping-stone demos, or the native Chipmunk2D inspector—launch any lab directly in your browser:</p>
-
-<div class="lab-grid">
-  <a class="lab-card featured" href="K2-thru-K5/">
-    <div class="tag">Unified Lab · Latest</div>
-    <h4>K2–K5 Full 60 FPS Lab</h4>
-    <p>Complete Demo 10 organism with 0 oracles, 5 shapes (<code>T/L/C/U/I</code>), 5-Chapter Textbook, Live Touch Map, Drive Meters, Blank Slate reset, and live K4/K5 ablation toggles.</p>
-    <span class="go">Open K2–K5 Lab →</span>
-  </a>
-  <a class="lab-card" href="K2_pymunk_port/">
-    <div class="tag">K2 · Chipmunk2D 7.0.3</div>
-    <h4>Native PushT-v0 Viewer</h4>
-    <p>Inspect real recorded <code>libchipmunk.so.7</code> + <code>Shapely</code> runs (blank-slate Ep 1→15, 88% stationary, 45% shifted CoG) with live touch-map &amp; meter overlays.</p>
-    <span class="go">Open K2 Viewer →</span>
-  </a>
-  <a class="lab-card" href="K1_leak_excision/">
-    <div class="tag">K1 · Leak Excision</div>
-    <h4>K1a vs. K1b Lab</h4>
-    <p>Compare blind pose proxy (<code>K1a</code>, collapses to 0.00) directly against touch-grid self-IoU (<code>K1b</code>) with zero shape or gust oracles.</p>
-    <span class="go">Open K1 Lab →</span>
-  </a>
-  <a class="lab-card" href="demos/10_frustration_cycle_breaker/">
-    <div class="tag">Archive · Demos 01–10</div>
-    <h4>Frozen Exploratory Arc</h4>
-    <p>The untouched exploratory stepping-stone prototypes (Demos 01 through 10) audited before K1–K5—kept intact so anyone can diff what changed.</p>
-    <span class="go">Open Frozen Demo 10 →</span>
-  </a>
-</div>
-<p class="note">Individual stepping-stone prototypes: <a href="demos/01_manipulation_dynamics/">01</a> · <a href="demos/02_boredom_surprise/">02</a> · <a href="demos/03_boredom_reconsolidation/">03</a> · <a href="demos/04_multijoint_locomotion/">04</a> · <a href="demos/05_pusht_dynamics/">05</a> · <a href="demos/06_pusht_emergent_skills/">06</a> · <a href="demos/07_pusht_fine_control/">07</a> · <a href="demos/08_pusht_skill_accumulation/">08</a> · <a href="demos/09_curriculum_goal_discovery/">09</a> · <a href="demos/10_frustration_cycle_breaker/">10</a>.</p>
-
-<h2 id="learned">What we learned (a discussion, not a final verdict)</h2>
-<p>Stepping back across all 516 held-out runs, the native Chipmunk2D port, and our 69-source audit, here is our honest reading of what happened—offered as a discussion for readers to test, not a closed conclusion:</p>
-
-<ol>
-  <li><b>We found the boundary <code>mode_switch_g</code> was looking for.</b> In <code>mode_switch_g</code>, multi-slot memory lost because 2D navigation relearned too easily. Once we moved to non-convex contact pushing, a perpetually plastic Single-Slot Fast RLS collapsed completely (<code>6.70 → 0.00</code> S1; <code>6.97 → 0.83</code> S2), because contact transients eroded calibrated dynamics whenever weights weren't frozen on mature specialist cards.</li>
-  <li><b>A tiny three-pillar white-box core did almost all the work.</b> Strip away everything K4 and K5 failed to validate and only three mechanisms remain: (a) <em>touch-built local geometry &amp; affordances</em>, (b) <em>maturity-frozen Soft-MOSAIC multi-slot physics memory</em>, and (c) <em>Boredom+Focus fine-motor homeostasis</em>. Together, they bypassed the 4-million-step online RL exploration wall on state-space Push-T by &gt;300× and transferred untouched to four unseen shapes.</li>
-  <li><b>Pre-registered held-out testing saved us from believing our own hype.</b> On the original 8 development seeds, Demo 10's Frustration cycle-breaker looked like a 3.6× breakthrough on Chapter 5. On 30 fresh seeds, it vanished completely (K4 Kill). Likewise, the Procedural Skill Bank looked intuitively appealing when watching replays, yet turned out statistically neutral over 30 seeds. Without held-out ablations, we would have shipped three unnecessary layers thinking they were essential.</li>
-  <li><b>How far to trust these results:</b> Trust the code and JSON only as far as you inspect them. All K2 runs observe clean 5D state (not raw pixels), K3 unseen shapes have only been tested in our viscous JS simulator (not yet in dry-friction Chipmunk2D), and our sparse <code>GoalModel</code> picks from 6 structured relational channels. Within those explicit boundaries, every number is reproducible from a single terminal command.</li>
-</ol>
-
-<h2 id="next">What would come next (not run, not approved)</h2>
-<ol>
-  <li><b>Pruned 3-pillar core in dry-friction Chipmunk2D (K2 + K3 + K5 combined):</b> Port the pruned 3-pillar core (with Multi-Slot Bank, without Frustration or Reconsolidation) into <code>K2_pymunk_port</code> and test both unseen <code>L/C/U/I</code> shapes under dry Coulomb friction and whether live Shifted-CoG recovery jumps from <code>45%</code> toward <code>80%+</code>.</li>
-  <li><b>Memory-starved Reconsolidation test:</b> Re-test Reconsolidation specifically when bank capacity is strictly smaller than the number of active physics regimes (e.g., <code>maxSlots = 2</code> across 4–5 regimes), where spawning a fresh card is no longer free.</li>
-  <li><b>From 5D state to real perception:</b> Pair the 3-pillar controller with a lightweight monocular object pose tracker on a physical tabletop pusher to see where real camera jitter and backlash break the kinematic contact estimator.</li>
-</ol>
-
-<h2 id="references">References</h2>
-<div class="refs">
-<ol>
-  <li id="ref-modeswitch">Simmons, V. with Gemini (2026). <em>Mode Switch in 2D: When should a learning robot stop trusting what it knows, look around, and switch models?</em> CorelliaLab Open Perspective. <a href="https://github.com/CorelliaLab/mode_switch_g">github.com/CorelliaLab/mode_switch_g</a> <span class="rs">[direct predecessor repo]</span></li>
-  <li id="ref-survey">Simmons, V. with Gemini (2026). <em>Curious Manipulator Literature &amp; Leak Audit (69 verified sources).</em> Companion survey in this repo. <a href="survey/paper/curious_manipulator_survey.pdf">survey/paper/curious_manipulator_survey.pdf</a> <span class="rs">[companion survey]</span></li>
-  <li id="ref-fivefields">Simmons, V. with Claude (2026). <em>Five Fields in 2D: How do robots keep learning after they ship?</em> CorelliaLab Open Perspective &amp; template origin. <a href="https://corellialab.github.io/five_fields/">corellialab.github.io/five_fields</a> <span class="rs">[earlier lineage &amp; template]</span></li>
-  <li id="ref-diffusion">Chi, C., Feng, S., Du, Y., Xu, Z., Cousineau, E., Burchfiel, B., &amp; Song, S. (2023). Diffusion Policy: Visuomotor Policy Learning via Action Diffusion. <em>RSS 2023 / IJRR 2024</em>. <a href="https://arxiv.org/abs/2303.04137">arXiv:2303.04137</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-esm">Ma, et al. (2026). Online Diffusion Reinforcement Learning / ESM on Push-T &amp; unseen shapes (reporting 0% for PPO/SAC/TD3 and 100% for ESM at 4M steps). <span class="rs">[cited &amp; audited in companion survey]</span></li>
-  <li id="ref-mosaic">Haruno, M., Wolpert, D. M., &amp; Kawato, M. (2001). MOSAIC model for sensorimotor learning and control. <em>Neural Computation</em>, 13(10), 2201–2220. <a href="https://doi.org/10.1162/089976601750541778">doi:10.1162/089976601750541778</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-vqbet">Lee, S., Wang, Y., Etukuru, H., Kim, H. J., Shafiullah, N. M. M., &amp; Pinto, L. (2024). Behavior Generation with Latent Actions (VQ-BeT). <em>ICML 2024</em>. <a href="https://arxiv.org/abs/2403.03181">arXiv:2403.03181</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-bengio">Bengio, Y., Louradour, J., Collobert, R., &amp; Weston, J. (2009). Curriculum learning. <em>ICML 2009</em>, 41–48. <a href="https://doi.org/10.1145/1553374.1553380">doi:10.1145/1553374.1553380</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-oudeyer">Oudeyer, P.-Y., Kaplan, F., &amp; Hafner, V. V. (2007). Intrinsic motivation systems for autonomous mental development. <em>IEEE Trans. Evolutionary Computation</em>, 11(2), 265–286. <a href="https://doi.org/10.1109/TEVC.2006.890271">doi:10.1109/TEVC.2006.890271</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-elfes">Elfes, A. (1989). Using occupancy grids for mobile robot perception and navigation. <em>IEEE Computer</em>, 22(6), 46–57. <a href="https://doi.org/10.1109/2.30720">doi:10.1109/2.30720</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-ugur">Ugur, E., &amp; Piater, J. (2015). Bottom-up learning of object categories, action effects and logical rules: From continuous manipulative exploration to symbolic planning. <em>ICRA 2015</em>. <a href="https://doi.org/10.1109/ICRA.2015.7139553">doi:10.1109/ICRA.2015.7139553</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-hogan">Hogan, N. (1985). Impedance control: An approach to manipulation. <em>ASME J. Dynamic Systems, Measurement, and Control</em>, 107(1), 1–24. <a href="https://doi.org/10.1115/1.3140702">doi:10.1115/1.3140702</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-jauffret">Jauffret, A., Cuperlier, N., Tarroux, P., &amp; Gaussier, P. (2013). From self-assessment to frustration, a small step toward autonomy in robotic navigation. <em>Frontiers in Neurorobotics</em>, 7, 16. <a href="https://doi.org/10.3389/fnbot.2013.00016">doi:10.3389/fnbot.2013.00016</a> <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-konidaris">Konidaris, G., &amp; Barto, A. G. (2009). Skill discovery in continuous reinforcement learning domains using skill chaining. <em>NeurIPS 2009</em>. <span class="rs">[read via survey audit]</span></li>
-  <li id="ref-lerobot">Cadène, R., et al. (2024). LeRobot: State-of-the-art Machine Learning for Real-World Robotics in Pytorch (<code>gym-pusht</code> &amp; <code>diffusion_pusht_keypoints</code> benchmarks). <a href="https://github.com/huggingface/lerobot">github.com/huggingface/lerobot</a> <span class="rs">[read via repo &amp; survey]</span></li>
-  <li id="ref-slugbot">Simmons, V. with Claude (2026). <em>Slugbot: Body Maps Built from Contact Steer a Robot Swarm Through a Slime-Mold Life Cycle</em> (pill-button &amp; hero-strip layout inspiration). <a href="https://corellialab.github.io/slugbot_recursive/">corellialab.github.io/slugbot_recursive</a> <span class="rs">[layout inspiration]</span></li>
-</ol>
-</div>
-
-<footer>
-  <b>Authors &amp; AI credit:</b> Von Simmons (independent researcher; questions &amp; critique: <a href="https://github.com/CorelliaLab/curious_tpush/issues">open an issue</a>) provided the research direction, framing, and judgments. Gemini (Google DeepMind, AI collaborator) built the simulations, verification harnesses, 69-source audit, LaTeX paper, and interactive site.<br>
-  <b>Date &amp; Licences:</b> December 6, 2026 · Code is MIT (<a href="https://github.com/CorelliaLab/curious_tpush/blob/main/LICENSE"><code>LICENSE</code></a>); text, figures, and paper are CC BY 4.0 (<a href="https://github.com/CorelliaLab/curious_tpush/blob/main/LICENSE-DOCS.md"><code>LICENSE-DOCS.md</code></a>) · Follows the <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/OPEN_PERSPECTIVE_TEMPLATE.md">Open Perspective template</a> with hero &amp; button styling adapted from <a href="https://corellialab.github.io/slugbot_recursive/">Slugbot</a>.
-</footer>
-
-</main>
-<script src="K2-thru-K5/sim.js"></script>
-<script src="site/lib/nb.js"></script>
-<script src="site/lib/toc.js"></script>
-<script src="site/sims/perspective_sims.js"></script>
+<body class="min-h-screen flex flex-col selection:bg-terracotta/15 selection:text-espresso">
+
+  <!-- Sticky Responsive Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-linen/95 backdrop-blur-md border-b border-sand">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 py-2.5 sm:py-0 sm:h-14 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 font-mono text-[11px] tracking-wider uppercase shrink-0">
+        <span class="text-espresso font-medium">V. SIMMONS &amp; GEMINI</span>
+        <span class="text-umberFaint">//</span>
+        <span class="text-umber">ARCHIVE 04</span>
+      </div>
+
+      <!-- Three-Layer Progressive Depth Switcher -->
+      <nav aria-label="Document Depth Layers" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <button type="button" data-depth-target="surface" id="nav-surface" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors bg-espresso text-linenCard font-medium cursor-pointer">
+          01 / Surface
+        </button>
+        <button type="button" data-depth-target="verification" id="nav-verification" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
+          02 / Verification
+        </button>
+        <button type="button" data-depth-target="formalism" id="nav-formalism" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
+          03 / Formalism
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Subtle Right-Margin Fixed Vertical Depth Scrubber (Desktop) -->
+  <aside aria-label="Depth Coordinate Indicator" class="fixed right-6 top-1/2 -translate-y-1/2 z-30 hidden xl:flex flex-col items-end gap-4">
+    <button type="button" data-depth-target="surface" class="nav-tap group flex items-center gap-2.5 text-right cursor-pointer">
+      <span id="rail-label-surface" class="font-mono text-[10px] tracking-widest uppercase text-espresso font-medium transition-opacity">01 // Surface</span>
+      <span id="rail-tick-surface" class="w-4 h-[1.5px] bg-espresso transition-all"></span>
+    </button>
+    <button type="button" data-depth-target="verification" class="nav-tap group flex items-center gap-2.5 text-right cursor-pointer">
+      <span id="rail-label-verification" class="font-mono text-[10px] tracking-widest uppercase text-umberFaint group-hover:text-umber transition-colors">02 // Verification</span>
+      <span id="rail-tick-verification" class="w-2 h-[1px] bg-umberFaint group-hover:bg-umber transition-all"></span>
+    </button>
+    <button type="button" data-depth-target="formalism" class="nav-tap group flex items-center gap-2.5 text-right cursor-pointer">
+      <span id="rail-label-formalism" class="font-mono text-[10px] tracking-widest uppercase text-umberFaint group-hover:text-umber transition-colors">03 // Formalism</span>
+      <span id="rail-tick-formalism" class="w-2 h-[1px] bg-umberFaint group-hover:bg-umber transition-all"></span>
+    </button>
+  </aside>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-24">
+
+    <!-- Shared Hero Header (Shown at top of all depths) -->
+    <div id="top" class="mb-10 sm:mb-12">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-[11px] tracking-widest uppercase text-umber mb-4">
+        <span>DECEMBER 7, 2026 &bull; ARTIFACT: CURIOUS_TPUSH</span>
+        <span class="text-umberFaint">/</span>
+        <span id="layer-coord-tag" class="text-terracotta font-medium">DEPTH 01 // VISUAL ABSTRACT</span>
+      </div>
+
+      <h1 class="font-serif text-4xl sm:text-6xl text-espresso leading-[1.08] tracking-tight max-w-3xl">
+        Curious Manipulation in 2D
+      </h1>
+      <p class="mt-4 text-lg sm:text-xl text-umber font-normal leading-relaxed max-w-3xl">
+        Can a small transparent controller learn to push unknown objects by coaching and touch alone—and keep working when the dynamics suddenly change?
+      </p>
+
+      <div class="mt-4 font-mono text-[11px] text-umber flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="inline-flex items-center gap-1.5 text-sage font-medium"><span class="w-1.5 h-1.5 rounded-full bg-sage"></span>516 HELD-OUT RUNS (K1–K5)</span>
+        <span class="text-umberFaint">&bull;</span>
+        <span>K1, K2 &amp; K3 PASSED</span>
+        <span class="text-umberFaint">&bull;</span>
+        <span class="text-terracotta">K4 KILLED</span>
+        <span class="text-umberFaint">&bull;</span>
+        <span>K5: 2 LOAD-BEARING PILLARS, 3 PRUNE CANDIDATES</span>
+      </div>
+
+      <!-- Direct Front-Page Resource Pills -->
+      <div class="mt-6 flex flex-wrap items-center gap-2.5">
+        <a href="paper/curious_manipulator_paper.pdf" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenCard border border-sand hover:border-espresso text-espresso text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 text-terracotta shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+          <span>Paper</span>
+          <span class="font-mono text-[10px] text-umberFaint">PDF ↗</span>
+        </a>
+
+        <a href="https://github.com/CorelliaLab/curious_tpush" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenCard border border-sand hover:border-espresso text-espresso text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 text-espresso shrink-0" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span>CorelliaLab/curious_tpush</span>
+          <span class="font-mono text-[10px] text-umberFaint">↗</span>
+        </a>
+
+        <a href="K2-thru-K5/" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenCard border border-sand hover:border-espresso text-espresso text-xs font-medium transition-colors">
+          <svg class="w-3.5 h-3.5 text-sage shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+          <span>Live Lab (K2–K5)</span>
+          <span class="font-mono text-[10px] text-umberFaint">60 FPS ↗</span>
+        </a>
+
+        <a href="survey/paper/curious_manipulator_survey.pdf" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenCard border border-sand hover:border-espresso text-espresso text-xs font-medium transition-colors">
+          <span>Survey (69 Sources)</span>
+          <span class="font-mono text-[10px] text-umberFaint">PDF ↗</span>
+        </a>
+
+        <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/PERSPECTIVE.md" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-linenAlt/70 border border-sand hover:border-espresso text-umber hover:text-espresso text-xs font-medium transition-colors">
+          <span>Agent Text</span>
+          <span class="font-mono text-[10px] text-umberFaint">MD ↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- DEPTH 01: SURFACE — SUMMARY VIDEO, HIGHLIGHTS & FEEL-IT SANDBOX     -->
+    <!-- =================================================================== -->
+    <section id="layer-surface" class="layer-section space-y-16 sm:space-y-20">
+
+      <!-- 0. EPISTEMIC NOTE & PLAIN-LANGUAGE IN SHORT -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-sand bg-linenAlt/55 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider">
+          <span class="text-terracotta font-medium">Epistemic Note // What We Intended to Build (Evaluate It Yourself)</span>
+          <span class="text-umberFaint">0 DEMOS &bull; 0 NEURAL NETS &bull; 0 WRENCH SENSORS</span>
+        </div>
+        <p class="text-sm text-umber leading-relaxed">
+          This Open Perspective crosses control theory, robotics, reinforcement learning, and cognitive modeling, and was built iteratively with an AI collaborator. Because subtle interactions can hide inside multi-field code, <strong class="text-espresso font-medium">we frame everything here as what we intended to build and test—not as settled or definitive claims.</strong> Following up on <a href="https://github.com/CorelliaLab/mode_switch_g" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand underline-offset-4 hover:decoration-terracotta"><em>Mode Switch in 2D</em></a>, we aimed for a transparent controller that maps unknown objects by touch, learns via graduated coaching instead of human examples, and freezes specialist physics cards when dynamics shift. Every leak guard, live simulation, pass, <em>and</em> killed dead end is open below so you can judge for yourself.
+        </p>
+      </div>
+
+      <!-- 1. TOP HERO SUMMARY VIDEO MODULE -->
+      <div id="summary-video-section" class="space-y-4 scroll-mt-20">
+        <div class="crosshair-box border border-sand rounded-2xl bg-linenCard overflow-hidden shadow-[0_8px_30px_rgb(38,33,27,0.04)]">
+          <!-- Top Filmstrip Metadata Bar -->
+          <div class="px-5 py-3 border-b border-sand bg-linenAlt/60 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-umber">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+              <span class="text-espresso font-medium">NARRATED WALKTHROUGH (3M 06S) // REAL SIMULATION FOOTAGE</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="reel-chapter-badge" class="text-terracotta">INTRO &bull; 00:00</span>
+              <span class="text-umberFaint">|</span>
+              <a href="https://github.com/CorelliaLab/curious_tpush/tree/main/site/media" target="_blank" rel="noopener noreferrer" class="hover:text-espresso underline decoration-sand underline-offset-4 transition-colors">
+                site/media ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Primary HTML5 Narrated Walkthrough Video Player -->
+          <div id="summary-video-container" class="relative aspect-[16/9] max-h-[500px] w-full bg-espresso/95 overflow-hidden">
+            <video id="summaryVideo" class="w-full h-full object-contain bg-espresso" controls playsinline preload="metadata" poster="site/media/poster.jpg">
+              <source src="site/media/curious_manipulator.mp4" type="video/mp4" />
+              <source src="https://raw.githubusercontent.com/CorelliaLab/curious_tpush/main/site/media/curious_manipulator.mp4" type="video/mp4" />
+              <track kind="captions" src="site/media/curious_manipulator.vtt" srclang="en" label="English" default />
+            </video>
+
+            <!-- Subtle Unobtrusive Error Banner (Shown only if MP4 fails to load) -->
+            <div id="video-error-banner" class="hidden absolute top-3.5 left-4 right-4 sm:right-auto">
+              <div class="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-lg bg-linenCard/95 backdrop-blur-sm border border-sand font-mono text-[11px] text-espresso shadow-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
+                <span>Video stream unavailable in preview.</span>
+                <a href="https://github.com/CorelliaLab/curious_tpush/tree/main/site/media" target="_blank" rel="noopener noreferrer" class="text-terracotta underline underline-offset-4 hover:text-espresso transition-colors">
+                  Open site/media on GitHub ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Always-Visible 4 Chapter Jump Buttons -->
+          <div class="px-5 py-3.5 border-t border-sand bg-linenCard">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-video-chap="0" id="chap-pill-0" class="nav-tap px-3 py-2 rounded-lg text-left transition-all bg-linenAlt border border-espresso/20 cursor-pointer">
+                <div class="font-mono text-[10px] text-terracotta font-medium">01 // 00:23</div>
+                <div class="text-xs font-medium text-espresso truncate mt-0.5">Coaching &amp; Touch Map</div>
+              </button>
+              <button type="button" data-video-chap="1" id="chap-pill-1" class="nav-tap px-3 py-2 rounded-lg text-left transition-all hover:bg-linenAlt/60 border border-transparent cursor-pointer">
+                <div class="font-mono text-[10px] text-umberFaint">02 // 00:58</div>
+                <div class="text-xs font-medium text-umber truncate mt-0.5">Unseen Shapes (L/C/U/I)</div>
+              </button>
+              <button type="button" data-video-chap="2" id="chap-pill-2" class="nav-tap px-3 py-2 rounded-lg text-left transition-all hover:bg-linenAlt/60 border border-transparent cursor-pointer">
+                <div class="font-mono text-[10px] text-umberFaint">03 // 01:21</div>
+                <div class="text-xs font-medium text-umber truncate mt-0.5">Dynamics Shift &amp; Memory</div>
+              </button>
+              <button type="button" data-video-chap="3" id="chap-pill-3" class="nav-tap px-3 py-2 rounded-lg text-left transition-all hover:bg-linenAlt/60 border border-transparent cursor-pointer">
+                <div class="font-mono text-[10px] text-umberFaint">04 // 01:58</div>
+                <div class="text-xs font-medium text-umber truncate mt-0.5">Chipmunk2D &gt;95% &amp; Audit</div>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="font-mono text-[11px] text-umberFaint text-right">
+          Rendered directly from <code>K2-thru-K5/sim.js</code> &amp; native <code>Chipmunk2D 7.0.3</code> (0 mockups) &bull;
+          <a href="site/media/curious_manipulator.mp4" class="hover:text-espresso underline decoration-sand underline-offset-4">MP4</a> &bull;
+          <a href="site/media/curious_manipulator.vtt" class="hover:text-espresso underline decoration-sand underline-offset-4">Captions (.vtt)</a>
+        </p>
+      </div>
+
+      <!-- 2. GROUNDED 4-CARD BREAKDOWN ("WHAT EMERGED WITHOUT DEMONSTRATIONS") -->
+      <div id="behaviors" class="space-y-8 border-t border-sand pt-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="max-w-xl">
+            <div class="font-mono text-[11px] uppercase tracking-widest text-terracotta">What Emerged Without Demonstrations</div>
+            <h2 class="font-serif text-2xl sm:text-3xl text-espresso mt-1.5 leading-snug">
+              Four signature behaviors from real zero-oracle runs
+            </h2>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              With zero human trajectories, zero shape vertices, and zero force sensors, the factorized controller learns through graduated coaching drills and local contact kinematics. Click any card to jump directly to that chapter in the narrated walkthrough.
+            </p>
+          </div>
+
+          <!-- Prototype Toggle: Looping Behavior GIFs On / Off -->
+          <div class="flex items-center gap-2 shrink-0 self-start md:self-end">
+            <button type="button" id="btn-toggle-gifs" aria-pressed="true" class="nav-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-sand bg-linenCard hover:border-espresso font-mono text-[11px] text-espresso transition-colors cursor-pointer">
+              <span id="dot-toggle-gifs" class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+              <span id="label-toggle-gifs">GIF Previews: On</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- Card 01 -->
+          <div data-card-chap="0" role="button" tabindex="0" class="nav-tap group rounded-2xl border border-sand hover:border-espresso/45 bg-linenCard overflow-hidden transition-colors cursor-pointer flex flex-col">
+            <div class="gif-preview-slot border-b border-sand bg-[#11161f] overflow-hidden">
+              <img src="site/media/gifs/sweep_circle.gif" alt="Pusher executing a large sweeping concave circling maneuver around the T-block along its touch-grid Dijkstra path and pushing into the goal." loading="lazy" class="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300" />
+            </div>
+            <div class="p-6 space-y-2.5 flex-1">
+              <div class="flex items-center justify-between font-mono text-[11px]">
+                <span class="text-terracotta font-medium">01 // COACHING &amp; PATHING</span>
+                <span class="text-umberFaint group-hover:text-espresso transition-colors">00:23 &bull; Jump to video ↗</span>
+              </div>
+              <h3 class="font-serif text-xl text-espresso">Sweeping Concave Circling</h3>
+              <p class="text-sm text-umber leading-relaxed">
+                Starts blind under a 5-chapter adaptive coach with binary reward pings. Disengages cleanly, routes its own touch-grid Dijkstra arc all the way around a concave lobe, and drives the block onto the target pad.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 02 -->
+          <div data-card-chap="1" role="button" tabindex="0" class="nav-tap group rounded-2xl border border-sand hover:border-espresso/45 bg-linenCard overflow-hidden transition-colors cursor-pointer flex flex-col">
+            <div class="gif-preview-slot border-b border-sand bg-[#11161f] overflow-hidden">
+              <img src="site/media/gifs/touch_sculpt.gif" alt="Blank-slate agent bumping around an unseen U-fork and sculpting its local occupancy silhouette from 0 to 73 cells with zero code edits." loading="lazy" class="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300" />
+            </div>
+            <div class="p-6 space-y-2.5 flex-1">
+              <div class="flex items-center justify-between font-mono text-[11px]">
+                <span class="text-sage font-medium">02 // ZERO-EDIT TRANSFER</span>
+                <span class="text-umberFaint group-hover:text-espresso transition-colors">00:58 &bull; Jump to video ↗</span>
+              </div>
+              <h3 class="font-serif text-xl text-espresso">Sculpting Unseen Shapes by Touch</h3>
+              <p class="text-sm text-umber leading-relaxed">
+                Swap in unseen <code>L</code>, <code>C</code>, <code>U</code>, or <code>I</code> blocks with zero code edits. Starting from 0 cells, the agent carves free space, paints 63–79 solid silhouette cells, and promotes reliable long-term push spots live.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 03 -->
+          <div data-card-chap="2" role="button" tabindex="0" class="nav-tap group rounded-2xl border border-sand hover:border-espresso/45 bg-linenCard overflow-hidden transition-colors cursor-pointer flex flex-col">
+            <div class="gif-preview-slot border-b border-sand bg-[#11161f] overflow-hidden">
+              <img src="site/media/gifs/dynamics_shift.gif" alt="Unannounced Weighted Base shift plus external wind gust spikes Physics Surprise, spawns Card #2, and recovers to score a goal." loading="lazy" class="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300" />
+            </div>
+            <div class="p-6 space-y-2.5 flex-1">
+              <div class="flex items-center justify-between font-mono text-[11px]">
+                <span class="text-espresso font-medium">03 // FROZEN MEMORY BANK</span>
+                <span class="text-umberFaint group-hover:text-espresso transition-colors">01:21 &bull; Jump to video ↗</span>
+              </div>
+              <h3 class="font-serif text-xl text-espresso">Sudden Dynamics Shift &amp; Gust Recovery</h3>
+              <p class="text-sm text-umber leading-relaxed">
+                When hidden weights or slippery ice abruptly change how the block slides, Surprise spawns a new specialist physics card instead of letting contact transients erode earlier calibration—flipping our negative result from <code>mode_switch_g</code>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 04 -->
+          <div data-card-chap="3" role="button" tabindex="0" class="nav-tap group rounded-2xl border border-sand hover:border-espresso/45 bg-linenCard overflow-hidden transition-colors cursor-pointer flex flex-col">
+            <div class="gif-preview-slot border-b border-sand bg-[#11161f] overflow-hidden">
+              <img src="site/media/gifs/nimble_finish.gif" alt="Pusher performing nimble sub-pixel alternating micro-adjustments on dry-friction Chipmunk2D PushT-v0 until overlap crosses 95 percent." loading="lazy" class="w-full h-auto block group-hover:scale-[1.01] transition-transform duration-300" />
+            </div>
+            <div class="p-6 space-y-2.5 flex-1">
+              <div class="flex items-center justify-between font-mono text-[11px]">
+                <span class="text-ochre font-medium">04 // FINE ALIGNMENT (CHIPMUNK2D)</span>
+                <span class="text-umberFaint group-hover:text-espresso transition-colors">01:58 &bull; Jump to video ↗</span>
+              </div>
+              <h3 class="font-serif text-xl text-espresso">Nimble Sub-Pixel Finishing (&gt;95%)</h3>
+              <p class="text-sm text-umber leading-relaxed">
+                On standard dry-friction <code>Chipmunk2D PushT-v0</code> with 5D state only, Focus throttling and an online-learned pusher inverse alternate tiny damped nudges until Shapely overlap crosses strict <code>&gt;95%</code> (80% frozen / 88% online).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. INTERACTIVE "FEEL-IT" TACTILE SANDBOX (REAL K2-THRU-K5/SIM.JS ENGINE) -->
+      <div id="sandbox-wrapper" class="space-y-6 sim" data-src="K2-thru-K5/sim.js">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-t border-sand pt-12">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-widest text-sage">Interactive Instrument &bull; Real Zero-Oracle Engine</div>
+            <h2 class="font-serif text-2xl sm:text-3xl text-espresso mt-1">Feel how it maps and recovers by touch alone</h2>
+            <p class="text-sm text-umber mt-1 max-w-xl">
+              Running the exact <code class="font-mono text-xs bg-linenAlt px-1 py-0.5 rounded">K2-thru-K5/sim.js</code> controller live in your browser (not a toy mock). Drag the block directly, trigger a wind gust, swap in an unseen shape, or flip on Touch-Only mode to see only what the agent has painted.
+            </p>
+          </div>
+
+          <!-- Constrained, High-Clarity Controls -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btn-nudge-block" class="nav-tap px-3.5 py-2 rounded-lg bg-espresso text-linenCard font-mono text-[11px] tracking-wide hover:bg-terracotta transition-colors cursor-pointer">
+              Trigger Gust
+            </button>
+
+            <button type="button" id="btn-blindfold" class="nav-tap px-3.5 py-2 rounded-lg border border-sand bg-linenCard text-espresso font-mono text-[11px] tracking-wide hover:border-espresso transition-colors cursor-pointer flex items-center gap-2">
+              <span id="dot-blindfold" class="w-1.5 h-1.5 rounded-full bg-umberFaint"></span>
+              <span>Touch-Only View</span>
+            </button>
+
+            <button type="button" id="btn-cycle-shape" class="nav-tap px-3.5 py-2 rounded-lg border border-sand bg-linenCard text-espresso font-mono text-[11px] tracking-wide hover:border-espresso transition-colors cursor-pointer">
+              Shape: T
+            </button>
+
+            <button type="button" id="btn-reset-sandbox" class="nav-tap px-3 py-2 rounded-lg border border-sand bg-linenCard text-umber font-mono text-[11px] hover:text-espresso hover:border-espresso transition-colors cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Physics Sandbox Canvas Container -->
+        <div class="crosshair-box border border-sand rounded-2xl bg-linenCard overflow-hidden shadow-[0_8px_30px_rgb(38,33,27,0.03)]">
+          <div class="relative survey-grid">
+            <canvas id="sandboxCanvas" class="w-full h-[390px] sm:h-[460px] block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Concise Floating Status Callout -->
+            <div class="absolute top-4 left-4 pointer-events-none flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-linenCard/95 backdrop-blur-sm border border-sand font-mono text-[11px]">
+                <span id="sandbox-status-dot" class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                <span id="sandbox-micro-note" class="text-espresso">initializing blank-slate controller…</span>
+              </div>
+            </div>
+
+            <!-- Subtle Key Top-Right -->
+            <div class="hidden sm:flex absolute top-4 right-4 pointer-events-none items-center gap-3 px-3 py-1.5 rounded-lg bg-linenCard/90 backdrop-blur-sm border border-sand font-mono text-[10px] text-umber">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-terracotta"></span>Pusher</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-sage"></span>Touch Map / Pad</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-ochre"></span>Push Spots / Path</span>
+            </div>
+
+            <!-- Subtle Legend in Touch-Only Mode -->
+            <div id="blindfold-hint" class="hidden absolute bottom-4 left-4 pointer-events-none font-mono text-[10px] text-linenCard/95 bg-espresso/90 px-3 py-1.5 rounded-md">
+              TRUE SHAPE HIDDEN &bull; RENDERING AGENT'S PRIVATE 19×19 TOUCH OCCUPANCY GRID &amp; AFFORDANCES ONLY
+            </div>
+          </div>
+
+          <!-- Minimal Telemetry Footer -->
+          <div class="px-5 py-3 border-t border-sand bg-linenAlt/50 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-umber">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <span>OVERLAP (IoU): <strong id="stat-align" class="text-espresso font-medium">0%</strong></span>
+              <span>TOUCH CELLS: <strong id="stat-cells" class="text-sage font-medium">0</strong></span>
+              <span>PHYSICS CARDS: <strong id="stat-cards" class="text-ochre font-medium">1</strong></span>
+              <span>GOALS: <strong id="stat-goals" class="text-espresso font-medium">0</strong></span>
+            </div>
+            <span class="text-umberFaint">DRAG BLOCK DIRECTLY OR CLICK TRIGGER GUST &bull; ZERO SHAPE ORACLES</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. GENTLE BOTTOM TRANSITION CARD INTO DEPTH 02 -->
+      <div class="p-6 sm:p-8 rounded-2xl border border-sand bg-linenAlt/45 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="space-y-1.5 max-w-xl">
+          <div class="font-mono text-[11px] uppercase tracking-widest text-terracotta">Next Depth // 02 / Verification</div>
+          <h3 class="font-serif text-xl sm:text-2xl text-espresso">Did it cheat? Five kill gates, leak guards &amp; honest dead ends</h3>
+          <p class="text-sm text-umber leading-relaxed">
+            Our early prototype hid six subtle simulator shortcuts. See how we excised them, ran 516 held-out verification runs plus native Chipmunk2D <code>PushT-v0</code>, killed our Ice escape fix (K4), and isolated the two modules doing the real work (K5).
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button type="button" data-depth-target="verification" class="nav-tap px-4 py-2.5 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors cursor-pointer">
+            02 / Verification →
+          </button>
+          <button type="button" data-depth-target="formalism" class="nav-tap px-4 py-2.5 rounded-lg border border-sand bg-linenCard text-umber font-mono text-xs hover:text-espresso hover:border-espresso transition-colors cursor-pointer">
+            03 / Formalism →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- DEPTH 02: VERIFICATION — TECHNICAL RIGOR ("DID IT CHEAT?")          -->
+    <!-- =================================================================== -->
+    <section id="layer-verification" class="layer-section hidden space-y-14">
+
+      <div class="border-t border-sand pt-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="font-mono text-[11px] uppercase tracking-widest text-terracotta mb-2">02 / Verification</div>
+          <h2 class="font-serif text-3xl sm:text-5xl text-espresso leading-tight">
+            Did it cheat? Kill criteria, audits &amp; dead ends
+          </h2>
+          <p class="text-[15.5px] text-umber mt-4 leading-relaxed">
+            Rigor is instrumental: after freezing our 10-demo exploratory prototype, a 69-source audit caught six hidden helpers (L1–L6). We stripped them out, enforced automated Static Leak Guards, and ran five pre-registered kill tests across 516 held-out simulation runs plus native Chipmunk2D.
+          </p>
+        </div>
+
+        <a href="K2-thru-K5/" class="nav-tap shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors">
+          <span>Launch Live K2–K5 Lab</span>
+          <span>↗</span>
+        </a>
+      </div>
+
+      <!-- Focused Ledger of All 5 Kill Criteria (K1–K5) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Gate K1 -->
+        <div id="k1" class="p-6 rounded-2xl border border-sand bg-linenCard flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-3">
+              <span class="text-umber">GATE K1 // LEAK EXCISION (L1 &amp; L2)</span>
+              <span class="text-sage font-medium">PASSED</span>
+            </div>
+            <h3 class="font-serif text-xl text-espresso">Touch-Grid Self-IoU Replaces Ground-Truth Overlap</h3>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              Deleting ground-truth <code>computeTIoU</code> (L1) and privileged <code>world.gustActive</code> (L2) proved touch mapping is genuinely load-bearing: a blind pose proxy (<code>K1a</code>) collapsed to <code>0.00</code>, while evaluating overlap purely on the agent's own touch-painted grid (<code>K1b</code>) beat our leaked Demo 10 prototype across 16 fresh seeds (<code>1001–1256</code>).
+            </p>
+          </div>
+          <div class="pt-3 border-t border-sand flex flex-wrap justify-between gap-2 font-mono text-[11px] text-umber">
+            <span>K1b TOUCH-GRID: <strong class="text-sage font-medium">7.06 ± 3.04</strong></span>
+            <span>K1a BLIND POSE: <strong class="text-terracotta font-medium">0.00</strong></span>
+          </div>
+        </div>
+
+        <!-- Gate K2 -->
+        <div id="k2" class="p-6 rounded-2xl border border-sand bg-linenCard flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-3">
+              <span class="text-umber">GATE K2 // 0-WRENCH NATIVE CHIPMUNK2D</span>
+              <span class="text-sage font-medium">PASSED</span>
+            </div>
+            <h3 class="font-serif text-xl text-espresso">Standard Dry-Friction PushT-v0 Without Force Sensors</h3>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              Excised the contact wrench sensor and ported the core loop to bit-faithful <code>libchipmunk.so.7</code> + <code>Shapely</code> at strict <code>&gt;95%</code> overlap using 5D state only. Pre-registered bar: <code>≥50%</code> within <code>≤200k</code> steps. Cleared frozen in <code>5,576</code> steps (vs. 0% for standard online RL and 4M steps for online diffusion RL).
+            </p>
+          </div>
+          <div class="pt-3 border-t border-sand flex flex-wrap justify-between gap-2 font-mono text-[11px] text-umber">
+            <span>FROZEN (5.6K STEPS): <strong class="text-sage font-medium">80.0% (40/50)</strong></span>
+            <span>ONLINE (12.5K): <strong class="text-sage font-medium">88.0% (44/50)</strong></span>
+          </div>
+        </div>
+
+        <!-- Gate K3 -->
+        <div id="k3" class="p-6 rounded-2xl border border-sand bg-linenCard flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-3">
+              <span class="text-umber">GATE K3 // ZERO-EDIT UNSEEN SHAPES</span>
+              <span class="text-sage font-medium">PASSED</span>
+            </div>
+            <h3 class="font-serif text-xl text-espresso">Blank-Slate Transfer Off the T-Block (L, C, U, I)</h3>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              To verify no hidden T-geometry assumptions survived K1, we dropped four unfamiliar concave and symmetric shapes (<code>L-Block</code>, <code>C-Bracket</code>, <code>U-Fork</code>, <code>I-Beam</code>) into the arena with zero agent edits across 12 fresh seeds (<code>5001–5210</code>). All four sculpted dense touch silhouettes and solved both curriculum and 4-regime physics shifts.
+            </p>
+          </div>
+          <div class="pt-3 border-t border-sand flex flex-wrap justify-between gap-2 font-mono text-[11px] text-umber">
+            <span>UNSEEN SHAPES SOLVED: <strong class="text-sage font-medium">4 / 4</strong></span>
+            <span>CELLS MAPPED: <strong class="text-espresso font-medium">63–79 CELLS</strong></span>
+          </div>
+        </div>
+
+        <!-- Gate K4 (Killed Dead End) -->
+        <div id="k4" class="p-6 rounded-2xl border border-terracotta/40 bg-terracotta/[0.04] flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-3">
+              <span class="text-terracotta">GATE K4 // ICE ESCAPE FIX (FRUSTRATION)</span>
+              <span class="text-terracotta font-medium">KILLED</span>
+            </div>
+            <h3 class="font-serif text-xl text-espresso">Coasting-Bounded joltEscape Failed on 30 Fresh Seeds</h3>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              On our original 8 development seeds, Demo 10's Frustration cycle-breaker looked like a 3.6× Ch.5 win. On 30 held-out seeds (<code>5001–5552</code>), coasting-bounded <code>joltEscape</code> trailed Demo 09 across Suite 1 (<code>6.70</code> vs. <code>7.10</code>), Suite 2 (<code>6.97</code> vs. <code>7.83</code>), and Ice (<code>1.03</code> vs. <code>1.23</code>). The earlier lift was small-sample variance (Leak L6).
+            </p>
+          </div>
+          <div class="pt-3 border-t border-terracotta/20 flex flex-wrap justify-between gap-2 font-mono text-[11px] text-terracotta">
+            <span>ICE: 1.03 vs 1.23 (DEMO 09)</span>
+            <span>VERDICT: PRUNE FROM CORE</span>
+          </div>
+        </div>
+
+        <!-- Gate K5 (Full-Width 30-Seed Ablation Summary) -->
+        <div id="k5" class="md:col-span-2 p-6 rounded-2xl border border-sand bg-linenCard flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[11px] mb-3">
+              <span class="text-ochre font-medium">GATE K5 // 30-SEED FACTORIAL ABLATION (516 HELD-OUT RUNS)</span>
+              <span class="text-ochre font-medium">AUDITED</span>
+            </div>
+            <h3 class="font-serif text-xl text-espresso">Only Two Internal Modules Earned Statistically Significant Lift — Three Are Prune Candidates</h3>
+            <p class="text-sm text-umber mt-2 leading-relaxed">
+              Testing every module head-to-head on 30 never-seen seeds (<code>5001–5552</code>, paired <code>Full − Arm ± 95% t-CI</code>) stripped our 10-demo prototype down to a lean three-pillar core (Touch Geometry + Multi-Slot Bank + Boredom/Focus) and flipped our negative multi-slot memory finding from <a href="https://github.com/CorelliaLab/mode_switch_g" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand underline-offset-4"><code>mode_switch_g</code></a>.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-sand font-mono text-[11px]">
+            <div class="p-3.5 rounded-xl bg-sage/[0.08] border border-sage/25 space-y-1">
+              <div class="text-sage font-medium">KEEP (p &lt; 0.0001, 95% CI EXCLUDES 0)</div>
+              <div class="text-espresso">Multi-Slot Physics Bank: <strong>+6.70 ± 1.61*</strong> (S1) / <strong>+6.13 ± 1.10*</strong> (S2)</div>
+              <div class="text-espresso">Boredom + Focus Dials: <strong>+5.07 ± 1.69*</strong> (S1) / <strong>+4.83 ± 1.26*</strong> (S2)</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-terracotta/[0.05] border border-terracotta/25 space-y-1">
+              <div class="text-terracotta font-medium">PRUNE / REDESIGN (CI CROSSES ZERO)</div>
+              <div class="text-umber">Procedural Skill Macros: <code>-1.03 ± 1.86</code> (S1) / <code>+0.70 ± 1.45</code> (S2)</div>
+              <div class="text-umber">Frustration (<code>-0.40 / -0.87</code>) &amp; Reconsolidation (<code>+0.00 / -0.03</code>)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Static Leak Guard & Explicit Scope Audit -->
+      <div class="border border-sand rounded-2xl bg-linenCard overflow-hidden">
+        <div class="px-6 py-3.5 border-b border-sand bg-linenAlt/60 font-mono text-[11px] uppercase tracking-wider text-umber">
+          Static Leak Guard, Seed Isolation &amp; Explicit Scope Audit
+        </div>
+        <div class="divide-y divide-sand">
+          <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-4">
+              <div class="font-mono text-[11px] text-sage font-medium">AUDIT 01 // STATIC LEAK GUARD</div>
+              <div class="text-sm font-medium text-espresso mt-1">Automated oracle token scanning</div>
+            </div>
+            <div class="md:col-span-8 text-sm text-umber leading-relaxed">
+              Both benchmark runners (<code>node K2-thru-K5/verify.js</code> and <code>python3 K2_pymunk_port/verify.py</code>) parse the agent source block before running a single seed and abort immediately if any forbidden token appears—excising shape polygons, ground-truth <code>computeTIoU</code>, <code>world.gustActive</code>, contact booleans, and wrench sensors.
+              <div class="font-mono text-[11px] text-sage mt-2">RESULT: 0 VIOLATIONS ACROSS 21 FORBIDDEN JS TOKENS &amp; 7 PYTHON TOKENS.</div>
+            </div>
+          </div>
+
+          <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-4">
+              <div class="font-mono text-[11px] text-terracotta font-medium">AUDIT 02 // EXPLICIT BOUNDARIES</div>
+              <div class="text-sm font-medium text-espresso mt-1">What a 2D simulation cannot prove</div>
+            </div>
+            <div class="md:col-span-8 text-sm text-umber leading-relaxed">
+              All tuning stayed on legacy seeds <code>101..808</code>; all K3/K4/K5 numbers come from fresh held-out seeds <code>5001..5552</code> written verbatim to <a href="K2-thru-K5/benchmark_results.json" class="text-espresso underline decoration-sand underline-offset-4"><code>benchmark_results.json</code></a>. Three explicit caveats remain: (1) both environments provide clean 5D rigid-body coordinates, not raw RGB pixels; (2) K3 unseen shapes have been run in viscous JS, not yet dry-friction Chipmunk2D; and (3) <code>GoalModel</code> selects from 6 pre-structured pose channels (L4).
+              <div class="font-mono text-[11px] text-ochre mt-2">BONUS SHIFTED-COG CHIPMUNK2D RECOVERY: 45% (9/20) — HONEST BOUNDARY FOR NEXT PORT.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Screen Interactive Labs & Exploratory Archive -->
+      <div id="labs" class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-widest text-umber">Inspect Directly In Browser</div>
+            <h3 class="font-serif text-2xl text-espresso mt-1">Full-screen interactive labs &amp; frozen archive</h3>
+          </div>
+          <a href="archive/v2_perspective/" class="font-mono text-[11px] text-umber hover:text-espresso underline decoration-sand underline-offset-4">
+            View archived v2 Open Perspective skin ↗
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <a href="K2-thru-K5/" class="nav-tap group p-5 rounded-2xl border border-espresso/30 bg-linenCard hover:border-espresso transition-colors block space-y-2">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase">
+              <span class="text-sage font-medium">Unified Lab &bull; Latest</span>
+              <span class="text-umberFaint group-hover:text-espresso">Open ↗</span>
+            </div>
+            <h4 class="font-serif text-lg text-espresso">K2–K5 Full 60 FPS Lab</h4>
+            <p class="text-xs text-umber leading-relaxed">Complete zero-oracle organism with 5 shapes (<code>T/L/C/U/I</code>), 5-Chapter Textbook, Live Touch Map, Drive Meters, Blank Slate reset, and live K4/K5 ablation toggles.</p>
+          </a>
+
+          <a href="K2_pymunk_port/" class="nav-tap group p-5 rounded-2xl border border-sand bg-linenCard hover:border-espresso transition-colors block space-y-2">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase">
+              <span class="text-ochre font-medium">K2 &bull; Chipmunk2D 7.0.3</span>
+              <span class="text-umberFaint group-hover:text-espresso">Open ↗</span>
+            </div>
+            <h4 class="font-serif text-lg text-espresso">Native PushT-v0 Replay Viewer</h4>
+            <p class="text-xs text-umber leading-relaxed">Inspect real recorded <code>libchipmunk.so.7</code> + <code>Shapely</code> runs (blank-slate Ep 1→15, 88% stationary, 45% shifted CoG) with live touch-map overlays.</p>
+          </a>
+
+          <a href="K1_leak_excision/" class="nav-tap group p-5 rounded-2xl border border-sand bg-linenCard hover:border-espresso transition-colors block space-y-2">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase">
+              <span class="text-umber">K1 &bull; Leak Excision</span>
+              <span class="text-umberFaint group-hover:text-espresso">Open ↗</span>
+            </div>
+            <h4 class="font-serif text-lg text-espresso">K1a vs. K1b Comparison Lab</h4>
+            <p class="text-xs text-umber leading-relaxed">Compare blind pose proxy (<code>K1a</code>, collapses to 0.00) directly against touch-grid self-IoU (<code>K1b</code>) with zero shape or gust oracles.</p>
+          </a>
+
+          <a href="demos/10_frustration_cycle_breaker/" class="nav-tap group p-5 rounded-2xl border border-sand bg-linenCard hover:border-espresso transition-colors block space-y-2">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase">
+              <span class="text-umber">Archive &bull; Demos 01–10</span>
+              <span class="text-umberFaint group-hover:text-espresso">Open ↗</span>
+            </div>
+            <h4 class="font-serif text-lg text-espresso">Frozen Exploratory Prototype Arc</h4>
+            <p class="text-xs text-umber leading-relaxed">Untouched stepping-stone prototypes (Demos 01–10) frozen prior to K1–K5 audit so anyone can diff exactly what changed.</p>
+          </a>
+        </div>
+
+        <p class="font-mono text-[11px] text-umberFaint">
+          Individual exploratory demos:
+          <a href="demos/01_manipulation_dynamics/" class="hover:text-espresso underline decoration-sand">01</a> &bull;
+          <a href="demos/02_boredom_surprise/" class="hover:text-espresso underline decoration-sand">02</a> &bull;
+          <a href="demos/03_boredom_reconsolidation/" class="hover:text-espresso underline decoration-sand">03</a> &bull;
+          <a href="demos/04_multijoint_locomotion/" class="hover:text-espresso underline decoration-sand">04</a> &bull;
+          <a href="demos/05_pusht_dynamics/" class="hover:text-espresso underline decoration-sand">05</a> &bull;
+          <a href="demos/06_pusht_emergent_skills/" class="hover:text-espresso underline decoration-sand">06</a> &bull;
+          <a href="demos/07_pusht_fine_control/" class="hover:text-espresso underline decoration-sand">07</a> &bull;
+          <a href="demos/08_pusht_skill_accumulation/" class="hover:text-espresso underline decoration-sand">08</a> &bull;
+          <a href="demos/09_curriculum_goal_discovery/" class="hover:text-espresso underline decoration-sand">09</a> &bull;
+          <a href="demos/10_frustration_cycle_breaker/" class="hover:text-espresso underline decoration-sand">10</a>
+        </p>
+      </div>
+
+      <!-- What We Learned & What Would Come Next -->
+      <div id="learned" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-6 rounded-2xl border border-sand bg-linenCard space-y-3">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-sage">Discussion (Not a Final Verdict)</div>
+          <h3 class="font-serif text-xl text-espresso">What we learned</h3>
+          <ul class="text-sm text-umber space-y-2.5 leading-relaxed list-disc pl-4">
+            <li><strong class="text-espresso font-medium">The boundary from <code>mode_switch_g</code> flipped:</strong> in non-convex contact pushing, a single perpetually plastic learner gets eroded by contact transients and collapses (<code>6.70 → 0.00</code> S1; <code>6.97 → 0.83</code> S2), while maturity-frozen specialist cards survive cleanly.</li>
+            <li><strong class="text-espresso font-medium">A lean three-pillar core did almost all the work:</strong> touch-built geometry (K1/K3), frozen Soft-MOSAIC physics memory (K5), and Boredom+Focus homeostasis (K5) bypassed the 4M-step online RL exploration wall by &gt;300× on state-space Push-T.</li>
+            <li><strong class="text-espresso font-medium">Held-out seeds saved us from our own hype:</strong> Frustration (K4) and Compiled Skill Macros looked appealing on 8 dev seeds yet failed to clear statistical significance on 30 fresh seeds.</li>
+          </ul>
+        </div>
+
+        <div id="next" class="p-6 rounded-2xl border border-sand bg-linenAlt/45 space-y-3">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-ochre">Open Questions (Not Run, Not Approved)</div>
+          <h3 class="font-serif text-xl text-espresso">What would come next</h3>
+          <ol class="text-sm text-umber space-y-2.5 leading-relaxed list-decimal pl-4">
+            <li><strong class="text-espresso font-medium">Pruned 3-pillar core in Chipmunk2D:</strong> port the Multi-Slot Bank (without Frustration or Reconsolidation) into <code>K2_pymunk_port</code> to test unseen <code>L/C/U/I</code> shapes under dry friction and see if live Shifted-CoG recovery climbs from <code>45%</code> toward <code>80%+</code>.</li>
+            <li><strong class="text-espresso font-medium">Memory-starved Reconsolidation test:</strong> re-test Reconsolidation strictly when <code>maxSlots &lt; N_regimes</code> (e.g., 2 slots across 4–5 regimes) where spawning a fresh card is no longer free.</li>
+            <li><strong class="text-espresso font-medium">Real tabletop perception:</strong> pair the 3-pillar loop with a monocular pose tracker to see where camera jitter and motor backlash break the kinematic contact estimator.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Layer Navigation Footer -->
+      <div class="border-t border-sand pt-8 flex flex-wrap items-center justify-between gap-4">
+        <button type="button" data-depth-target="surface" class="nav-tap px-4 py-2 rounded-lg border border-sand bg-linenCard text-umber font-mono text-xs hover:text-espresso hover:border-espresso transition-colors cursor-pointer">
+          ← 01 / Surface
+        </button>
+        <button type="button" data-depth-target="formalism" class="nav-tap px-4 py-2 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors cursor-pointer">
+          03 / Formalism →
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- DEPTH 03: FORMALISM — ACADEMIC RIGOR, ARCHITECTURE & LINEAGE        -->
+    <!-- =================================================================== -->
+    <section id="layer-formalism" class="layer-section hidden space-y-14">
+
+      <div class="border-t border-sand pt-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="font-mono text-[11px] uppercase tracking-widest text-ochre mb-2">03 / Formalism</div>
+          <h2 class="font-serif text-3xl sm:text-5xl text-espresso leading-tight">
+            White-box architecture, ablations &amp; lineage
+          </h2>
+          <p class="text-[15.5px] text-umber mt-4 leading-relaxed">
+            Factorized control specification, update equations, 30-seed held-out statistics, data-rendered figures, cross-disciplinary glossary, and verified literature lineage for <code class="font-mono text-xs bg-linenAlt px-1.5 py-0.5 rounded">curious_tpush</code>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a href="paper/curious_manipulator_paper.pdf" target="_blank" rel="noopener noreferrer" class="nav-tap inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors">
+            <span>Read Paper (PDF)</span>
+            <span>↗</span>
+          </a>
+          <button type="button" id="btn-copy-bib" class="nav-tap px-4 py-2 rounded-lg border border-espresso text-espresso font-mono text-xs hover:bg-espresso hover:text-linenCard transition-colors cursor-pointer">
+            Copy BibTeX &amp; Spec
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. White-Box Architectural Breakdown + Equation + Block Diagram -->
+      <div class="border border-sand rounded-2xl bg-linenCard p-6 sm:p-8 space-y-6">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-umber">White-Box Factorized Control Loop (60 Hz &bull; 0 Neural Networks)</div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-linen border border-sand">
+            <div class="font-mono text-[10px] text-terracotta uppercase">01 // Kinematic Sensing</div>
+            <div class="text-sm font-medium text-espresso mt-1">Zero-Wrench Contact Estimator</div>
+            <p class="text-xs text-umber mt-1.5 leading-relaxed">
+              Uses pusher and object acceleration residuals from 5D state to infer contact impulses and separate external wind gusts from active pushes (K2 PASS).
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-linen border border-sand">
+            <div class="font-mono text-[10px] text-sage uppercase">02 // Tactile Geometry</div>
+            <div class="text-sm font-medium text-espresso mt-1">19×19 Touch Grid &amp; Affordances</div>
+            <p class="text-xs text-umber mt-1.5 leading-relaxed">
+              Carves free space and paints solid cells in the object frame; routes Dijkstra circling paths around concavities and promotes STM → LTM push spots (K1/K3 PASS).
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-linen border border-sand">
+            <div class="font-mono text-[10px] text-ochre uppercase">03 // Dynamics Memory</div>
+            <div class="text-sm font-medium text-espresso mt-1">Soft-MOSAIC Frozen Bank</div>
+            <p class="text-xs text-umber mt-1.5 leading-relaxed">
+              Up to 6 Huber-weighted RLS physics cards. Mature cards freeze learning rates against contact noise; sustained Surprise spawns specialist cards (K5 +6.70* / +6.13*).
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-espresso text-linenCard">
+            <div class="font-mono text-[10px] text-linenCard/65 uppercase">04 // Rollout &amp; Homeostasis</div>
+            <div class="text-sm font-medium mt-1">2-Step Rollout + Focus/Boredom</div>
+            <p class="text-xs text-linenCard/80 mt-1.5 leading-relaxed">
+              Scores candidate push spots via 2-step mental rollout, inverts the online pusher model, and modulates push speed via Focus/Boredom (K5 +5.07* / +4.83*).
+            </p>
+          </div>
+        </div>
+
+        <!-- Core Update Equations (every symbol defined) -->
+        <div class="pt-4 border-t border-sand space-y-2.5">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-umber">Soft-MOSAIC Responsibility &amp; Maturity-Frozen Huber-RLS Update</div>
+          <div class="p-4 rounded-xl bg-linenAlt font-mono text-xs text-espresso overflow-x-auto leading-relaxed">
+            w_k(t) ∝ exp( −‖Δv_t − Θ_k φ_t‖² / 2σ² ), &nbsp;&nbsp;
+            Θ_k ← Θ_k + ρ_k · h(e_k) · K_k · e_kᵀ, &nbsp;&nbsp;
+            ρ_k = 1 − m_k (frozen as maturity m_k → 1)
+          </div>
+          <p class="text-xs text-umber leading-relaxed">
+            Here <code class="font-mono">φ_t</code> is the contact push feature vector in the object's local frame, <code class="font-mono">Δv_t</code> is the observed object velocity change, <code class="font-mono">Θ_k</code> is physics card <code class="font-mono">k</code>'s linear push-response matrix, <code class="font-mono">w_k(t)</code> is its Soft-MOSAIC responsibility weight, <code class="font-mono">h(e_k)</code> is a Huber outlier weight dampening grazing spikes, <code class="font-mono">K_k</code> is the RLS gain, and <code class="font-mono">m_k ∈ [0,1]</code> freezes mature cards while high residual surprise spawns a new slot.
+          </p>
+        </div>
+
+        <!-- Control Block Diagram (Inline SVG, Warm Archival Palette) -->
+        <div class="pt-4 border-t border-sand space-y-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-umber">Figure 0 // Factorized Control Block Diagram (Annotated With K1–K5 Verdicts)</div>
+          <div class="diag-wrap rounded-xl border border-sand bg-linen/60 p-3">
+            <svg viewBox="0 0 820 430" class="arch-diag" role="img" aria-label="Control block diagram of the factorized curious manipulator: kinematic contact estimator, touch occupancy grid and affordances, multi-slot physics memory bank, boredom/focus homeostasis, procedural skill bank, and coaching world.">
+              <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahd"/></marker></defs>
+              <rect x="14" y="14" width="585" height="398" rx="12" class="bound"/>
+              <text x="28" y="34" class="axis" style="font-weight:600">The Agent (0 shape, IoU, gust, contact, or wrench oracles)</text>
+              <text x="708" y="34" class="axis" text-anchor="middle" style="font-weight:600">Outside the Agent</text>
+              <g class="sig" marker-end="url(#ah)">
+                <path d="M620,105 H578"/>
+                <path d="M620,255 H578"/>
+                <path d="M402,105 H354"/>
+                <path d="M490,140 V172"/>
+                <path d="M195,140 V314"/>
+                <path d="M412,240 H268 V314"/>
+                <path d="M402,348 H354"/>
+                <path d="M195,274 V314"/>
+                <path d="M354,210 H315"/>
+                <path d="M380,295 H354"/>
+                <path d="M354,366 H708 V160"/>
+              </g>
+              <g class="blk slow"><rect x="34" y="60" width="320" height="80" rx="8"/></g>
+              <text x="194" y="83" class="bt" text-anchor="middle">Touch Map &amp; Affordances</text>
+              <text x="194" y="102" class="bs" text-anchor="middle">19×19 local occupancy grid · Dijkstra circling</text>
+              <text x="194" y="118" class="bs" text-anchor="middle">self-IoU from painted cells · STM → LTM spots</text>
+              <text x="194" y="134" class="tag-s" text-anchor="middle">K1 &amp; K3 PASS (load-bearing; 4/4 unseen shapes)</text>
+
+              <g class="blk fast"><rect x="402" y="60" width="176" height="80" rx="8"/></g>
+              <text x="490" y="83" class="bt" text-anchor="middle">Kinematic Estimator</text>
+              <text x="490" y="102" class="bs" text-anchor="middle">effector &amp; object accel</text>
+              <text x="490" y="118" class="bs" text-anchor="middle">residuals → est. impulse</text>
+              <text x="490" y="134" class="tag-s" text-anchor="middle">K2 PASS (0 wrench sensor)</text>
+
+              <g class="blk mem"><rect x="354" y="172" width="224" height="72" rx="8"/></g>
+              <text x="466" y="194" class="bt" text-anchor="middle">Multi-Slot Physics Bank</text>
+              <text x="466" y="212" class="bs" text-anchor="middle">up to 6 Soft-MOSAIC Huber RLS cards</text>
+              <text x="466" y="228" class="bs" text-anchor="middle">maturity freezing · surprise spawning</text>
+              <text x="466" y="241" class="tag-s" text-anchor="middle">K5 KEEP (+6.70* S1 / +6.13* S2)</text>
+
+              <g class="blk gate"><rect x="34" y="172" width="281" height="102" rx="8"/></g>
+              <text x="174" y="194" class="bt" text-anchor="middle">Homeostatic Dials</text>
+              <text x="174" y="212" class="bs" text-anchor="middle">Focus: slow compliant micro-pushes near goal</text>
+              <text x="174" y="228" class="bs" text-anchor="middle">Boredom: stall release (inhibits Focus)</text>
+              <text x="174" y="244" class="tag-s" text-anchor="middle">K5 KEEP (+5.07* S1 / +4.83* S2)</text>
+              <text x="174" y="262" class="tag-k" text-anchor="middle">Frustration / joltEscape: K4 KILL &amp; K5 PRUNE</text>
+
+              <g class="blk mem"><rect x="380" y="264" width="198" height="44" rx="8" stroke-dasharray="4 3"/></g>
+              <text x="479" y="283" class="bs" text-anchor="middle" style="font-weight:600">Skill Macros &amp; Reconsolidation</text>
+              <text x="479" y="300" class="tag-k" text-anchor="middle">K5 NEUTRAL / PRUNE CANDIDATES</text>
+
+              <g class="blk slow"><rect x="402" y="324" width="176" height="68" rx="8"/></g>
+              <text x="490" y="346" class="bt" text-anchor="middle">Sparse GoalModel</text>
+              <text x="490" y="364" class="bs" text-anchor="middle">scores 6 pose channels from</text>
+              <text x="490" y="380" class="bs" text-anchor="middle">binary reward pings only</text>
+
+              <g class="blk fast"><rect x="34" y="314" width="320" height="78" rx="8"/></g>
+              <text x="194" y="337" class="bt" text-anchor="middle">2-Step Mental Rollout &amp; Motor Inverse</text>
+              <text x="194" y="356" class="bs" text-anchor="middle">simulates candidate spots via active physics card;</text>
+              <text x="194" y="372" class="bs" text-anchor="middle">inverts learned effector model → pusher command u</text>
+              <text x="194" y="386" class="tag-s" text-anchor="middle">runs live at 60 Hz on one CPU core</text>
+
+              <g class="blk world"><rect x="620" y="60" width="184" height="100" rx="8"/></g>
+              <text x="712" y="84" class="bt" text-anchor="middle">Body + 2D World</text>
+              <text x="712" y="103" class="bs" text-anchor="middle">unknown shape (T/L/C/U/I)</text>
+              <text x="712" y="119" class="bs" text-anchor="middle">hidden weights, ice, gusts</text>
+              <text x="712" y="135" class="bs" text-anchor="middle">or Chipmunk2D PushT-v0</text>
+              <text x="712" y="151" class="tag-s" text-anchor="middle">outputs 5D/kinematics only</text>
+
+              <g class="blk world"><rect x="620" y="205" width="184" height="100" rx="8"/></g>
+              <text x="712" y="229" class="bt" text-anchor="middle">Adaptive Coach</text>
+              <text x="712" y="248" class="bs" text-anchor="middle">5-Chapter Textbook</text>
+              <text x="712" y="264" class="bs" text-anchor="middle">binary reward ping (0 / 1)</text>
+              <text x="712" y="280" class="bs" text-anchor="middle">drills weak angles &amp; shifts</text>
+              <text x="712" y="296" class="tag-s" text-anchor="middle">0 human demonstrations</text>
+
+              <text x="598" y="96" class="lab" text-anchor="middle">pose, vel</text>
+              <text x="598" y="246" class="lab" text-anchor="middle">ping 0/1</text>
+              <text x="520" y="358" class="lab" text-anchor="middle">pusher force u</text>
+            </svg>
+          </div>
+          <div class="md-only">
+            <p><strong>Figure 0 (Block diagram text summary):</strong> Outside the agent sit <em>Body + 2D World</em> (unknown shape T/L/C/U/I, hidden weights/ice/gusts or Chipmunk2D PushT-v0, emitting pose and velocity only) and <em>Adaptive Coach</em> (5-Chapter Textbook emitting binary 0/1 reward pings with 0 demonstrations). Inside the dashed zero-oracle agent boundary: (1) <em>Kinematic Estimator</em> (K2 PASS, 0 wrench sensor) turns pose/vel residuals into estimated impulses and feeds <em>Touch Map &amp; Affordances</em> (19×19 grid, Dijkstra circling, self-IoU, STM→LTM spots; K1 &amp; K3 PASS) and <em>Multi-Slot Physics Bank</em> (up to 6 Soft-MOSAIC Huber RLS cards with maturity freezing and surprise spawning; K5 KEEP +6.70* S1 / +6.13* S2); (2) <em>Homeostatic Dials</em> couple Focus and Boredom (K5 KEEP +5.07* S1 / +4.83* S2) while Frustration/joltEscape is marked K4 KILL &amp; K5 PRUNE; (3) dashed optional box <em>Skill Macros &amp; Reconsolidation</em> is marked K5 NEUTRAL / PRUNE CANDIDATES; (4) <em>Sparse GoalModel</em> scores 6 pose channels from binary reward pings; (5) all signals converge on <em>2-Step Mental Rollout &amp; Motor Inverse</em>, emitting pusher force u back to the world at 60 Hz.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. HELD-OUT EVALUATION & ABLATION TABLES -->
+      <div class="space-y-6">
+        <!-- Table A: K5 30-Seed Factorial Ablation -->
+        <div class="border border-sand rounded-2xl bg-linenCard overflow-hidden">
+          <div class="px-6 py-3.5 border-b border-sand bg-linenAlt/60 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-umber">
+            <span>K5 FACTORIAL ABLATION (30 HELD-OUT SEEDS 5001–5552 &bull; 516 RUNS)</span>
+            <span>SOURCE: K2-thru-K5/benchmark_results.json</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-mono text-xs">
+              <thead>
+                <tr class="border-b border-sand text-umber">
+                  <th class="py-3.5 px-5 font-normal">ABLATION ARM</th>
+                  <th class="py-3.5 px-4 font-normal">S1 CURRICULUM (±95% CI)</th>
+                  <th class="py-3.5 px-4 font-normal">S1 PAIRED (FULL − ARM)</th>
+                  <th class="py-3.5 px-4 font-normal">S2 4-REGIME (±95% CI)</th>
+                  <th class="py-3.5 px-4 font-normal">S2 ICE</th>
+                  <th class="py-3.5 px-4 font-normal">S2 PAIRED (FULL − ARM)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-sand">
+                <tr class="bg-linenAlt/40">
+                  <td class="py-3 px-5 font-medium text-espresso">Full K2-thru-K5 (0-oracle, K4)</td>
+                  <td class="py-3 px-4 text-espresso">6.70 ± 1.61</td>
+                  <td class="py-3 px-4 text-umberFaint">(reference)</td>
+                  <td class="py-3 px-4 text-espresso">6.97 ± 1.05</td>
+                  <td class="py-3 px-4 text-espresso">1.03 ± 0.37</td>
+                  <td class="py-3 px-4 text-umberFaint">(reference)</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5 text-terracotta">w/o Frustration (Demo 09 equiv. · K4 Kill)</td>
+                  <td class="py-3 px-4 text-umber">7.10 ± 1.41</td>
+                  <td class="py-3 px-4 text-terracotta">-0.40 ± 1.38</td>
+                  <td class="py-3 px-4 text-umber">7.83 ± 1.01</td>
+                  <td class="py-3 px-4 text-terracotta">1.23 ± 0.37</td>
+                  <td class="py-3 px-4 text-terracotta">-0.87 ± 1.13</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5 text-umber">w/o K4 Coast Bound (Old Jolt)</td>
+                  <td class="py-3 px-4 text-umber">7.37 ± 1.54</td>
+                  <td class="py-3 px-4 text-umber">-0.67 ± 1.03</td>
+                  <td class="py-3 px-4 text-umber">7.33 ± 0.83</td>
+                  <td class="py-3 px-4 text-umber">1.37 ± 0.30</td>
+                  <td class="py-3 px-4 text-umber">-0.37 ± 0.94</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5 text-umber">w/o Procedural Skill Macros (Neutral)</td>
+                  <td class="py-3 px-4 text-umber">7.73 ± 1.31</td>
+                  <td class="py-3 px-4 text-umber">-1.03 ± 1.86</td>
+                  <td class="py-3 px-4 text-umber">6.27 ± 1.12</td>
+                  <td class="py-3 px-4 text-umber">0.83 ± 0.43</td>
+                  <td class="py-3 px-4 text-umber">+0.70 ± 1.45</td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-5 text-umber">w/o Reconsolidation (Redundant)</td>
+                  <td class="py-3 px-4 text-umber">6.70 ± 1.61</td>
+                  <td class="py-3 px-4 text-umber">+0.00 ± 0.00</td>
+                  <td class="py-3 px-4 text-umber">7.00 ± 0.94</td>
+                  <td class="py-3 px-4 text-umber">1.00 ± 0.34</td>
+                  <td class="py-3 px-4 text-umber">-0.03 ± 0.58</td>
+                </tr>
+                <tr class="bg-sage/[0.08]">
+                  <td class="py-3 px-5 font-medium text-espresso">w/o Boredom + Focus (LOAD-BEARING)</td>
+                  <td class="py-3 px-4 text-terracotta font-medium">1.63 ± 0.64</td>
+                  <td class="py-3 px-4 text-sage font-medium">+5.07 ± 1.69*</td>
+                  <td class="py-3 px-4 text-terracotta font-medium">2.13 ± 0.71</td>
+                  <td class="py-3 px-4 text-terracotta">0.07 ± 0.09</td>
+                  <td class="py-3 px-4 text-sage font-medium">+4.83 ± 1.26*</td>
+                </tr>
+                <tr class="bg-sage/[0.08]">
+                  <td class="py-3 px-5 font-medium text-espresso">Single-Slot Fast RLS (NO BANK · LOAD-BEARING)</td>
+                  <td class="py-3 px-4 text-terracotta font-medium">0.00 ± 0.00</td>
+                  <td class="py-3 px-4 text-sage font-medium">+6.70 ± 1.61*</td>
+                  <td class="py-3 px-4 text-terracotta font-medium">0.83 ± 0.35</td>
+                  <td class="py-3 px-4 text-terracotta">0.00 ± 0.00</td>
+                  <td class="py-3 px-4 text-sage font-medium">+6.13 ± 1.10*</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Table B + Table C side-by-side (K2 Chipmunk2D & K3 Unseen Shapes) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="border border-sand rounded-2xl bg-linenCard overflow-hidden">
+            <div class="px-5 py-3 border-b border-sand bg-linenAlt/60 font-mono text-[11px] text-umber">
+              K2 // NATIVE CHIPMUNK2D PUSHT-V0 (&gt;95% SHAPELY)
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse font-mono text-xs">
+                <thead>
+                  <tr class="border-b border-sand text-umber">
+                    <th class="py-3 px-4 font-normal">EVAL MODE</th>
+                    <th class="py-3 px-4 font-normal">&gt;95% RATE</th>
+                    <th class="py-3 px-4 font-normal">STEPS</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-sand">
+                  <tr>
+                    <td class="py-2.5 px-4 text-umber">Frozen after 15 train eps</td>
+                    <td class="py-2.5 px-4 text-umber">44.0% (22/50)</td>
+                    <td class="py-2.5 px-4 text-umber">3,791</td>
+                  </tr>
+                  <tr class="bg-sage/[0.08]">
+                    <td class="py-2.5 px-4 font-medium text-espresso">Frozen after 25 train eps</td>
+                    <td class="py-2.5 px-4 text-sage font-medium">80.0% (40/50)</td>
+                    <td class="py-2.5 px-4 text-espresso">5,576</td>
+                  </tr>
+                  <tr class="bg-sage/[0.08]">
+                    <td class="py-2.5 px-4 font-medium text-espresso">Continual Online (15+50 eps)</td>
+                    <td class="py-2.5 px-4 text-sage font-medium">88.0% (44/50)</td>
+                    <td class="py-2.5 px-4 text-espresso">12,487</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 text-ochre">Bonus: Shifted CoG (0,45→85)</td>
+                    <td class="py-2.5 px-4 text-ochre">45.0% (9/20)</td>
+                    <td class="py-2.5 px-4 text-umber">20 eps</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 text-umberFaint">PPO / SAC / TD3 (lit. ref [5])</td>
+                    <td class="py-2.5 px-4 text-terracotta">0.0%</td>
+                    <td class="py-2.5 px-4 text-umberFaint">4,000,000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="border border-sand rounded-2xl bg-linenCard overflow-hidden">
+            <div class="px-5 py-3 border-b border-sand bg-linenAlt/60 font-mono text-[11px] text-umber">
+              K3 // ZERO-EDIT UNSEEN SHAPES (12 SEEDS 5001–5210)
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse font-mono text-xs">
+                <thead>
+                  <tr class="border-b border-sand text-umber">
+                    <th class="py-3 px-4 font-normal">SHAPE</th>
+                    <th class="py-3 px-4 font-normal">S1 FULL</th>
+                    <th class="py-3 px-4 font-normal">CELLS</th>
+                    <th class="py-3 px-4 font-normal">S2 4-REGIME</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-sand">
+                  <tr class="bg-linenAlt/40">
+                    <td class="py-2.5 px-4 font-medium text-espresso">T-Block (ref.)</td>
+                    <td class="py-2.5 px-4 text-espresso">7.00 ± 2.87</td>
+                    <td class="py-2.5 px-4 text-umber">61.7</td>
+                    <td class="py-2.5 px-4 text-espresso">6.83 ± 1.54</td>
+                  </tr>
+                  <tr class="bg-sage/[0.06]">
+                    <td class="py-2.5 px-4 font-medium text-espresso">L-Block (unseen)</td>
+                    <td class="py-2.5 px-4 text-sage">6.42 ± 1.81</td>
+                    <td class="py-2.5 px-4 text-umber">63.1</td>
+                    <td class="py-2.5 px-4 text-sage">6.33 ± 1.41</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium text-espresso">C-Bracket (unseen)</td>
+                    <td class="py-2.5 px-4 text-espresso">3.25 ± 1.96</td>
+                    <td class="py-2.5 px-4 text-umber">76.8</td>
+                    <td class="py-2.5 px-4 text-espresso">5.08 ± 1.64</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium text-espresso">U-Fork (unseen)</td>
+                    <td class="py-2.5 px-4 text-espresso">4.83 ± 2.17</td>
+                    <td class="py-2.5 px-4 text-umber">79.0</td>
+                    <td class="py-2.5 px-4 text-espresso">4.50 ± 1.71</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-4 font-medium text-espresso">I-Beam (unseen)</td>
+                    <td class="py-2.5 px-4 text-espresso">3.83 ± 1.91</td>
+                    <td class="py-2.5 px-4 text-umber">75.8</td>
+                    <td class="py-2.5 px-4 text-espresso">4.00 ± 1.25</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data-Rendered Figures (from tools/generate_figures.py) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
+            <a href="site/figures/fig_k5_ablation.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+              <img src="site/figures/fig_k5_ablation.png" alt="Paired difference bar chart of the 30-seed K5 factorial ablation." loading="lazy" class="w-full h-auto" />
+            </a>
+            <figcaption class="p-4 text-xs text-umber leading-relaxed">
+              <strong class="text-espresso">Fig 1. K5 30-seed ablation.</strong> Paired <code>Full − Arm ± 95% CI</code>: Multi-Slot Bank and Boredom+Focus exclude zero; Skills, Reconsolidation, and Frustration cross zero.
+            </figcaption>
+            <div class="md-only"><p>Figure 1 (fig_k5_ablation.png): Horizontal paired-difference plot across 30 held-out seeds showing Multi-Slot Bank (+6.70* S1 / +6.13* S2) and Boredom+Focus (+5.07* S1 / +4.83* S2) far above zero while Frustration, K4 Jolt, Reconsolidation, and Procedural Skills cross zero.</p></div>
+          </figure>
+
+          <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
+            <a href="site/figures/fig_k3_shapes.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+              <img src="site/figures/fig_k3_shapes.png" alt="Bar chart of K3 zero-edit unseen shape transfer across T, L, C, U, and I blocks." loading="lazy" class="w-full h-auto" />
+            </a>
+            <figcaption class="p-4 text-xs text-umber leading-relaxed">
+              <strong class="text-espresso">Fig 2. K3 unseen shapes.</strong> All 4 unseen shapes (<code>L, C, U, I</code>) built 63–79 cell maps and solved both curriculum and 4-regime shifts cold.
+            </figcaption>
+            <div class="md-only"><p>Figure 2 (fig_k3_shapes.png): Bar chart across 12 held-out seeds showing zero-edit transfer from T-Block to L, C, U, and I shapes on both Suite 1 Curriculum and Suite 2 4-Regime Stress.</p></div>
+          </figure>
+
+          <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
+            <a href="site/figures/fig_k2_pymunk.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+              <img src="site/figures/fig_k2_pymunk.png" alt="Bar chart comparing K2 native Chipmunk2D PushT-v0 results against published Push-T baselines." loading="lazy" class="w-full h-auto" />
+            </a>
+            <figcaption class="p-4 text-xs text-umber leading-relaxed">
+              <strong class="text-espresso">Fig 3. K2 native PushT-v0.</strong> 80% frozen (5.6k steps) / 88% online (12.5k steps) vs. 0% standard online RL and 4M-step online diffusion RL.
+            </figcaption>
+            <div class="md-only"><p>Figure 3 (fig_k2_pymunk.png): Native Chipmunk2D PushT-v0 strict >95% Shapely overlap comparison: 80% frozen in 5,576 steps and 88% continual online in 12,487 steps with 5D state and 0 wrench sensors.</p></div>
+          </figure>
+        </div>
+      </div>
+
+      <!-- 3. PLAIN-LANGUAGE CROSS-DISCIPLINARY GLOSSARY -->
+      <div id="glossary" class="border border-sand rounded-2xl bg-linenCard overflow-hidden">
+        <div class="px-6 py-3.5 border-b border-sand bg-linenAlt/60 font-mono text-[11px] uppercase tracking-wider text-umber">
+          Plain-Language Cross-Disciplinary Glossary
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-sand font-mono text-umber">
+                <th class="py-3 px-6 font-normal w-48">TERM</th>
+                <th class="py-3 px-6 font-normal">PLAIN MEANING ON THIS PAGE</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-sand text-umber">
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Whiff</td><td class="py-2.5 px-6">A pre-registered <strong>pass</strong>—a test cleared the bar written down before running held-out seeds.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Kill</td><td class="py-2.5 px-6">A pre-registered <strong>failure</strong> (not "skill"!). When a test triggers its kill rule, we record the failure plainly and stop defending that module.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Seed</td><td class="py-2.5 px-6">A fixed RNG integer. Tuning seeds (<code>101..808</code>) and held-out evaluation seeds (<code>5001..5552</code>) never overlap.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Oracle / Leak</td><td class="py-2.5 px-6">Hidden simulator truth the agent shouldn't access—polygon corners, true overlap, wrench sensors, or a wind-active flag. Audited via automated Static Leak Guards.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Coaching vs. Examples</td><td class="py-2.5 px-6"><strong>Examples</strong> (imitation learning) copy hundreds of human demos. <strong>Coaching</strong> gives zero examples and arranges easy-to-hard setups with a binary yes/no reward ping.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Touch Map &amp; Affordances</td><td class="py-2.5 px-6">A 19×19 local occupancy grid carved/painted purely from bumps, plus memorized contact spots ("affordances") where pushing reliably translates or spins the object.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Physics Card (Multi-Slot)</td><td class="py-2.5 px-6">A tiny linear Huber-RLS dynamics model predicting object motion under a push. Mature cards freeze so noisy impacts cannot erode them; Surprise spawns a fresh card on regime shifts.</td></tr>
+              <tr><td class="py-2.5 px-6 font-medium text-espresso">Focus &amp; Boredom</td><td class="py-2.5 px-6">Two coupled homeostatic dials: <strong>Focus</strong> softens pushes into gentle micro-nudges near the target; <strong>Boredom</strong> rises when progress stalls and inhibits Focus so the pusher doesn't freeze.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. LITERATURE LINEAGE, NOVELTY CHECK & CITATION -->
+      <div id="lineage" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-6 rounded-2xl border border-sand bg-linenCard space-y-3">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-ochre">Lineage &amp; Novelty Double-Check</div>
+          <h3 class="font-serif text-xl text-espresso">From <code>mode_switch_g</code> to Push-T (and what is not new)</h3>
+          <p class="text-sm text-umber leading-relaxed">
+            This repository descends directly from <a href="https://github.com/CorelliaLab/mode_switch_g" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand underline-offset-4"><em>Mode Switch in 2D</em></a> [1] (following <a href="https://corellialab.github.io/five_fields/" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand underline-offset-4"><em>Five Fields in 2D</em></a> [3]), where archiving past physics models <em>lost</em> by 2× to a single fast continuous learner because simple point-mass dynamics relearned in 1.8 s. Moving to non-convex contact pushing flipped that result completely.
+          </p>
+          <p class="text-sm text-umber leading-relaxed">
+            <strong class="text-espresso font-medium">Novelty check:</strong> none of these components are novel in principle. Our <a href="survey/paper/curious_manipulator_survey.pdf" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand underline-offset-4">69-source survey</a> [2] traces curriculum shaping (Bengio [8], Oudeyer [9]), occupancy grids &amp; affordances (Elfes [10], Ugur &amp; Piater [11]), MOSAIC multiple models (Haruno et al. [6]), compliant impedance (Hogan [12]), frustration deadlock breakers (Jauffret [13]), and skill chaining (Konidaris &amp; Barto [14]) back 15–40 years. What this perspective offers is a transparent, leak-guarded empirical audit of which pieces actually carried load here.
+          </p>
+        </div>
+
+        <div class="p-6 rounded-2xl border border-sand bg-linenAlt/60 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="font-mono text-[10px] uppercase tracking-wider text-umber mb-2">Citation Reference (BibTeX)</div>
+            <pre id="bibtex-source" class="font-mono text-xs text-espresso/90 overflow-x-auto leading-relaxed">@misc{simmons2026curioustpush,
+  title  = {Curious Manipulation in 2D: Coaching, Touch Mapping, and Frozen Physics Memory},
+  author = {Simmons, Von and {Gemini (AI collaborator)}},
+  year   = {2026},
+  month  = dec,
+  url    = {https://corellialab.github.io/curious_tpush/},
+  note   = {CorelliaLab Open Perspective // Archive 04 (K1--K5 Verified)}
+}</pre>
+          </div>
+          <div class="pt-3 border-t border-sand font-mono text-[11px] text-umber space-y-1">
+            <div><strong class="text-espresso">Reproduce all 516 runs:</strong> <code>node K2-thru-K5/verify.js</code></div>
+            <div><strong class="text-espresso">Reproduce K2 Chipmunk2D:</strong> <code>python3 K2_pymunk_port/verify.py</code></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. VERIFIED REFERENCES WITH READ-STATUS TAGS -->
+      <div id="references" class="border border-sand rounded-2xl bg-linenCard p-6 sm:p-8 space-y-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-umber">Verified References (With Read-Status Tags)</div>
+        <ol class="text-xs text-umber space-y-2 leading-relaxed list-decimal pl-5">
+          <li id="ref-modeswitch">Simmons, V. with Gemini (2026). <em>Mode Switch in 2D: When should a learning robot stop trusting what it knows, look around, and switch models?</em> CorelliaLab Open Perspective. <a href="https://github.com/CorelliaLab/mode_switch_g" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">github.com/CorelliaLab/mode_switch_g</a> <span class="font-mono text-[10px] text-umberFaint">[direct predecessor repo]</span></li>
+          <li id="ref-survey">Simmons, V. with Gemini (2026). <em>Curious Manipulator Literature &amp; Leak Audit (69 verified sources).</em> Companion survey. <a href="survey/paper/curious_manipulator_survey.pdf" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">survey/paper/curious_manipulator_survey.pdf</a> <span class="font-mono text-[10px] text-umberFaint">[companion survey]</span></li>
+          <li id="ref-fivefields">Simmons, V. with Claude (2026). <em>Five Fields in 2D: How do robots keep learning after they ship?</em> CorelliaLab Open Perspective. <a href="https://corellialab.github.io/five_fields/" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">corellialab.github.io/five_fields</a> <span class="font-mono text-[10px] text-umberFaint">[earlier lineage &amp; template origin]</span></li>
+          <li id="ref-diffusion">Chi, C., Feng, S., Du, Y., Xu, Z., Cousineau, E., Burchfiel, B., &amp; Song, S. (2023). Diffusion Policy: Visuomotor Policy Learning via Action Diffusion. <em>RSS 2023 / IJRR 2024</em>. <a href="https://arxiv.org/abs/2303.04137" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">arXiv:2303.04137</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-esm">Ma, et al. (2026). Online Diffusion Reinforcement Learning / ESM on Push-T &amp; unseen shapes (0% for PPO/SAC/TD3 and 100% for ESM at 4M steps). <span class="font-mono text-[10px] text-umberFaint">[cited &amp; audited in companion survey]</span></li>
+          <li id="ref-mosaic">Haruno, M., Wolpert, D. M., &amp; Kawato, M. (2001). MOSAIC model for sensorimotor learning and control. <em>Neural Computation</em>, 13(10), 2201–2220. <a href="https://doi.org/10.1162/089976601750541778" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1162/089976601750541778</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-vqbet">Lee, S., Wang, Y., Etukuru, H., Kim, H. J., Shafiullah, N. M. M., &amp; Pinto, L. (2024). Behavior Generation with Latent Actions (VQ-BeT). <em>ICML 2024</em>. <a href="https://arxiv.org/abs/2403.03181" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">arXiv:2403.03181</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-bengio">Bengio, Y., Louradour, J., Collobert, R., &amp; Weston, J. (2009). Curriculum learning. <em>ICML 2009</em>, 41–48. <a href="https://doi.org/10.1145/1553374.1553380" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1145/1553374.1553380</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-oudeyer">Oudeyer, P.-Y., Kaplan, F., &amp; Hafner, V. V. (2007). Intrinsic motivation systems for autonomous mental development. <em>IEEE Trans. Evolutionary Computation</em>, 11(2), 265–286. <a href="https://doi.org/10.1109/TEVC.2006.890271" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1109/TEVC.2006.890271</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-elfes">Elfes, A. (1989). Using occupancy grids for mobile robot perception and navigation. <em>IEEE Computer</em>, 22(6), 46–57. <a href="https://doi.org/10.1109/2.30720" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1109/2.30720</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-ugur">Ugur, E., &amp; Piater, J. (2015). Bottom-up learning of object categories, action effects and logical rules. <em>ICRA 2015</em>. <a href="https://doi.org/10.1109/ICRA.2015.7139553" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1109/ICRA.2015.7139553</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-hogan">Hogan, N. (1985). Impedance control: An approach to manipulation. <em>ASME J. Dynamic Systems, Measurement, and Control</em>, 107(1), 1–24. <a href="https://doi.org/10.1115/1.3140702" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.1115/1.3140702</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-jauffret">Jauffret, A., Cuperlier, N., Tarroux, P., &amp; Gaussier, P. (2013). From self-assessment to frustration, a small step toward autonomy in robotic navigation. <em>Frontiers in Neurorobotics</em>, 7, 16. <a href="https://doi.org/10.3389/fnbot.2013.00016" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">doi:10.3389/fnbot.2013.00016</a> <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-konidaris">Konidaris, G., &amp; Barto, A. G. (2009). Skill discovery in continuous reinforcement learning domains using skill chaining. <em>NeurIPS 2009</em>. <span class="font-mono text-[10px] text-umberFaint">[read via survey audit]</span></li>
+          <li id="ref-lerobot">Cadène, R., et al. (2024). LeRobot: State-of-the-art Machine Learning for Real-World Robotics in PyTorch (<code>gym-pusht</code>). <a href="https://github.com/huggingface/lerobot" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">github.com/huggingface/lerobot</a> <span class="font-mono text-[10px] text-umberFaint">[read via repo &amp; survey]</span></li>
+          <li id="ref-slugbot">Simmons, V. with Claude (2026). <em>Slugbot: Body Maps Built from Contact Steer a Robot Swarm Through a Slime-Mold Life Cycle</em>. <a href="https://corellialab.github.io/slugbot_recursive/" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">corellialab.github.io/slugbot_recursive</a> <span class="font-mono text-[10px] text-umberFaint">[earlier Open Perspective lineage]</span></li>
+        </ol>
+      </div>
+
+      <!-- Quick Jump Back to Surface -->
+      <div class="border-t border-sand pt-8 flex flex-wrap items-center justify-between gap-4">
+        <button type="button" data-depth-target="verification" class="nav-tap px-4 py-2 rounded-lg border border-sand bg-linenCard text-umber font-mono text-xs hover:text-espresso hover:border-espresso transition-colors cursor-pointer">
+          ← 02 / Verification
+        </button>
+        <button type="button" data-depth-target="surface" class="nav-tap px-4 py-2.5 rounded-lg bg-espresso text-linenCard font-mono text-xs hover:bg-terracotta transition-colors cursor-pointer">
+          01 / Surface ↑
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Archival Colophon Footer -->
+  <footer class="border-t border-sand py-8 bg-linenAlt/30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[11px] text-umber">
+        <span>V. SIMMONS &amp; GEMINI // ARCHIVE 04 &bull; DECEMBER 7, 2026</span>
+        <span class="text-umberFaint">CURIOUS MANIPULATION IN 2D &bull; 0 DEMOS &bull; 0 NEURAL NETS</span>
+      </div>
+      <div class="text-xs text-umber leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span>
+          Von Simmons (independent researcher; <a href="https://github.com/CorelliaLab/curious_tpush/issues" target="_blank" rel="noopener noreferrer" class="text-espresso underline decoration-sand">open an issue</a>) led direction &amp; judgments; Gemini (Google DeepMind, AI collaborator) built simulations, harnesses, survey, paper &amp; site.
+        </span>
+        <span class="font-mono text-[10.5px] text-umberFaint shrink-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="hover:text-espresso">MIT (Code)</a>
+          <span>&bull;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/LICENSE-DOCS.md" target="_blank" rel="noopener noreferrer" class="hover:text-espresso">CC BY 4.0 (Docs)</a>
+          <span>&bull;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/PERSPECTIVE.md" target="_blank" rel="noopener noreferrer" class="hover:text-espresso">PERSPECTIVE.md</a>
+          <span>&bull;</span>
+          <a href="https://github.com/CorelliaLab/curious_tpush/blob/main/OPEN_PERSPECTIVE_TEMPLATE.md" target="_blank" rel="noopener noreferrer" class="hover:text-espresso">Template v3</a>
+          <span>&bull;</span>
+          <a href="archive/v2_perspective/" class="hover:text-espresso">Archived v2 Skin</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Real Shared UMD Zero-Oracle Engine -->
+  <script src="K2-thru-K5/sim.js"></script>
+
+  <!-- Self-Contained Application Logic (Null-Guarded & Bound on DOMContentLoaded) -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // SUMMARY VIDEO CHAPTER TIMESTAMPS (Synced to site/media/curious_manipulator.vtt)
+      // =========================================================================
+      const VIDEO_CHAPTERS = [
+        {
+          start: 23.2,
+          timeLabel: '01 // 00:23',
+          label: 'Coaching & Touch Map',
+          badge: '01 / 04 • COACHING & TOUCH MAP'
+        },
+        {
+          start: 58.3,
+          timeLabel: '02 // 00:58',
+          label: 'Unseen Shapes (L/C/U/I)',
+          badge: '02 / 04 • UNSEEN SHAPES (L/C/U/I)'
+        },
+        {
+          start: 81.1,
+          timeLabel: '03 // 01:21',
+          label: 'Dynamics Shift & Memory',
+          badge: '03 / 04 • MULTI-SLOT MEMORY FLIP'
+        },
+        {
+          start: 118.2,
+          timeLabel: '04 // 01:58',
+          label: 'Chipmunk2D >95% & Audit',
+          badge: '04 / 04 • CHIPMUNK2D & HONEST AUDIT'
+        }
+      ];
+
+      // =========================================================================
+      // 1. MULTI-DEPTH NAVIGATION CONTROLLER
+      // =========================================================================
+      const depthMeta = {
+        surface: 'DEPTH 01 // VISUAL ABSTRACT',
+        verification: 'DEPTH 02 // KILL CRITERIA & AUDITS',
+        formalism: 'DEPTH 03 // ARCHITECTURE & FORMALISM'
+      };
+
+      const anchorToDepth = {
+        'surface': 'surface',
+        'video': 'surface',
+        'summary-video-section': 'surface',
+        'behaviors': 'surface',
+        'sandbox-wrapper': 'surface',
+        'verification': 'verification',
+        'tests': 'verification',
+        'k1': 'verification',
+        'k2': 'verification',
+        'k3': 'verification',
+        'k4': 'verification',
+        'k5': 'verification',
+        'labs': 'verification',
+        'learned': 'verification',
+        'next': 'verification',
+        'formalism': 'formalism',
+        'glossary': 'formalism',
+        'lineage': 'formalism',
+        'references': 'formalism'
+      };
+
+      let activeDepth = 'surface';
+      let resizeSandboxFn = null;
+
+      function switchDepth(targetDepth, opts) {
+        if (!depthMeta[targetDepth]) return;
+        activeDepth = targetDepth;
+
+        ['surface', 'verification', 'formalism'].forEach(function (id) {
+          const section = document.getElementById('layer-' + id);
+          if (section) {
+            section.classList.toggle('hidden', id !== targetDepth);
+          }
+
+          const navBtn = document.getElementById('nav-' + id);
+          if (navBtn) {
+            navBtn.className = (id === targetDepth)
+              ? 'nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors bg-espresso text-linenCard font-medium cursor-pointer'
+              : 'nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer';
+          }
+
+          const railLabel = document.getElementById('rail-label-' + id);
+          const railTick = document.getElementById('rail-tick-' + id);
+          if (railLabel && railTick) {
+            if (id === targetDepth) {
+              railLabel.className = 'font-mono text-[10px] tracking-widest uppercase text-espresso font-medium transition-opacity';
+              railTick.className = 'w-4 h-[1.5px] bg-espresso transition-all';
+            } else {
+              railLabel.className = 'font-mono text-[10px] tracking-widest uppercase text-umberFaint group-hover:text-umber transition-colors';
+              railTick.className = 'w-2 h-[1px] bg-umberFaint group-hover:bg-umber transition-all';
+            }
+          }
+        });
+
+        const coordTag = document.getElementById('layer-coord-tag');
+        if (coordTag) coordTag.textContent = depthMeta[targetDepth];
+
+        if (!opts || opts.scroll !== false) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        if (targetDepth === 'surface' && resizeSandboxFn) {
+          requestAnimationFrame(resizeSandboxFn);
+        }
+      }
+
+      // =========================================================================
+      // 2. CHAPTER-SYNCED SUMMARY VIDEO & GIF PREVIEW PROTOTYPE TOGGLE
+      // =========================================================================
+      function setupVideoAndCards() {
+        const video = document.getElementById('summaryVideo');
+        const badge = document.getElementById('reel-chapter-badge');
+        const errBanner = document.getElementById('video-error-banner');
+
+        function highlightPill(idx) {
+          VIDEO_CHAPTERS.forEach(function (ch, i) {
+            const pill = document.getElementById('chap-pill-' + i);
+            if (!pill) return;
+            const timeEl = pill.children[0];
+            const titleEl = pill.children[1];
+            if (i === idx) {
+              pill.className = 'nav-tap px-3 py-2 rounded-lg text-left transition-all bg-linenAlt border border-espresso/20 cursor-pointer';
+              if (timeEl) timeEl.className = 'font-mono text-[10px] text-terracotta font-medium';
+              if (titleEl) titleEl.className = 'text-xs font-medium text-espresso truncate mt-0.5';
+            } else {
+              pill.className = 'nav-tap px-3 py-2 rounded-lg text-left transition-all hover:bg-linenAlt/60 border border-transparent cursor-pointer';
+              if (timeEl) timeEl.className = 'font-mono text-[10px] text-umberFaint';
+              if (titleEl) titleEl.className = 'text-xs font-medium text-umber truncate mt-0.5';
+            }
+          });
+        }
+
+        function jumpToChapter(idx, scrollToPlayer) {
+          const ch = VIDEO_CHAPTERS[idx];
+          if (!ch) return;
+          highlightPill(idx);
+          if (badge) badge.textContent = ch.badge;
+          if (scrollToPlayer) {
+            const playerSec = document.getElementById('summary-video-section');
+            if (playerSec) playerSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          if (video) {
+            try {
+              video.currentTime = ch.start;
+              const p = video.play();
+              if (p && typeof p.catch === 'function') p.catch(function () {});
+            } catch (e) {}
+          }
+        }
+
+        document.querySelectorAll('[data-video-chap]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = parseInt(btn.getAttribute('data-video-chap'), 10);
+            jumpToChapter(idx, false);
+          });
+        });
+
+        document.querySelectorAll('[data-card-chap]').forEach(function (card) {
+          function activate() {
+            const idx = parseInt(card.getAttribute('data-card-chap'), 10);
+            jumpToChapter(idx, true);
+          }
+          card.addEventListener('click', activate);
+          card.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              activate();
+            }
+          });
+        });
+
+        if (video) {
+          video.addEventListener('timeupdate', function () {
+            const t = video.currentTime || 0;
+            if (t < VIDEO_CHAPTERS[0].start) {
+              highlightPill(0);
+              if (badge) badge.textContent = 'INTRO • 00:00';
+              return;
+            }
+            if (t >= 151.0) {
+              highlightPill(3);
+              if (badge) badge.textContent = 'OUTRO • HONEST AUDIT (K1–K5)';
+              return;
+            }
+            let activeIdx = 0;
+            for (let i = VIDEO_CHAPTERS.length - 1; i >= 0; i--) {
+              if (t >= VIDEO_CHAPTERS[i].start - 0.15) {
+                activeIdx = i;
+                break;
+              }
+            }
+            highlightPill(activeIdx);
+            if (badge) badge.textContent = VIDEO_CHAPTERS[activeIdx].badge;
+          });
+
+          let sourceFails = 0;
+          const sources = video.querySelectorAll('source');
+          sources.forEach(function (src) {
+            src.addEventListener('error', function () {
+              sourceFails++;
+              if (sourceFails >= sources.length && errBanner) {
+                errBanner.classList.remove('hidden');
+              }
+            });
+          });
+          video.addEventListener('loadeddata', function () {
+            if (errBanner) errBanner.classList.add('hidden');
+          });
+        }
+
+        // Prototype Toggle for GIF previews inside the 4 clickable cards
+        const gifBtn = document.getElementById('btn-toggle-gifs');
+        const gifDot = document.getElementById('dot-toggle-gifs');
+        const gifLabel = document.getElementById('label-toggle-gifs');
+        let showGifs = true;
+        if (gifBtn) {
+          gifBtn.addEventListener('click', function () {
+            showGifs = !showGifs;
+            gifBtn.setAttribute('aria-pressed', String(showGifs));
+            document.querySelectorAll('.gif-preview-slot').forEach(function (slot) {
+              slot.classList.toggle('hidden', !showGifs);
+            });
+            if (gifDot) {
+              gifDot.className = showGifs ? 'w-1.5 h-1.5 rounded-full bg-sage' : 'w-1.5 h-1.5 rounded-full bg-umberFaint';
+            }
+            if (gifLabel) {
+              gifLabel.textContent = showGifs ? 'GIF Previews: On' : 'GIF Previews: Off (Text)';
+            }
+          });
+        }
+      }
+
+      // =========================================================================
+      // 3. INTERACTIVE REAL-ENGINE FEEL-IT SANDBOX (K2-thru-K5/sim.js)
+      // =========================================================================
+      function setupRealSandbox() {
+        const canvas = document.getElementById('sandboxCanvas');
+        const Sim = window.PushTFrustrationSim;
+        if (!canvas || !Sim) return;
+
+        const ctx = canvas.getContext('2d');
+        const statAlign = document.getElementById('stat-align');
+        const statCells = document.getElementById('stat-cells');
+        const statCards = document.getElementById('stat-cards');
+        const statGoals = document.getElementById('stat-goals');
+        const microNote = document.getElementById('sandbox-micro-note');
+        const statusDot = document.getElementById('sandbox-status-dot');
+        const blindfoldHint = document.getElementById('blindfold-hint');
+        const dotBlindfold = document.getElementById('dot-blindfold');
+        const btnShape = document.getElementById('btn-cycle-shape');
+
+        const SHAPES = ['T', 'L', 'U', 'C', 'I'];
+        let shapeIdx = 0;
+        let seed = 5001;
+        let blindfold = false;
+        let isDragging = false;
+        let dragOffX = 0, dragOffY = 0;
+        let dragTargetX = 0, dragTargetY = 0;
+        let world = null, agent = null;
+
+        let cssW = 800, cssH = 440, dpr = 1;
+        let scale = 150, mx = 400, my = 220;
+
+        function resetSim(advanceSeed) {
+          if (advanceSeed) seed += 19;
+          const shapeId = SHAPES[shapeIdx];
+          world = Sim.createWorld(seed, {
+            shapeId: shapeId,
+            startChapter: 2,
+            curriculumEnabled: true,
+            regimeIdx: 0
+          });
+          agent = Sim.createAgent({
+            oracleGoal: false,
+            enableFrustration: true,
+            coastingBoundedJolt: true
+          });
+          if (btnShape) btnShape.textContent = 'Shape: ' + shapeId;
+        }
+
+        function resizeCanvas() {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width < 10 || rect.height < 10) return;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cssW = rect.width;
+          cssH = rect.height;
+          canvas.width = Math.round(cssW * dpr);
+          canvas.height = Math.round(cssH * dpr);
+          const pad = 26;
+          scale = Math.min((cssW - 2 * pad) / (2 * Sim.ARENA_X), (cssH - 2 * pad) / (2 * Sim.ARENA_Y));
+          mx = cssW / 2;
+          my = cssH / 2 + 6;
+        }
+        resizeSandboxFn = resizeCanvas;
+
+        function xf(wx, wy) { return [mx + wx * scale, my - wy * scale]; }
+        function invXf(px, py) { return [(px - mx) / scale, (my - py) / scale]; }
+
+        function drawBoxesArchival(boxes, cx, cy, th, fill, stroke, lw, dashed) {
+          const ct = Math.cos(th), st = Math.sin(th);
+          ctx.save();
+          if (dashed) ctx.setLineDash([5, 4]);
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            const corners = [
+              [b.cx - b.hx, b.cy - b.hy],
+              [b.cx + b.hx, b.cy - b.hy],
+              [b.cx + b.hx, b.cy + b.hy],
+              [b.cx - b.hx, b.cy + b.hy]
+            ];
+            ctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+              const lx = corners[k][0], ly = corners[k][1];
+              const p = xf(cx + ct * lx - st * ly, cy + st * lx + ct * ly);
+              if (k === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+            }
+            ctx.closePath();
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.6; ctx.stroke(); }
+          }
+          ctx.restore();
+        }
+
+        function pointerWorld(ev) {
+          const rect = canvas.getBoundingClientRect();
+          const cx = ev.clientX - rect.left;
+          const cy = ev.clientY - rect.top;
+          return invXf(cx, cy);
+        }
+
+        canvas.addEventListener('pointerdown', function (ev) {
+          if (!world) return;
+          const pt = pointerWorld(ev);
+          const dist = Math.hypot(pt[0] - world.tx, pt[1] - world.ty);
+          if (dist < 0.56) {
+            isDragging = true;
+            dragOffX = world.tx - pt[0];
+            dragOffY = world.ty - pt[1];
+            dragTargetX = world.tx;
+            dragTargetY = world.ty;
+            try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+          }
+        });
+
+        canvas.addEventListener('pointermove', function (ev) {
+          if (!isDragging || !world) return;
+          const pt = pointerWorld(ev);
+          dragTargetX = Sim.clamp(pt[0] + dragOffX, -Sim.OBJ_LIM_X, Sim.OBJ_LIM_X);
+          dragTargetY = Sim.clamp(pt[1] + dragOffY, -Sim.OBJ_LIM_Y, Sim.OBJ_LIM_Y);
+        });
+
+        function stopDrag() {
+          if (!isDragging) return;
+          isDragging = false;
+          if (world) {
+            world.vx *= 0.25;
+            world.vy *= 0.25;
+          }
+        }
+        canvas.addEventListener('pointerup', stopDrag);
+        canvas.addEventListener('pointercancel', stopDrag);
+
+        // Controls
+        const btnNudge = document.getElementById('btn-nudge-block');
+        if (btnNudge) {
+          btnNudge.addEventListener('click', function () {
+            if (world) Sim.triggerGust(world);
+          });
+        }
+
+        const btnBlind = document.getElementById('btn-blindfold');
+        if (btnBlind) {
+          btnBlind.addEventListener('click', function () {
+            blindfold = !blindfold;
+            if (blindfoldHint) blindfoldHint.classList.toggle('hidden', !blindfold);
+            if (dotBlindfold) {
+              dotBlindfold.className = blindfold ? 'w-1.5 h-1.5 rounded-full bg-terracotta' : 'w-1.5 h-1.5 rounded-full bg-umberFaint';
+            }
+            btnBlind.classList.toggle('border-espresso', blindfold);
+            btnBlind.classList.toggle('bg-linenAlt', blindfold);
+          });
+        }
+
+        if (btnShape) {
+          btnShape.addEventListener('click', function () {
+            shapeIdx = (shapeIdx + 1) % SHAPES.length;
+            resetSim(false);
+          });
+        }
+
+        const btnReset = document.getElementById('btn-reset-sandbox');
+        if (btnReset) {
+          btnReset.addEventListener('click', function () {
+            resetSim(true);
+          });
+        }
+
+        function render() {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, cssW, cssH);
+
+          // Arena perimeter frame
+          const tl = xf(-Sim.ARENA_X, Sim.ARENA_Y);
+          const br = xf(Sim.ARENA_X, -Sim.ARENA_Y);
+          ctx.fillStyle = blindfold ? 'rgba(38, 33, 27, 0.035)' : 'rgba(253, 251, 247, 0.45)';
+          ctx.fillRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
+          ctx.strokeStyle = world.gustActive ? '#C8643B' : '#D7CBB6';
+          ctx.lineWidth = world.gustActive ? 2.2 : 1.1;
+          ctx.strokeRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
+
+          // Subtle wind gust arrows if active
+          if (world.gustActive) {
+            const gAng = Math.atan2(-world.gustFy, world.gustFx);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(200, 100, 59, 0.35)';
+            ctx.lineWidth = 1.6;
+            for (let row = -1; row <= 1; row++) {
+              const sx = mx - Math.cos(gAng) * 90 + row * 28;
+              const sy = my - Math.sin(gAng) * 90 + row * 48;
+              const ex = sx + Math.cos(gAng) * 65;
+              const ey = sy + Math.sin(gAng) * 65;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.lineTo(ex, ey);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          const boxes = world.shape.boxes;
+          const greenActive = world.rewardPad === 'green';
+
+          // Distractor & Target Goal Silhouettes
+          drawBoxesArchival(boxes, world.bluePad.x, world.bluePad.y, world.bluePad.th,
+            greenActive ? 'rgba(155, 143, 128, 0.06)' : 'rgba(77, 122, 98, 0.16)',
+            greenActive ? 'rgba(155, 143, 128, 0.42)' : '#4D7A62',
+            greenActive ? 1.1 : 1.8, greenActive);
+
+          drawBoxesArchival(boxes, world.greenPad.x, world.greenPad.y, world.greenPad.th,
+            greenActive ? 'rgba(77, 122, 98, 0.15)' : 'rgba(155, 143, 128, 0.06)',
+            greenActive ? '#4D7A62' : 'rgba(155, 143, 128, 0.42)',
+            greenActive ? 1.8 : 1.1, !greenActive);
+
+          // Reward confirmation ring
+          if (world.rewardFlash > 0) {
+            const gp = xf(world.gx, world.gy);
+            ctx.beginPath();
+            ctx.arc(gp[0], gp[1], (0.34 + (1 - world.rewardFlash) * 0.28) * scale, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(77, 122, 98, ' + (world.rewardFlash * 0.78).toFixed(2) + ')';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+
+          // Pusher motion trail
+          const tr = world.pusherTrail;
+          if (tr && tr.length > 1) {
+            ctx.beginPath();
+            for (let i = 0; i < tr.length; i++) {
+              const p = xf(tr[i].x, tr[i].y);
+              if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+            }
+            ctx.strokeStyle = 'rgba(200, 100, 59, 0.28)';
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+          }
+
+          // Object body (hidden in Touch-Only / Blindfold mode!)
+          if (!blindfold) {
+            const regFill = world.regime.id === 'ice'
+              ? 'rgba(77, 122, 98, 0.14)'
+              : (world.regime.id === 'normal' ? 'rgba(38, 33, 27, 0.08)' : 'rgba(181, 132, 56, 0.14)');
+            const regStroke = isDragging ? '#C8643B' : '#26211B';
+            drawBoxesArchival(boxes, world.tx, world.ty, world.theta, regFill, regStroke, 1.8, false);
+          }
+
+          // Project agent's private 19x19 touch cells into world frame
+          const ct = Math.cos(world.theta), st = Math.sin(world.theta);
+          let solidCount = 0;
+          const cellR = Math.max(2.6, Sim.GRID_CELL * scale * 0.42);
+          for (let i = 0; i < agent.bumpGrid.length; i++) {
+            const v = agent.bumpGrid[i];
+            if (v <= 0.18) continue;
+            solidCount++;
+            const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
+            const loc = Sim.cellToLoc(gx, gy);
+            const p = xf(world.tx + ct * loc.lx - st * loc.ly, world.ty + st * loc.lx + ct * loc.ly);
+            ctx.fillStyle = 'rgba(77, 122, 98, ' + Math.min(0.85, (blindfold ? 0.35 : 0.22) + v * 0.62).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], cellR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Project Dijkstra planned circling path (local frame -> world frame)
+          if (agent.plannedPath && agent.plannedPath.length > 1) {
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            for (let i = 0; i < agent.plannedPath.length; i++) {
+              const lx = agent.plannedPath[i][0], ly = agent.plannedPath[i][1];
+              const p = xf(world.tx + ct * lx - st * ly, world.ty + st * lx + ct * ly);
+              if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+            }
+            ctx.strokeStyle = 'rgba(181, 132, 56, 0.8)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Learned push affordances (STM ochre, LTM sage-ringed)
+          for (let i = 0; i < agent.affordances.length; i++) {
+            const a = agent.affordances[i];
+            const isLtm = (a.strength || 0) >= 0.72;
+            const p = xf(world.tx + ct * a.rx - st * a.ry, world.ty + st * a.rx + ct * a.ry);
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], isLtm ? 3.8 : 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = isLtm ? '#4D7A62' : '#B58438';
+            ctx.fill();
+            ctx.strokeStyle = '#FDFBF7';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          // Pusher disc
+          const pp = xf(world.px, world.py);
+          ctx.beginPath();
+          ctx.arc(pp[0], pp[1], Sim.R_PUSH * scale, 0, Math.PI * 2);
+          ctx.fillStyle = agent.estInContact ? '#C8643B' : '#26211B';
+          ctx.fill();
+          ctx.strokeStyle = '#FDFBF7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (agent.estInContact) {
+            ctx.beginPath();
+            ctx.arc(pp[0], pp[1], Sim.R_PUSH * scale + 5, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(200, 100, 59, 0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+
+          // Update telemetry & status pill
+          if (statAlign) statAlign.textContent = Math.round((world.iou || 0) * 100) + '%';
+          if (statCells) statCells.textContent = String(solidCount);
+          if (statCards) statCards.textContent = String(agent.slots.length);
+          if (statGoals) statGoals.textContent = String(world.goalsScored);
+
+          if (microNote && statusDot) {
+            if (isDragging) {
+              microNote.textContent = 'user dragging ' + world.shapeId + '-block → observing recovery';
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta';
+            } else if (world.gustActive) {
+              microNote.textContent = 'external wind gust → surprise spiking, re-locking';
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta';
+            } else if (world.time < 2.2) {
+              microNote.textContent = 'self-calibrating pusher kinematics (blank slate)';
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-ochre';
+            } else if (agent.focus > 0.45) {
+              microNote.textContent = 'Focus active (' + Math.round(agent.focus * 100) + '%) → gentle fine alignment';
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-sage';
+            } else if (agent.plannedPath && agent.plannedPath.length > 3) {
+              microNote.textContent = 'Dijkstra circling around ' + world.shapeId + ' (' + solidCount + ' touch cells)';
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-ochre';
+            } else {
+              microNote.textContent = 'Ch.' + world.chapter + ' · ' + world.regime.name + ' · Card #' + (Sim.getActiveSlotId(agent) + 1);
+              statusDot.className = 'w-1.5 h-1.5 rounded-full bg-sage';
+            }
+          }
+        }
+
+        function loop() {
+          requestAnimationFrame(loop);
+          if (activeDepth !== 'surface' || !world || !agent) return;
+          if (isDragging) {
+            const dx = dragTargetX - world.tx;
+            const dy = dragTargetY - world.ty;
+            world.tx += dx * 0.42;
+            world.ty += dy * 0.42;
+            world.vx = dx * 3.5;
+            world.vy = dy * 3.5;
+            Sim.stepEpisode(world, agent, Sim.DT);
+          } else {
+            for (let k = 0; k < 2; k++) {
+              Sim.stepEpisode(world, agent, Sim.DT);
+            }
+          }
+          render();
+        }
+
+        resetSim(false);
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        loop();
+      }
+
+      // =========================================================================
+      // 4. COPY BIBTEX & INIT
+      // =========================================================================
+      function setupBibtexCopy() {
+        const btn = document.getElementById('btn-copy-bib');
+        const src = document.getElementById('bibtex-source');
+        if (!btn || !src) return;
+        btn.addEventListener('click', function () {
+          const text = src.textContent || '';
+          const orig = btn.textContent;
+          function done() {
+            btn.textContent = 'Copied BibTeX ✓';
+            setTimeout(function () { btn.textContent = orig; }, 1800);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {});
+          }
+        });
+      }
+
+      function handleInitialHash() {
+        const raw = (window.location.hash || '').replace(/^#/, '');
+        if (!raw) return;
+        const depth = anchorToDepth[raw];
+        if (depth) {
+          switchDepth(depth, { scroll: false });
+          const el = document.getElementById(raw);
+          if (el) {
+            requestAnimationFrame(function () {
+              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          }
+        }
+      }
+
+      function initApp() {
+        document.querySelectorAll('[data-depth-target]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const target = btn.getAttribute('data-depth-target');
+            switchDepth(target, { scroll: true });
+          });
+        });
+
+        setupVideoAndCards();
+        setupRealSandbox();
+        setupBibtexCopy();
+        handleInitialHash();
+        window.addEventListener('hashchange', handleInitialHash);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
 </body>
 </html>
