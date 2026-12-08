@@ -234,9 +234,10 @@
     html[data-theme="dark"] svg.arch-diag .tag-s { fill: #70A98A; }
     html[data-theme="dark"] svg.arch-diag .tag-k { fill: #E27C54; }
 
-    .preview-3d-dark { display: none; }
-    html[data-theme="dark"] .preview-3d-light { display: none; }
-    html[data-theme="dark"] .preview-3d-dark { display: block; }
+    .preview-3d-light { display: block !important; }
+    .preview-3d-dark { display: none !important; }
+    html[data-theme="dark"] .preview-3d-light { display: none !important; }
+    html[data-theme="dark"] .preview-3d-dark { display: block !important; }
 
     ::-webkit-scrollbar {
       width: 6px;
@@ -596,8 +597,8 @@
       <div id="preview-3d-arm" class="crosshair-box border border-sand rounded-2xl bg-linenCard overflow-hidden shadow-[0_8px_30px_rgb(38,33,27,0.03)]">
         <div class="grid grid-cols-1 md:grid-cols-12 items-center">
           <a href="3d_arm/" class="md:col-span-7 block relative overflow-hidden bg-linen border-b md:border-b-0 md:border-r border-sand group">
-            <img src="site/media/arm_3d_preview_light.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-light w-full h-auto block group-hover:scale-[1.012] transition-transform duration-300" />
-            <img src="site/media/arm_3d_preview_dark.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block in dark mode with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-dark w-full h-auto block group-hover:scale-[1.012] transition-transform duration-300" />
+            <img src="site/media/arm_3d_preview_light.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-light w-full h-auto group-hover:scale-[1.012] transition-transform duration-300" />
+            <img src="site/media/arm_3d_preview_dark.jpg" alt="Interactive 3D 6-DOF articulated robot arm pushing the T-block in dark mode with a right-side transparent-arm top-down Picture-in-Picture 2D view." loading="lazy" class="preview-3d-dark w-full h-auto group-hover:scale-[1.012] transition-transform duration-300" />
           </a>
 
           <div class="md:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-5">
