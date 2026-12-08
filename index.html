@@ -15,20 +15,34 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
+    (function () {
+      var KEY = 'op-theme';
+      var stored = null;
+      try { stored = localStorage.getItem(KEY); } catch (e) {}
+      if (stored === 'dark' || stored === 'light') {
+        document.documentElement.dataset.theme = stored;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+      } else {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            linen: '#F6F1E7',
-            linenCard: '#FDFBF7',
-            linenAlt: '#EFE8DA',
-            sand: '#E3D9C6',
-            espresso: '#26211B',
-            umber: '#6E655A',
-            umberFaint: '#9B8F80',
-            terracotta: '#C8643B',
-            ochre: '#B58438',
-            sage: '#4D7A62'
+            linen: 'rgb(var(--c-linen) / <alpha-value>)',
+            linenCard: 'rgb(var(--c-linen-card) / <alpha-value>)',
+            linenAlt: 'rgb(var(--c-linen-alt) / <alpha-value>)',
+            sand: 'rgb(var(--c-sand) / <alpha-value>)',
+            espresso: 'rgb(var(--c-espresso) / <alpha-value>)',
+            umber: 'rgb(var(--c-umber) / <alpha-value>)',
+            umberFaint: 'rgb(var(--c-umber-faint) / <alpha-value>)',
+            terracotta: 'rgb(var(--c-terracotta) / <alpha-value>)',
+            ochre: 'rgb(var(--c-ochre) / <alpha-value>)',
+            sage: 'rgb(var(--c-sage) / <alpha-value>)'
           },
           fontFamily: {
             serif: ['"Newsreader"', 'Georgia', 'serif'],
@@ -40,19 +54,50 @@
     }
   </script>
   <style>
+    :root {
+      --c-linen: 246 241 231;       /* #F6F1E7 */
+      --c-linen-card: 253 251 247;  /* #FDFBF7 */
+      --c-linen-alt: 239 232 218;   /* #EFE8DA */
+      --c-sand: 227 217 198;        /* #E3D9C6 */
+      --c-espresso: 38 33 27;       /* #26211B */
+      --c-umber: 110 101 90;        /* #6E655A */
+      --c-umber-faint: 155 143 128; /* #9B8F80 */
+      --c-terracotta: 200 100 59;   /* #C8643B */
+      --c-ochre: 181 132 56;        /* #B58438 */
+      --c-sage: 77 122 98;          /* #4D7A62 */
+      --grid-line: rgba(38, 33, 27, 0.04);
+      --scroll-thumb: #D7CBB6;
+    }
+
+    html[data-theme="dark"] {
+      --c-linen: 24 21 18;          /* #181512 warm archival charcoal */
+      --c-linen-card: 33 29 25;     /* #211D19 elevated warm card */
+      --c-linen-alt: 43 37 32;      /* #2B2520 secondary warm band */
+      --c-sand: 59 51 43;           /* #3B332B warm hairline border */
+      --c-espresso: 242 236 225;    /* #F2ECE1 warm ivory ink */
+      --c-umber: 189 178 163;       /* #BDB2A3 secondary copy */
+      --c-umber-faint: 141 130 116; /* #8D8274 muted metadata */
+      --c-terracotta: 226 124 84;   /* #E27C54 lifted terracotta */
+      --c-ochre: 217 169 89;        /* #D9A959 lifted ochre */
+      --c-sage: 112 169 138;        /* #70A98A lifted botanical sage */
+      --grid-line: rgba(242, 236, 225, 0.045);
+      --scroll-thumb: #4B4137;
+    }
+
     body {
-      background-color: #F6F1E7;
-      color: #26211B;
+      background-color: rgb(var(--c-linen));
+      color: rgb(var(--c-espresso));
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     /* Warm archival survey grid */
     .survey-grid {
       background-image:
-        linear-gradient(to right, rgba(38, 33, 27, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(38, 33, 27, 0.04) 1px, transparent 1px);
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
       background-size: 32px 32px;
     }
 
@@ -67,7 +112,7 @@
       font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 11px;
       line-height: 1;
-      color: #9B8F80;
+      color: rgb(var(--c-umber-faint));
       pointer-events: none;
       z-index: 5;
     }
@@ -174,15 +219,30 @@
       fill: #C8643B;
     }
 
+    html[data-theme="dark"] svg.arch-diag .bound { fill: rgba(24, 21, 18, 0.72); stroke: #5A4E42; }
+    html[data-theme="dark"] svg.arch-diag .blk.slow rect { fill: #1D2923; stroke: #70A98A; }
+    html[data-theme="dark"] svg.arch-diag .blk.fast rect { fill: #2E201B; stroke: #E27C54; }
+    html[data-theme="dark"] svg.arch-diag .blk.mem rect  { fill: #2C251B; stroke: #D9A959; }
+    html[data-theme="dark"] svg.arch-diag .blk.gate rect { fill: #26211C; stroke: #9B8F80; }
+    html[data-theme="dark"] svg.arch-diag .blk.world rect { fill: #211D19; stroke: #7A6E61; }
+    html[data-theme="dark"] svg.arch-diag .sig path { stroke: #9D9183; }
+    html[data-theme="dark"] svg.arch-diag .ahd { fill: #9D9183; }
+    html[data-theme="dark"] svg.arch-diag .bt { fill: #F2ECE1; }
+    html[data-theme="dark"] svg.arch-diag .bs,
+    html[data-theme="dark"] svg.arch-diag .axis,
+    html[data-theme="dark"] svg.arch-diag .lab { fill: #BDB2A3; }
+    html[data-theme="dark"] svg.arch-diag .tag-s { fill: #70A98A; }
+    html[data-theme="dark"] svg.arch-diag .tag-k { fill: #E27C54; }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #F6F1E7;
+      background: rgb(var(--c-linen));
     }
     ::-webkit-scrollbar-thumb {
-      background: #D7CBB6;
+      background: var(--scroll-thumb);
       border-radius: 9999px;
     }
   </style>
@@ -198,18 +258,22 @@
         <span class="text-umber">ARCHIVE 04</span>
       </div>
 
-      <!-- Three-Layer Progressive Depth Switcher -->
-      <nav aria-label="Document Depth Layers" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-        <button type="button" data-depth-target="surface" id="nav-surface" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors bg-espresso text-linenCard font-medium cursor-pointer">
-          01 / Surface
-        </button>
-        <button type="button" data-depth-target="verification" id="nav-verification" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
-          02 / Verification
-        </button>
-        <button type="button" data-depth-target="formalism" id="nav-formalism" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
-          03 / Formalism
-        </button>
-      </nav>
+      <!-- Three-Layer Progressive Depth Switcher + Pixel-Art Light/Dark Toggle -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <nav aria-label="Document Depth Layers" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <button type="button" data-depth-target="surface" id="nav-surface" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors bg-espresso text-linenCard font-medium cursor-pointer">
+            01 / Surface
+          </button>
+          <button type="button" data-depth-target="verification" id="nav-verification" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
+            02 / Verification
+          </button>
+          <button type="button" data-depth-target="formalism" id="nav-formalism" class="nav-tap px-3 py-1.5 rounded-full font-mono text-[11px] tracking-wide transition-colors text-umber hover:text-espresso hover:bg-linenAlt cursor-pointer">
+            03 / Formalism
+          </button>
+        </nav>
+
+        <button type="button" id="btn-theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" class="nav-tap w-8 h-8 rounded-full border border-sand bg-linenCard hover:border-espresso text-umber hover:text-espresso inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"></button>
+      </div>
     </div>
   </header>
 
@@ -314,8 +378,8 @@
           </div>
 
           <!-- Primary HTML5 Narrated Walkthrough Video Player -->
-          <div id="summary-video-container" class="relative aspect-[16/9] max-h-[500px] w-full bg-espresso/95 overflow-hidden">
-            <video id="summaryVideo" class="w-full h-full object-contain bg-espresso" controls playsinline preload="metadata" poster="site/media/poster.jpg">
+          <div id="summary-video-container" class="relative aspect-[16/9] max-h-[500px] w-full bg-[#161310] overflow-hidden">
+            <video id="summaryVideo" class="w-full h-full object-contain bg-[#161310]" controls playsinline preload="metadata" poster="site/media/poster.jpg">
               <source src="site/media/curious_manipulator.mp4" type="video/mp4" />
               <source src="https://raw.githubusercontent.com/CorelliaLab/curious_tpush/main/site/media/curious_manipulator.mp4" type="video/mp4" />
               <track kind="captions" src="site/media/curious_manipulator.vtt" srclang="en" label="English" default />
@@ -1146,7 +1210,7 @@
         <!-- Data-Rendered Figures (from tools/generate_figures.py) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
-            <a href="site/figures/fig_k5_ablation.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+            <a href="site/figures/fig_k5_ablation.png" target="_blank" rel="noopener noreferrer" class="block bg-[#FAF6EE] p-2 border-b border-sand">
               <img src="site/figures/fig_k5_ablation.png" alt="Paired difference bar chart of the 30-seed K5 factorial ablation." loading="lazy" class="w-full h-auto" />
             </a>
             <figcaption class="p-4 text-xs text-umber leading-relaxed">
@@ -1156,7 +1220,7 @@
           </figure>
 
           <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
-            <a href="site/figures/fig_k3_shapes.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+            <a href="site/figures/fig_k3_shapes.png" target="_blank" rel="noopener noreferrer" class="block bg-[#FAF6EE] p-2 border-b border-sand">
               <img src="site/figures/fig_k3_shapes.png" alt="Bar chart of K3 zero-edit unseen shape transfer across T, L, C, U, and I blocks." loading="lazy" class="w-full h-auto" />
             </a>
             <figcaption class="p-4 text-xs text-umber leading-relaxed">
@@ -1166,7 +1230,7 @@
           </figure>
 
           <figure class="rounded-2xl border border-sand bg-linenCard overflow-hidden flex flex-col">
-            <a href="site/figures/fig_k2_pymunk.png" target="_blank" rel="noopener noreferrer" class="block bg-white p-2 border-b border-sand">
+            <a href="site/figures/fig_k2_pymunk.png" target="_blank" rel="noopener noreferrer" class="block bg-[#FAF6EE] p-2 border-b border-sand">
               <img src="site/figures/fig_k2_pymunk.png" alt="Bar chart comparing K2 native Chipmunk2D PushT-v0 results against published Push-T baselines." loading="lazy" class="w-full h-auto" />
             </a>
             <figcaption class="p-4 text-xs text-umber leading-relaxed">
@@ -1693,12 +1757,24 @@
           ctx.scale(dpr, dpr);
           ctx.clearRect(0, 0, cssW, cssH);
 
+          const isDark = document.documentElement.dataset.theme === 'dark';
+          const colSage = isDark ? '#70A98A' : '#4D7A62';
+          const colSageRgb = isDark ? '112, 169, 138' : '77, 122, 98';
+          const colTerra = isDark ? '#E27C54' : '#C8643B';
+          const colTerraRgb = isDark ? '226, 124, 84' : '200, 100, 59';
+          const colOchre = isDark ? '#D9A959' : '#B58438';
+          const colOchreRgb = isDark ? '217, 169, 89' : '181, 132, 56';
+          const colInk = isDark ? '#F2ECE1' : '#26211B';
+          const colCard = isDark ? '#211D19' : '#FDFBF7';
+
           // Arena perimeter frame
           const tl = xf(-Sim.ARENA_X, Sim.ARENA_Y);
           const br = xf(Sim.ARENA_X, -Sim.ARENA_Y);
-          ctx.fillStyle = blindfold ? 'rgba(38, 33, 27, 0.035)' : 'rgba(253, 251, 247, 0.45)';
+          ctx.fillStyle = isDark
+            ? (blindfold ? 'rgba(15, 13, 11, 0.45)' : 'rgba(24, 21, 18, 0.55)')
+            : (blindfold ? 'rgba(38, 33, 27, 0.035)' : 'rgba(253, 251, 247, 0.45)');
           ctx.fillRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
-          ctx.strokeStyle = world.gustActive ? '#C8643B' : '#D7CBB6';
+          ctx.strokeStyle = world.gustActive ? colTerra : (isDark ? '#463C33' : '#D7CBB6');
           ctx.lineWidth = world.gustActive ? 2.2 : 1.1;
           ctx.strokeRect(tl[0], tl[1], br[0] - tl[0], br[1] - tl[1]);
 
@@ -1706,7 +1782,7 @@
           if (world.gustActive) {
             const gAng = Math.atan2(-world.gustFy, world.gustFx);
             ctx.save();
-            ctx.strokeStyle = 'rgba(200, 100, 59, 0.35)';
+            ctx.strokeStyle = 'rgba(' + colTerraRgb + ', 0.4)';
             ctx.lineWidth = 1.6;
             for (let row = -1; row <= 1; row++) {
               const sx = mx - Math.cos(gAng) * 90 + row * 28;
@@ -1726,13 +1802,13 @@
 
           // Distractor & Target Goal Silhouettes
           drawBoxesArchival(boxes, world.bluePad.x, world.bluePad.y, world.bluePad.th,
-            greenActive ? 'rgba(155, 143, 128, 0.06)' : 'rgba(77, 122, 98, 0.16)',
-            greenActive ? 'rgba(155, 143, 128, 0.42)' : '#4D7A62',
+            greenActive ? 'rgba(155, 143, 128, 0.07)' : 'rgba(' + colSageRgb + ', 0.18)',
+            greenActive ? 'rgba(155, 143, 128, 0.42)' : colSage,
             greenActive ? 1.1 : 1.8, greenActive);
 
           drawBoxesArchival(boxes, world.greenPad.x, world.greenPad.y, world.greenPad.th,
-            greenActive ? 'rgba(77, 122, 98, 0.15)' : 'rgba(155, 143, 128, 0.06)',
-            greenActive ? '#4D7A62' : 'rgba(155, 143, 128, 0.42)',
+            greenActive ? 'rgba(' + colSageRgb + ', 0.17)' : 'rgba(155, 143, 128, 0.07)',
+            greenActive ? colSage : 'rgba(155, 143, 128, 0.42)',
             greenActive ? 1.8 : 1.1, !greenActive);
 
           // Reward confirmation ring
@@ -1740,7 +1816,7 @@
             const gp = xf(world.gx, world.gy);
             ctx.beginPath();
             ctx.arc(gp[0], gp[1], (0.34 + (1 - world.rewardFlash) * 0.28) * scale, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(77, 122, 98, ' + (world.rewardFlash * 0.78).toFixed(2) + ')';
+            ctx.strokeStyle = 'rgba(' + colSageRgb + ', ' + (world.rewardFlash * 0.82).toFixed(2) + ')';
             ctx.lineWidth = 2.2;
             ctx.stroke();
           }
@@ -1753,7 +1829,7 @@
               const p = xf(tr[i].x, tr[i].y);
               if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
             }
-            ctx.strokeStyle = 'rgba(200, 100, 59, 0.28)';
+            ctx.strokeStyle = 'rgba(' + colTerraRgb + ', 0.34)';
             ctx.lineWidth = 1.7;
             ctx.stroke();
           }
@@ -1761,9 +1837,11 @@
           // Object body (hidden in Touch-Only / Blindfold mode!)
           if (!blindfold) {
             const regFill = world.regime.id === 'ice'
-              ? 'rgba(77, 122, 98, 0.14)'
-              : (world.regime.id === 'normal' ? 'rgba(38, 33, 27, 0.08)' : 'rgba(181, 132, 56, 0.14)');
-            const regStroke = isDragging ? '#C8643B' : '#26211B';
+              ? 'rgba(' + colSageRgb + ', 0.16)'
+              : (world.regime.id === 'normal'
+                ? (isDark ? 'rgba(242, 236, 225, 0.10)' : 'rgba(38, 33, 27, 0.08)')
+                : 'rgba(' + colOchreRgb + ', 0.16)');
+            const regStroke = isDragging ? colTerra : colInk;
             drawBoxesArchival(boxes, world.tx, world.ty, world.theta, regFill, regStroke, 1.8, false);
           }
 
@@ -1778,7 +1856,7 @@
             const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
             const loc = Sim.cellToLoc(gx, gy);
             const p = xf(world.tx + ct * loc.lx - st * loc.ly, world.ty + st * loc.lx + ct * loc.ly);
-            ctx.fillStyle = 'rgba(77, 122, 98, ' + Math.min(0.85, (blindfold ? 0.35 : 0.22) + v * 0.62).toFixed(2) + ')';
+            ctx.fillStyle = 'rgba(' + colSageRgb + ', ' + Math.min(0.88, (blindfold ? 0.40 : 0.25) + v * 0.62).toFixed(2) + ')';
             ctx.beginPath();
             ctx.arc(p[0], p[1], cellR, 0, Math.PI * 2);
             ctx.fill();
@@ -1794,7 +1872,7 @@
               const p = xf(world.tx + ct * lx - st * ly, world.ty + st * lx + ct * ly);
               if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
             }
-            ctx.strokeStyle = 'rgba(181, 132, 56, 0.8)';
+            ctx.strokeStyle = 'rgba(' + colOchreRgb + ', 0.85)';
             ctx.lineWidth = 1.6;
             ctx.stroke();
             ctx.restore();
@@ -1807,9 +1885,9 @@
             const p = xf(world.tx + ct * a.rx - st * a.ry, world.ty + st * a.rx + ct * a.ry);
             ctx.beginPath();
             ctx.arc(p[0], p[1], isLtm ? 3.8 : 2.6, 0, Math.PI * 2);
-            ctx.fillStyle = isLtm ? '#4D7A62' : '#B58438';
+            ctx.fillStyle = isLtm ? colSage : colOchre;
             ctx.fill();
-            ctx.strokeStyle = '#FDFBF7';
+            ctx.strokeStyle = colCard;
             ctx.lineWidth = 1;
             ctx.stroke();
           }
@@ -1818,16 +1896,16 @@
           const pp = xf(world.px, world.py);
           ctx.beginPath();
           ctx.arc(pp[0], pp[1], Sim.R_PUSH * scale, 0, Math.PI * 2);
-          ctx.fillStyle = agent.estInContact ? '#C8643B' : '#26211B';
+          ctx.fillStyle = agent.estInContact ? colTerra : colInk;
           ctx.fill();
-          ctx.strokeStyle = '#FDFBF7';
+          ctx.strokeStyle = colCard;
           ctx.lineWidth = 2;
           ctx.stroke();
 
           if (agent.estInContact) {
             ctx.beginPath();
             ctx.arc(pp[0], pp[1], Sim.R_PUSH * scale + 5, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(200, 100, 59, 0.45)';
+            ctx.strokeStyle = 'rgba(' + colTerraRgb + ', 0.5)';
             ctx.lineWidth = 1.4;
             ctx.stroke();
           }
@@ -1923,6 +2001,63 @@
         }
       }
 
+      function setupThemeToggle() {
+        const btn = document.getElementById('btn-theme-toggle');
+        if (!btn) return;
+        const KEY = 'op-theme';
+        const root = document.documentElement;
+
+        function pixels(on) {
+          let r = '';
+          for (let y = 0; y < 12; y++) {
+            for (let x = 0; x < 12; x++) {
+              if (on(x + 0.5, y + 0.5)) r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+            }
+          }
+          return '<svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' + r + '</svg>';
+        }
+        const dist = function (x, y, cx, cy) { return Math.hypot(x - cx, y - cy); };
+        const SUN = pixels(function (x, y) {
+          if (dist(x, y, 6, 6) <= 2.9) return true;
+          const ax = Math.abs(x - 6), ay = Math.abs(y - 6);
+          if ((ax < 1 && ay > 4 && ay < 6) || (ay < 1 && ax > 4 && ax < 6)) return true;
+          return Math.abs(ax - ay) < 0.6 && ax > 3.4 && ax < 4.6;
+        });
+        const MOON = pixels(function (x, y) {
+          return dist(x, y, 6, 6) <= 4.9 && dist(x, y, 8.6, 4.2) > 3.9;
+        });
+
+        function paint() {
+          const isDark = root.dataset.theme === 'dark';
+          btn.innerHTML = isDark ? SUN : MOON;
+          const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+          btn.setAttribute('aria-label', label);
+          btn.title = label;
+        }
+
+        btn.addEventListener('click', function () {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem(KEY, next); } catch (e) {}
+          paint();
+        });
+
+        if (window.matchMedia) {
+          const mq = window.matchMedia('(prefers-color-scheme: dark)');
+          if (mq.addEventListener) {
+            mq.addEventListener('change', function (e) {
+              let stored = null;
+              try { stored = localStorage.getItem(KEY); } catch (err) {}
+              if (stored !== 'light' && stored !== 'dark') {
+                root.dataset.theme = e.matches ? 'dark' : 'light';
+                paint();
+              }
+            });
+          }
+        }
+        paint();
+      }
+
       function initApp() {
         document.querySelectorAll('[data-depth-target]').forEach(function (btn) {
           btn.addEventListener('click', function () {
@@ -1931,6 +2066,7 @@
           });
         });
 
+        setupThemeToggle();
         setupVideoAndCards();
         setupRealSandbox();
         setupBibtexCopy();
