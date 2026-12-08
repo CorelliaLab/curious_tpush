@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D KUKA 6-DOF IK Arm // Curious Manipulation in 2D</title>
+  <meta name="description" content="Interactive 3D 6-DOF KUKA-style inverse-kinematics arm running the real zero-oracle Curious Manipulation controller (K2-thru-K5/sim.js), with live orbit/zoom and a transparent top-down picture-in-picture 2D camera." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var KEY = 'op-theme';
+      var stored = null;
+      try { stored = localStorage.getItem(KEY); } catch (e) {}
+      if (stored === 'dark' || stored === 'light') {
+        document.documentElement.dataset.theme = stored;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+      } else {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #F6F1E7;
+      --card: rgba(253, 251, 247, 0.90);
+      --card-solid: #FDFBF7;
+      --alt: #EFE8DA;
+      --border: #DDD2BE;
+      --ink: #26211B;
+      --muted: #6E655A;
+      --faint: #9B8F80;
+      --terra: #C8643B;
+      --kuka: #F26E00;
+      --ochre: #B58438;
+      --sage: #4D7A62;
+      --shadow: 0 10px 30px rgba(38, 33, 27, 0.10);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #161310;
+      --card: rgba(30, 26, 22, 0.88);
+      --card-solid: #211D19;
+      --alt: #2B2520;
+      --border: #3E352D;
+      --ink: #F2ECE1;
+      --muted: #BDB2A3;
+      --faint: #8D8274;
+      --terra: #E27C54;
+      --kuka: #FF7B14;
+      --ochre: #D9A959;
+      --sage: #70A98A;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Top HUD Header */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size: 12px;
+    }
+    .hud-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .hud-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      transition: color 0.15s;
+    }
+    .back-link:hover { color: var(--ink); }
+    .dot-kuka {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--kuka);
+      flex-shrink: 0;
+    }
+    .sep { color: var(--faint); }
+
+    .icon-btn {
+      pointer-events: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      box-shadow: var(--shadow);
+    }
+    .icon-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* Right-Side Picture-in-Picture (PiP) Top-Down 2D-from-3D Frame */
+    #pip-frame {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      width: 344px;
+      z-index: 20;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      pointer-events: auto;
+      transition: width 0.2s ease;
+    }
+    #pip-frame.collapsed #pip-viewport-slot,
+    #pip-frame.collapsed .pip-footer {
+      display: none;
+    }
+    .pip-header {
+      padding: 7px 11px;
+      border-bottom: 1px solid var(--border);
+      background: var(--alt);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .pip-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .pip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sage);
+    }
+    .pip-mini-btn {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .pip-mini-btn:hover { border-color: var(--ink); }
+    /* Transparent cutout where WebGL scissor renders the real 3D top-down ortho camera! */
+    #pip-viewport-slot {
+      width: 100%;
+      height: 256px;
+      background: transparent;
+      pointer-events: none;
+      position: relative;
+    }
+    .pip-crosshair-tl, .pip-crosshair-br {
+      position: absolute;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--faint);
+      pointer-events: none;
+    }
+    .pip-crosshair-tl { top: 4px; left: 7px; }
+    .pip-crosshair-br { bottom: 4px; right: 7px; }
+    .pip-footer {
+      padding: 6px 11px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.5px;
+      color: var(--muted);
+      background: var(--card-solid);
+    }
+
+    /* Live Status Badge (Top-Left under header) */
+    .status-badge {
+      position: fixed;
+      top: 68px;
+      left: 16px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      color: var(--ink);
+      pointer-events: none;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+    }
+    .hint-badge {
+      position: fixed;
+      top: 108px;
+      left: 16px;
+      z-index: 19;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 9.5px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Bottom Dock: Controls + 6-DOF IK Telemetry */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+    }
+    .dock-row {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      max-width: 100%;
+    }
+    .ctrl-btn {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .ctrl-btn:hover { border-color: var(--ink); }
+    .ctrl-btn.primary {
+      background: var(--ink);
+      color: var(--card-solid);
+      border-color: var(--ink);
+    }
+    .ctrl-btn.primary:hover {
+      background: var(--kuka);
+      border-color: var(--kuka);
+      color: #fff;
+    }
+    .ctrl-btn.active {
+      background: var(--alt);
+      border-color: var(--terra);
+      color: var(--terra);
+      font-weight: 500;
+    }
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--alt);
+      border: 1px solid var(--border);
+    }
+    .shape-btn {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      width: 26px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .shape-btn.active {
+      background: var(--ink);
+      color: var(--card-solid);
+    }
+
+    .telem-row {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      max-width: 100%;
+    }
+    .telem-row strong { color: var(--ink); font-weight: 500; }
+    .telem-row .accent-sage { color: var(--sage); }
+    .telem-row .accent-kuka { color: var(--kuka); }
+    .telem-row .accent-ochre { color: var(--ochre); }
+
+    @media (max-width: 820px) {
+      #pip-frame { width: 220px; top: 62px; right: 10px; }
+      #pip-viewport-slot { height: 164px; }
+      .hud-title { font-size: 14px; }
+      .hide-sm { display: none !important; }
+      .hint-badge { display: none; }
+      .status-badge { top: 62px; left: 10px; font-size: 9.5px; max-width: 195px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Viewport Three.js WebGL Canvas (renders BOTH main 3D Orbit Camera AND right-side PiP Top-Down Camera!) -->
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Top Navigation & Status Bar -->
+  <header class="hud-top">
+    <div class="hud-pill">
+      <a class="back-link" href="../">← Perspective</a>
+      <span class="sep">/</span>
+      <span class="dot-kuka"></span>
+      <span class="hud-title">6-DOF KUKA IK Arm</span>
+      <span class="hud-mono hide-sm">// REAL K2–K5 ZERO-ORACLE ENGINE</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;">
+      <a href="../K2-thru-K5/" class="hud-pill back-link hide-sm" style="padding:7px 12px;">2D Full Lab ↗</a>
+      <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
+    </div>
+  </header>
+
+  <!-- Live Controller Status -->
+  <div class="status-badge">
+    <span id="status-dot" class="status-dot"></span>
+    <span id="status-text">Initializing 6-DOF KUKA IK…</span>
+  </div>
+  <div class="hint-badge">
+    DRAG SCENE TO ORBIT &bull; SCROLL TO ZOOM &bull; DRAG 3D BLOCK TO PERTURB
+  </div>
+
+  <!-- Right-Side Picture-in-Picture (PiP) Top-Down Camera Frame (Transparent Arm → 2D from 3D) -->
+  <aside id="pip-frame" aria-label="Top-Down 2D-from-3D Camera Picture-in-Picture">
+    <div class="pip-header">
+      <span class="pip-title"><span class="pip-dot"></span>TOP-DOWN CAM (2D FROM 3D)</span>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" id="btn-pip-arm" class="pip-mini-btn" title="Toggle arm visibility in top-down camera">Arm: Hidden</button>
+        <button type="button" id="btn-pip-collapse" class="pip-mini-btn" title="Collapse or expand PiP">—</button>
+      </div>
+    </div>
+    <div id="pip-viewport-slot">
+      <span class="pip-crosshair-tl">+ ORTHO -Y</span>
+      <span class="pip-crosshair-br">FINGER RING ONLY +</span>
+    </div>
+    <div class="pip-footer">
+      <span>IOU: <strong id="pip-iou" style="color:var(--sage)">0%</strong></span>
+      <span>CELLS: <strong id="pip-cells" style="color:var(--ink)">0</strong></span>
+      <span>GOALS: <strong id="pip-goals" style="color:var(--ink)">0</strong></span>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Control Dock & 6-DOF Joint Telemetry -->
+  <div class="hud-bottom">
+    <div class="dock-row">
+      <div class="ctrl-group" role="group" aria-label="Object shape">
+        <button type="button" class="shape-btn active" data-shape="T">T</button>
+        <button type="button" class="shape-btn" data-shape="L">L</button>
+        <button type="button" class="shape-btn" data-shape="U">U</button>
+        <button type="button" class="shape-btn" data-shape="C">C</button>
+        <button type="button" class="shape-btn" data-shape="I">I</button>
+      </div>
+
+      <button type="button" id="btn-gust" class="ctrl-btn primary">Trigger Gust</button>
+      <button type="button" id="btn-regime" class="ctrl-btn">Regime: Normal</button>
+      <button type="button" id="btn-touch-only" class="ctrl-btn">Touch-Only View</button>
+      <button type="button" id="btn-speed" class="ctrl-btn">Speed: 2×</button>
+      <button type="button" id="btn-reset-warm" class="ctrl-btn" title="Warm-started past Ch.1 coaching">Warm Reset</button>
+      <button type="button" id="btn-reset-blank" class="ctrl-btn hide-sm" title="Start completely blind at t = 0">Blank Slate</button>
+      <button type="button" id="btn-cam-reset" class="ctrl-btn hide-sm">Reset Cam</button>
+    </div>
+
+    <div class="telem-row">
+      <span>J1 <strong id="j1-deg">0°</strong></span>
+      <span>J2 <strong id="j2-deg">0°</strong></span>
+      <span>J3 <strong id="j3-deg">0°</strong></span>
+      <span>J4 <strong id="j4-deg">0°</strong></span>
+      <span>J5 <strong id="j5-deg">0°</strong></span>
+      <span>J6 <strong id="j6-deg">0°</strong></span>
+      <span class="sep hide-sm">|</span>
+      <span class="hide-sm">IK ERR <strong id="ik-err" class="accent-sage">0.00 mm</strong></span>
+      <span class="hide-sm">TILT <strong class="accent-kuka">0.0°</strong></span>
+      <span class="hide-sm">CARDS <strong id="stat-cards" class="accent-ochre">1</strong></span>
+    </div>
+  </div>
+
+  <!-- Exact Shared Zero-Oracle Simulation Engine (K2-thru-K5/sim.js) -->
+  <script src="../K2-thru-K5/sim.js"></script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const Sim = window.PushTFrustrationSim;
+    if (!Sim) {
+      document.getElementById('status-text').textContent = 'Failed to load ../K2-thru-K5/sim.js';
+      throw new Error('PushTFrustrationSim missing');
+    }
+
+    // =========================================================================
+    // 1. THEME TOGGLE (Pixel-Art Sun/Moon synced with main perspective `op-theme`)
+    // =========================================================================
+    const rootEl = document.documentElement;
+    function isDarkTheme() { return rootEl.dataset.theme === 'dark'; }
+
+    (function initThemeToggle() {
+      const btn = document.getElementById('btn-theme-toggle');
+      if (!btn) return;
+      const KEY = 'op-theme';
+      function pixels(on) {
+        let r = '';
+        for (let y = 0; y < 12; y++)
+          for (let x = 0; x < 12; x++)
+            if (on(x + 0.5, y + 0.5)) r += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+        return `<svg viewBox="0 0 12 12" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${r}</svg>`;
+      }
+      const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
+      const SUN = pixels((x, y) => {
+        if (dist(x, y, 6, 6) <= 2.9) return true;
+        const ax = Math.abs(x - 6), ay = Math.abs(y - 6);
+        if ((ax < 1 && ay > 4 && ay < 6) || (ay < 1 && ax > 4 && ax < 6)) return true;
+        return Math.abs(ax - ay) < 0.6 && ax > 3.4 && ax < 4.6;
+      });
+      const MOON = pixels((x, y) => dist(x, y, 6, 6) <= 4.9 && dist(x, y, 8.6, 4.2) > 3.9);
+      function paint() {
+        const d = isDarkTheme();
+        btn.innerHTML = d ? SUN : MOON;
+        btn.title = d ? 'Switch to light mode' : 'Switch to dark mode';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      btn.addEventListener('click', () => {
+        const next = isDarkTheme() ? 'light' : 'dark';
+        rootEl.dataset.theme = next;
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        paint();
+        applySceneTheme();
+      });
+      paint();
+    })();
+
+    // =========================================================================
+    // 2. THREE.JS RENDERER, SCENE, LIGHTING & DUAL CAMERAS (MAIN 3D + TOP-DOWN PiP)
+    // =========================================================================
+    // Camera Layers:
+    //   Layer 0: Tabletop, goal pads, 3D block, touch cells, Dijkstra path, affordances, trails (BOTH cameras)
+    //   Layer 1: Solid KUKA 6-DOF arm & finger body (Main 3D camera; hidden in PiP when Arm=Hidden!)
+    //   Layer 2: Crisp 2D-style Finger Circle Outline Ring (PiP top-down camera!)
+    //   Layer 3: Optional X-Ray translucent ghost KUKA arm (PiP when Arm=Ghost!)
+    const LAYER_WORLD = 0;
+    const LAYER_ARM_SOLID = 1;
+    const LAYER_PIP_FINGER_RING = 2;
+
+    const canvas = document.getElementById('gl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const scene = new THREE.Scene();
+
+    // Subtle procedural studio reflections for metallic KUKA brushed aluminum & glossy orange caps
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.65;
+
+    // Main Perspective Orbit Camera
+    const mainCam = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+    const DEFAULT_CAM_POS = new THREE.Vector3(3.55, 3.25, 4.10);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.22, 0.72, -0.35);
+    mainCam.position.copy(DEFAULT_CAM_POS);
+    mainCam.layers.enable(LAYER_WORLD);
+    mainCam.layers.enable(LAYER_ARM_SOLID);
+    mainCam.layers.disable(LAYER_PIP_FINGER_RING);
+
+    const controls = new OrbitControls(mainCam, canvas);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 11.5;
+    controls.maxPolarAngle = Math.PI * 0.485; // Keep camera gracefully above the workbench floor
+    controls.update();
+
+    // Top-Down Orthographic Camera for Right-Side Picture-in-Picture (2D from 3D!)
+    const pipCam = new THREE.OrthographicCamera(-1.82, 1.82, 1.38, -1.38, 0.1, 30);
+    pipCam.position.set(0, 11.0, 0);
+    pipCam.up.set(0, 0, -1); // Match 2D sim orientation (+X right, +Y_sim up)
+    pipCam.lookAt(0, 0, 0);
+    pipCam.layers.enable(LAYER_WORLD);
+    pipCam.layers.disable(LAYER_ARM_SOLID); // Transparent arm by default -> pure 2D finger outline!
+    pipCam.layers.enable(LAYER_PIP_FINGER_RING);
+
+    // Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF8, 0x7A7064, 0.95);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xFFF9EE, 1.85);
+    keyLight.position.set(3.8, 6.8, 3.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1.0;
+    keyLight.shadow.camera.far = 18.0;
+    const sd = 3.2;
+    keyLight.shadow.camera.left = -sd;
+    keyLight.shadow.camera.right = sd;
+    keyLight.shadow.camera.top = sd;
+    keyLight.shadow.camera.bottom = -sd;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xDCE9FF, 0.65);
+    rimLight.position.set(-4.2, 3.6, -3.8);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. WORKBENCH, TABLETOP GRID & ARENA FRAME
+    // =========================================================================
+    function makeGridTexture(dark) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = dark ? '#201C18' : '#FAF6EE';
+      g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = dark ? 'rgba(242,236,225,0.065)' : 'rgba(38,33,27,0.065)';
+      g.lineWidth = 1.5;
+      const step = 64;
+      for (let i = 0; i <= 512; i += step) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+      }
+      // Subtle archival registration ticks at intersections
+      g.fillStyle = dark ? 'rgba(242,236,225,0.14)' : 'rgba(38,33,27,0.12)';
+      for (let y = 0; y <= 512; y += step * 2) {
+        for (let x = 0; x <= 512; x += step * 2) {
+          g.fillRect(x - 1, y - 4, 2, 8);
+          g.fillRect(x - 4, y - 1, 8, 2);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 3.5);
+      tex.anisotropy = 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const tableSurfaceMat = new THREE.MeshStandardMaterial({
+      map: makeGridTexture(isDarkTheme()),
+      roughness: 0.78,
+      metalness: 0.04,
+    });
+    const tableTrimMat = new THREE.MeshStandardMaterial({
+      color: 0x3A322A,
+      roughness: 0.55,
+      metalness: 0.25,
+    });
+
+    // Main arena tabletop (slightly larger than ARENA_X x ARENA_Y, extends back for robot pedestal)
+    const tableW = Sim.ARENA_X * 2 + 0.52;
+    const tableD = Sim.ARENA_Y * 2 + 1.38;
+    const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.14, tableD), [
+      tableTrimMat, tableTrimMat, tableSurfaceMat, tableTrimMat, tableTrimMat, tableTrimMat
+    ]);
+    tableMesh.position.set(0, -0.07, -0.44);
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Subtle ground shadow catcher plane below workbench
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xECE5D8, roughness: 0.95, metalness: 0.0 });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -0.145;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    // Crisp arena border rectangle flush on tabletop
+    const borderPts = [
+      new THREE.Vector3(-Sim.ARENA_X, 0.004, -Sim.ARENA_Y),
+      new THREE.Vector3(Sim.ARENA_X, 0.004, -Sim.ARENA_Y),
+      new THREE.Vector3(Sim.ARENA_X, 0.004, Sim.ARENA_Y),
+      new THREE.Vector3(-Sim.ARENA_X, 0.004, Sim.ARENA_Y),
+      new THREE.Vector3(-Sim.ARENA_X, 0.004, -Sim.ARENA_Y),
+    ];
+    const borderMat = new THREE.LineBasicMaterial({ color: 0xB7A992 });
+    const borderLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), borderMat);
+    scene.add(borderLine);
+
+    // =========================================================================
+    // 4. PROCEDURAL KUKA LBR iiwa 6-DOF ARTICULATED ARM (EXACT ANALYTICAL IK)
+    // =========================================================================
+    const BASE_POS = new THREE.Vector3(0, 0, -1.78);
+    const H_BASE = 0.72;   // Tabletop to J2 shoulder pitch axis
+    const L1 = 2.05;       // Upper arm (J2 -> J3 elbow)
+    const L2 = 1.95;       // Forearm (J3 -> J5 wrist center)
+    const L_TOOL = 0.52;   // Wrist center (J5) straight down to pusher finger tip
+    const TIP_Y = 0.025;   // Contact glide height above tabletop (contacts 0.16-tall block cleanly)
+    const BLOCK_H = 0.16;
+
+    // Procedural KUKA Collar Texture (white band with clean dark stencil lettering)
+    function makeCollarTexture(label, flipVertical) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#F2F4F7';
+      g.fillRect(0, 0, 512, 128);
+      g.fillStyle = '#D5DBE3';
+      g.fillRect(0, 0, 512, 8);
+      g.fillRect(0, 120, 512, 8);
+      g.save();
+      if (flipVertical) {
+        g.translate(512, 128);
+        g.rotate(Math.PI);
+      }
+      g.fillStyle = '#1E2126';
+      g.font = '700 42px "Plus Jakarta Sans", system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(label, 128, 66);
+      g.fillText(label, 384, 66);
+      g.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const matSilver = new THREE.MeshPhysicalMaterial({
+      color: 0xD8DDE4,
+      metalness: 0.68,
+      roughness: 0.27,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.25,
+    });
+    const matKukaOrange = new THREE.MeshPhysicalMaterial({
+      color: 0xF26E00,
+      metalness: 0.08,
+      roughness: 0.16,
+      clearcoat: 0.90,
+      clearcoatRoughness: 0.10,
+    });
+    const matCollar = new THREE.MeshStandardMaterial({
+      map: makeCollarTexture('KUKA', false),
+      roughness: 0.36,
+      metalness: 0.12,
+    });
+    const matCollarFore = new THREE.MeshStandardMaterial({
+      map: makeCollarTexture('KUKA', true),
+      roughness: 0.36,
+      metalness: 0.12,
+    });
+    const matGhostArm = new THREE.MeshBasicMaterial({
+      color: 0xC8D0DA,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+    });
+    const matDarkMetal = new THREE.MeshStandardMaterial({
+      color: 0x2A2E35,
+      metalness: 0.72,
+      roughness: 0.32,
+    });
+    const matFlange = new THREE.MeshStandardMaterial({
+      color: 0xBFC6CF,
+      metalness: 0.82,
+      roughness: 0.22,
+    });
+    const matBluePort = new THREE.MeshStandardMaterial({
+      color: 0x0EA5E9,
+      metalness: 0.15,
+      roughness: 0.25,
+    });
+    const matFingerRubber = new THREE.MeshStandardMaterial({
+      color: 0x26211B,
+      roughness: 0.45,
+      metalness: 0.18,
+      emissive: 0x000000,
+    });
+
+    const armSolidMeshes = [];
+    function registerArmMesh(mesh) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.layers.set(LAYER_ARM_SOLID);
+      armSolidMeshes.push(mesh);
+      return mesh;
+    }
+
+    // Build KUKA LBR iiwa kinematic hierarchy
+    const baseMount = new THREE.Group();
+    baseMount.position.copy(BASE_POS);
+    scene.add(baseMount);
+
+    // Steel mounting baseplate bolted onto workbench
+    const basePlate = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.04, 32), matDarkMetal));
+    basePlate.position.y = 0.02;
+    baseMount.add(basePlate);
+
+    // Flared KUKA iiwa pedestal cone
+    const pedestal = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.29, 0.36, 32), matSilver));
+    pedestal.position.y = 0.22;
+    baseMount.add(pedestal);
+
+    // 4 Bolt recesses around pedestal base
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      const bolt = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.07, 12), matDarkMetal));
+      bolt.position.set(Math.cos(ang) * 0.265, 0.06, Math.sin(ang) * 0.265);
+      baseMount.add(bolt);
+    }
+
+    // --- J1: Base Yaw (rotates around +Y) ---
+    const j1Group = new THREE.Group();
+    baseMount.add(j1Group);
+
+    const j1Collar = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.20, 0.08, 32), matDarkMetal));
+    j1Collar.position.y = 0.42;
+    j1Group.add(j1Collar);
+
+    const j1Turret = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.28, 32), matSilver));
+    j1Turret.position.y = 0.58;
+    j1Group.add(j1Turret);
+
+    // Shoulder sphere housing centered at H_BASE
+    const shoulderSphere = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.215, 28, 20), matSilver));
+    shoulderSphere.position.set(0, H_BASE, 0);
+    j1Group.add(shoulderSphere);
+
+    // --- J2: Shoulder Pitch (rotates around local +X) ---
+    const j2Group = new THREE.Group();
+    j2Group.position.set(0, H_BASE, 0);
+    j1Group.add(j2Group);
+
+    // Iconic glossy KUKA orange rear shoulder cap
+    const shoulderCap = registerArmMesh(new THREE.Mesh(
+      new THREE.SphereGeometry(0.222, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      matKukaOrange
+    ));
+    shoulderCap.rotation.x = -Math.PI * 0.52;
+    shoulderCap.position.set(0, 0.01, -0.02);
+    j2Group.add(shoulderCap);
+
+    // Sculpted upper arm (L1 = 2.05 along local +Y)
+    const upperLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.195, L1 * 0.46, 28), matSilver));
+    upperLower.position.y = L1 * 0.23;
+    j2Group.add(upperLower);
+
+    const upperBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.22, 32), matCollar));
+    upperBand.position.y = L1 * 0.50;
+    j2Group.add(upperBand);
+
+    const upperTop = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.162, L1 * 0.44, 28), matSilver));
+    upperTop.position.y = L1 * 0.78;
+    j2Group.add(upperTop);
+
+    const elbowHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.195, 28, 20), matSilver));
+    elbowHub.position.y = L1;
+    j2Group.add(elbowHub);
+
+    // --- J3: Elbow Pitch (rotates around local +X) ---
+    const j3Group = new THREE.Group();
+    j3Group.position.set(0, L1, 0);
+    j2Group.add(j3Group);
+
+    // Iconic glossy KUKA orange elbow cap (matches photo's top orange dome!)
+    const elbowCap = registerArmMesh(new THREE.Mesh(
+      new THREE.SphereGeometry(0.205, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      matKukaOrange
+    ));
+    elbowCap.rotation.x = -Math.PI * 0.32;
+    elbowCap.position.set(0, 0.02, -0.015);
+    j3Group.add(elbowCap);
+
+    // Forearm lower segment (up to J4 roll seam)
+    const foreLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.175, L2 * 0.44, 28), matSilver));
+    foreLower.position.y = L2 * 0.22;
+    j3Group.add(foreLower);
+
+    // --- J4: Forearm Roll (rotates around local +Y) ---
+    const j4Group = new THREE.Group();
+    j4Group.position.set(0, L2 * 0.46, 0);
+    j3Group.add(j4Group);
+
+    const foreBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.20, 32), matCollarFore));
+    foreBand.position.y = 0.02;
+    j4Group.add(foreBand);
+
+    const foreSeam = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.147, 0.147, 0.025, 28), matDarkMetal));
+    foreSeam.position.y = -0.09;
+    j4Group.add(foreSeam);
+
+    const foreRem = L2 * 0.54;
+    const foreUpper = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.140, foreRem, 28), matSilver));
+    foreUpper.position.y = foreRem * 0.5;
+    j4Group.add(foreUpper);
+
+    const wristHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.165, 26, 20), matSilver));
+    wristHub.position.y = foreRem;
+    j4Group.add(wristHub);
+
+    // --- J5: Wrist Pitch (rotates around local +X so tool points straight DOWN!) ---
+    const j5Group = new THREE.Group();
+    j5Group.position.set(0, foreRem, 0);
+    j4Group.add(j5Group);
+
+    // Iconic glossy KUKA orange wrist knuckle cap
+    const wristCap = registerArmMesh(new THREE.Mesh(
+      new THREE.SphereGeometry(0.172, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      matKukaOrange
+    ));
+    wristCap.rotation.x = Math.PI * 0.85;
+    wristCap.position.set(0, -0.01, -0.01);
+    j5Group.add(wristCap);
+
+    // Wrist neck extending along local +Y (which points straight DOWN in world space!)
+    const wristNeck = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.145, 0.18, 28), matSilver));
+    wristNeck.position.y = 0.09;
+    j5Group.add(wristNeck);
+
+    // --- J6: Media Flange Yaw (rotates around local +Y, aligned cleanly to table frame) ---
+    const j6Group = new THREE.Group();
+    j6Group.position.set(0, 0.18, 0);
+    j5Group.add(j6Group);
+
+    // Machined metallic flange collar
+    const flangeBody = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.08, 32), matFlange));
+    flangeBody.position.y = 0.04;
+    j6Group.add(flangeBody);
+
+    // Iconic 3 cyan-blue pneumatic ports on the KUKA media flange (just like the photo!)
+    for (let i = -1; i <= 1; i++) {
+      const port = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 14), matBluePort));
+      port.rotation.x = Math.PI / 2;
+      port.position.set(i * 0.036, 0.045, -0.125);
+      j6Group.add(port);
+    }
+
+    // Downward-pointing compliant cylindrical pusher finger (radius = Sim.R_PUSH = 0.105!)
+    const fingerAdapter = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.105, 0.06, 24), matDarkMetal));
+    fingerAdapter.position.y = 0.11;
+    j6Group.add(fingerAdapter);
+
+    // Finger shaft & rubberized tip (total tool length from J5 = 0.18 + 0.34 = L_TOOL = 0.52)
+    const fingerShaft = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH * 0.84, Sim.R_PUSH * 0.72, 0.11, 24), matDarkMetal));
+    fingerShaft.position.y = 0.195;
+    j6Group.add(fingerShaft);
+
+    const fingerTipCyl = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH, Sim.R_PUSH, 0.10, 32), matFingerRubber));
+    fingerTipCyl.position.y = 0.29;
+    j6Group.add(fingerTipCyl);
+
+    const fingerCapRing = registerArmMesh(new THREE.Mesh(new THREE.TorusGeometry(Sim.R_PUSH * 0.99, 0.008, 12, 32), matKukaOrange));
+    fingerCapRing.rotation.x = Math.PI / 2;
+    fingerCapRing.position.y = 0.245;
+    j6Group.add(fingerCapRing);
+
+    // Exact tip marker for live FK verification (at local y = L_TOOL - 0.18 = 0.34)
+    const tipMarker = new THREE.Object3D();
+    tipMarker.position.set(0, L_TOOL - 0.18, 0);
+    j6Group.add(tipMarker);
+
+    // =========================================================================
+    // 5. TOP-DOWN PiP FINGER CIRCLE OUTLINE (LAYER 2 — 2D FROM 3D!)
+    // =========================================================================
+    const pipFingerGroup = new THREE.Group();
+    const pipRingMat = new THREE.MeshBasicMaterial({ color: 0x26211B, side: THREE.DoubleSide });
+    const pipRing = new THREE.Mesh(new THREE.RingGeometry(Sim.R_PUSH * 0.80, Sim.R_PUSH * 1.06, 40), pipRingMat);
+    pipRing.rotation.x = -Math.PI / 2;
+    pipRing.layers.set(LAYER_PIP_FINGER_RING);
+    pipFingerGroup.add(pipRing);
+
+    const pipFillMat = new THREE.MeshBasicMaterial({ color: 0xF26E00, transparent: true, opacity: 0.16, side: THREE.DoubleSide });
+    const pipFill = new THREE.Mesh(new THREE.CircleGeometry(Sim.R_PUSH * 0.80, 32), pipFillMat);
+    pipFill.rotation.x = -Math.PI / 2;
+    pipFill.layers.set(LAYER_PIP_FINGER_RING);
+    pipFingerGroup.add(pipFill);
+
+    const pipCenterDot = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), pipRingMat);
+    pipCenterDot.rotation.x = -Math.PI / 2;
+    pipCenterDot.position.y = 0.002;
+    pipCenterDot.layers.set(LAYER_PIP_FINGER_RING);
+    pipFingerGroup.add(pipCenterDot);
+
+    pipFingerGroup.position.set(0, BLOCK_H + 0.045, 0);
+    scene.add(pipFingerGroup);
+
+    // Exact Analytical 6-DOF Inverse Kinematics Solver (Vertical Downward Finger Constraint)
+    const tmpTipWorld = new THREE.Vector3();
+    const tmpTargetTip = new THREE.Vector3();
+    function solveKukaIK(px, py) {
+      const tx = px;
+      const tz = -py;
+      const wx = tx;
+      const wy = TIP_Y + L_TOOL;
+      const wz = tz;
+
+      const dx = wx - BASE_POS.x;
+      const dz = wz - BASE_POS.z;
+      const r = Math.hypot(dx, dz);
+      const h = wy - H_BASE;
+
+      const q1 = Math.atan2(dx, dz);
+      const d2 = r * r + h * h;
+      const cosQ3 = Sim.clamp((d2 - L1 * L1 - L2 * L2) / (2 * L1 * L2), -0.998, 0.998);
+      const q3 = Math.acos(cosQ3); // Positive = classic KUKA elbow-up posture
+      const q2 = Math.atan2(r, h) - Math.atan2(L2 * Math.sin(q3), L1 + L2 * Math.cos(q3));
+      const q4 = 0.0; // Inline unrolled forearm keeps orange joint caps oriented naturally
+      const q5 = Math.PI - (q2 + q3); // Exact vertical downward flange lock (0.0 deg tilt)
+      const q6 = q1; // Stabilizes pneumatic media flange orientation in table world frame
+
+      j1Group.rotation.y = q1;
+      j2Group.rotation.x = q2;
+      j3Group.rotation.x = q3;
+      j4Group.rotation.y = q4;
+      j5Group.rotation.x = q5;
+      j6Group.rotation.y = q6;
+
+      baseMount.updateMatrixWorld(true);
+      tipMarker.getWorldPosition(tmpTipWorld);
+      tmpTargetTip.set(tx, TIP_Y, tz);
+      const errMm = tmpTipWorld.distanceTo(tmpTargetTip) * 1000;
+
+      // Sync PiP 2D finger outline circle directly to actual 3D FK tip position
+      pipFingerGroup.position.set(tmpTipWorld.x, BLOCK_H + 0.045, tmpTipWorld.z);
+
+      return { q1, q2, q3, q4, q5, q6, errMm };
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC 3D BLOCK, GOAL PADS, TOUCH VOXELS, DIJKSTRA PATH & GUST STREAKS
+    // =========================================================================
+    const blockGroup = new THREE.Group();
+    scene.add(blockGroup);
+
+    const greenPadGroup = new THREE.Group();
+    scene.add(greenPadGroup);
+
+    const bluePadGroup = new THREE.Group();
+    scene.add(bluePadGroup);
+
+    const blockMat = new THREE.MeshPhysicalMaterial({
+      color: 0x3D4652,
+      roughness: 0.42,
+      metalness: 0.16,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.35,
+    });
+    const blockEdgeMat = new THREE.LineBasicMaterial({ color: 0x161412 });
+    const greenPadMat = new THREE.MeshBasicMaterial({ color: 0x4D7A62, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+    const greenEdgeMat = new THREE.LineBasicMaterial({ color: 0x4D7A62 });
+    const bluePadMat = new THREE.MeshBasicMaterial({ color: 0x9B8F80, transparent: true, opacity: 0.11, side: THREE.DoubleSide });
+    const blueEdgeMat = new THREE.LineBasicMaterial({ color: 0x9B8F80 });
+
+    function clearGroup(g) {
+      while (g.children.length) {
+        const ch = g.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        g.remove(ch);
+      }
+    }
+
+    function rebuildShapeMeshes(boxes) {
+      clearGroup(blockGroup);
+      clearGroup(greenPadGroup);
+      clearGroup(bluePadGroup);
+
+      for (const b of boxes) {
+        // 3D Extruded Block
+        const geo = new THREE.BoxGeometry(b.hx * 2, BLOCK_H, b.hy * 2);
+        const mesh = new THREE.Mesh(geo, blockMat);
+        mesh.position.set(b.cx, BLOCK_H * 0.5, -b.cy);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        blockGroup.add(mesh);
+
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), blockEdgeMat);
+        edges.position.copy(mesh.position);
+        blockGroup.add(edges);
+
+        // Flush Target Pads (Green & Blue)
+        const pGeo = new THREE.PlaneGeometry(b.hx * 2, b.hy * 2);
+        const gMesh = new THREE.Mesh(pGeo, greenPadMat);
+        gMesh.rotation.x = -Math.PI / 2;
+        gMesh.position.set(b.cx, 0.005, -b.cy);
+        greenPadGroup.add(gMesh);
+
+        const gEdge = new THREE.LineSegments(new THREE.EdgesGeometry(pGeo), greenEdgeMat);
+        gEdge.rotation.x = -Math.PI / 2;
+        gEdge.position.set(b.cx, 0.006, -b.cy);
+        greenPadGroup.add(gEdge);
+
+        const bMesh = new THREE.Mesh(pGeo.clone(), bluePadMat);
+        bMesh.rotation.x = -Math.PI / 2;
+        bMesh.position.set(b.cx, 0.004, -b.cy);
+        bluePadGroup.add(bMesh);
+
+        const bEdge = new THREE.LineSegments(new THREE.EdgesGeometry(pGeo), blueEdgeMat);
+        bEdge.rotation.x = -Math.PI / 2;
+        bEdge.position.set(b.cx, 0.005, -b.cy);
+        bluePadGroup.add(bEdge);
+      }
+    }
+
+    // InstancedMesh for the agent's 19x19 private touch occupancy grid (max 361 voxels)
+    const MAX_CELLS = Sim.GRID_N * Sim.GRID_N;
+    const cellGeo = new THREE.BoxGeometry(Sim.GRID_CELL * 0.84, 0.022, Sim.GRID_CELL * 0.84);
+    const cellMat = new THREE.MeshStandardMaterial({ color: 0x4D7A62, roughness: 0.45, metalness: 0.08 });
+    const touchInst = new THREE.InstancedMesh(cellGeo, cellMat, MAX_CELLS);
+    touchInst.count = 0;
+    scene.add(touchInst);
+
+    // InstancedMesh for learned STM / LTM push affordances
+    const MAX_AFF = 64;
+    const affGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.036, 14);
+    const affMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.35 });
+    const affInst = new THREE.InstancedMesh(affGeo, affMat, MAX_AFF);
+    affInst.count = 0;
+    scene.add(affInst);
+
+    // Live Dijkstra Circling Path Line
+    const dijkstraMat = new THREE.LineBasicMaterial({ color: 0xD9A959 });
+    const dijkstraGeo = new THREE.BufferGeometry();
+    const dijkstraLine = new THREE.Line(dijkstraGeo, dijkstraMat);
+    scene.add(dijkstraLine);
+
+    // Pusher tabletop trail
+    const trailMat = new THREE.LineBasicMaterial({ color: 0xF26E00, transparent: true, opacity: 0.55 });
+    const trailGeo = new THREE.BufferGeometry();
+    const trailLine = new THREE.Line(trailGeo, trailMat);
+    scene.add(trailLine);
+
+    // Reward confirmation ring on tabletop
+    const rewardRingMat = new THREE.MeshBasicMaterial({ color: 0x4D7A62, transparent: true, opacity: 0, side: THREE.DoubleSide });
+    const rewardRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.38, 48), rewardRingMat);
+    rewardRing.rotation.x = -Math.PI / 2;
+    rewardRing.position.y = 0.008;
+    scene.add(rewardRing);
+
+    // 3D Wind Gust Streaks (shown dynamically when world.gustActive)
+    const gustGroup = new THREE.Group();
+    const gustLineMat = new THREE.LineBasicMaterial({ color: 0xE27C54, transparent: true, opacity: 0.75 });
+    for (let i = -2; i <= 2; i++) {
+      const gPts = [new THREE.Vector3(-1.3, 0.22 + Math.abs(i) * 0.03, i * 0.35), new THREE.Vector3(1.3, 0.22 + Math.abs(i) * 0.03, i * 0.35)];
+      gustGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gPts), gustLineMat));
+    }
+    gustGroup.visible = false;
+    scene.add(gustGroup);
+
+    // =========================================================================
+    // 7. THEME SYNCHRONIZATION FOR 3D SCENE MATERIALS
+    // =========================================================================
+    function applySceneTheme() {
+      const dark = isDarkTheme();
+      scene.background = new THREE.Color(dark ? 0x161310 : 0xF4EFE4);
+      floorMat.color.setHex(dark ? 0x120F0D : 0xEAE2D3);
+      tableTrimMat.color.setHex(dark ? 0x2B2520 : 0x3D352D);
+      borderMat.color.setHex(dark ? 0x4D4238 : 0xC6B9A3);
+      if (tableSurfaceMat.map) tableSurfaceMat.map.dispose();
+      tableSurfaceMat.map = makeGridTexture(dark);
+      tableSurfaceMat.needsUpdate = true;
+      hemiLight.intensity = dark ? 0.65 : 0.95;
+      keyLight.intensity = dark ? 1.65 : 1.85;
+      greenPadMat.color.setHex(dark ? 0x70A98A : 0x4D7A62);
+      greenEdgeMat.color.setHex(dark ? 0x70A98A : 0x4D7A62);
+      cellMat.color.setHex(dark ? 0x70A98A : 0x4D7A62);
+      blockEdgeMat.color.setHex(dark ? 0xF2ECE1 : 0x1A1714);
+    }
+    applySceneTheme();
+
+    // =========================================================================
+    // 8. REAL K2-THRU-K5 SIMULATION STATE & CONTROLS
+    // =========================================================================
+    const REGIME_LABELS = ['Normal', 'Heavy Bar', 'Heavy Stem', 'Casters + Ice'];
+    let shapeId = 'T';
+    let regimeIdx = 0;
+    let seed = 5001;
+    let speed = 2;
+    let touchOnly = false;
+    let pipArmMode = 'hidden'; // 'hidden' (pure 2D finger outline) | 'ghost' (translucent arm)
+    let world = null, agent = null;
+
+    function updateBlockRegimeMaterial() {
+      if (!world) return;
+      const rid = world.regime.id;
+      if (rid === 'caster_ice' || rid === 'ice') {
+        blockMat.color.setHex(0x8AC9D6);
+        blockMat.roughness = 0.14;
+        blockMat.metalness = 0.08;
+        blockMat.clearcoat = 0.95;
+      } else if (rid === 'heavy_bar' || rid === 'heavy_stem') {
+        blockMat.color.setHex(0x9C6B3B);
+        blockMat.roughness = 0.34;
+        blockMat.metalness = 0.55;
+        blockMat.clearcoat = 0.3;
+      } else {
+        blockMat.color.setHex(isDarkTheme() ? 0x525D6B : 0x3D4652);
+        blockMat.roughness = 0.42;
+        blockMat.metalness = 0.16;
+        blockMat.clearcoat = 0.25;
+      }
+    }
+
+    function initSimulation(warmStart, advanceSeed) {
+      if (advanceSeed) seed += 19;
+      world = Sim.createWorld(seed, {
+        shapeId,
+        startChapter: 1,
+        curriculumEnabled: true,
+        regimeIdx: 0,
+      });
+      agent = Sim.createAgent({
+        oracleGoal: false,
+        enableFrustration: true,
+        coastingBoundedJolt: true,
+      });
+      if (warmStart) {
+        let steps = 0;
+        while (steps < 4000 && (world.chapter < 2 || world.goalsScored < 8)) {
+          Sim.stepEpisode(world, agent, Sim.DT);
+          steps++;
+        }
+      }
+      if (regimeIdx > 0) Sim.setRegime(world, regimeIdx);
+      rebuildShapeMeshes(world.shape.boxes);
+      updateBlockRegimeMaterial();
+    }
+
+    // Bind UI Controls
+    document.querySelectorAll('.shape-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        shapeId = btn.dataset.shape;
+        document.querySelectorAll('.shape-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        initSimulation(true, false);
+      });
+    });
+
+    document.getElementById('btn-gust').addEventListener('click', () => {
+      if (world) Sim.triggerGust(world);
+    });
+
+    const btnRegime = document.getElementById('btn-regime');
+    btnRegime.addEventListener('click', () => {
+      regimeIdx = (regimeIdx + 1) % REGIME_LABELS.length;
+      if (world) Sim.setRegime(world, regimeIdx);
+      btnRegime.textContent = 'Regime: ' + REGIME_LABELS[regimeIdx];
+      updateBlockRegimeMaterial();
+    });
+
+    const btnTouchOnly = document.getElementById('btn-touch-only');
+    btnTouchOnly.addEventListener('click', () => {
+      touchOnly = !touchOnly;
+      btnTouchOnly.classList.toggle('active', touchOnly);
+      blockGroup.visible = !touchOnly;
+    });
+
+    const btnSpeed = document.getElementById('btn-speed');
+    btnSpeed.addEventListener('click', () => {
+      speed = speed === 2 ? 1 : (speed === 1 ? 3 : 2);
+      btnSpeed.textContent = 'Speed: ' + speed + '×';
+    });
+
+    document.getElementById('btn-reset-warm').addEventListener('click', () => initSimulation(true, true));
+    document.getElementById('btn-reset-blank').addEventListener('click', () => {
+      regimeIdx = 0;
+      btnRegime.textContent = 'Regime: Normal';
+      initSimulation(false, true);
+    });
+    document.getElementById('btn-cam-reset').addEventListener('click', () => {
+      mainCam.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_CAM_TARGET);
+      controls.update();
+    });
+
+    const pipFrame = document.getElementById('pip-frame');
+    const pipSlot = document.getElementById('pip-viewport-slot');
+    const btnPipArm = document.getElementById('btn-pip-arm');
+    btnPipArm.addEventListener('click', () => {
+      pipArmMode = pipArmMode === 'hidden' ? 'ghost' : 'hidden';
+      btnPipArm.textContent = pipArmMode === 'hidden' ? 'Arm: Hidden' : 'Arm: Ghost';
+    });
+
+    const btnPipCollapse = document.getElementById('btn-pip-collapse');
+    btnPipCollapse.addEventListener('click', () => {
+      const collapsed = pipFrame.classList.toggle('collapsed');
+      btnPipCollapse.textContent = collapsed ? '+' : '—';
+    });
+
+    // =========================================================================
+    // 9. INTERACTIVE 3D BLOCK DRAGGING (RAYCAST TO TABLE PLANE WHILE KEEPING ORBIT!)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BLOCK_H * 0.5);
+    const hitPoint = new THREE.Vector3();
+    let isDraggingBlock = false;
+    let dragOffX = 0, dragOffY = 0;
+    let dragGoalX = 0, dragGoalY = 0;
+
+    function raycastTable(ev) {
+      const rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, mainCam);
+      return raycaster.ray.intersectPlane(tablePlane, hitPoint);
+    }
+
+    canvas.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || !world) return;
+      if (!raycastTable(ev)) return;
+      const wx = hitPoint.x;
+      const wy = -hitPoint.z;
+      if (Math.hypot(wx - world.tx, wy - world.ty) < 0.55) {
+        isDraggingBlock = true;
+        controls.enabled = false;
+        dragOffX = world.tx - wx;
+        dragOffY = world.ty - wy;
+        dragGoalX = world.tx;
+        dragGoalY = world.ty;
+      }
+    });
+
+    window.addEventListener('pointermove', (ev) => {
+      if (!isDraggingBlock || !world) return;
+      if (!raycastTable(ev)) return;
+      dragGoalX = Sim.clamp(hitPoint.x + dragOffX, -Sim.OBJ_LIM_X, Sim.OBJ_LIM_X);
+      dragGoalY = Sim.clamp(-hitPoint.z + dragOffY, -Sim.OBJ_LIM_Y, Sim.OBJ_LIM_Y);
+    });
+
+    function releaseBlock() {
+      if (!isDraggingBlock) return;
+      isDraggingBlock = false;
+      controls.enabled = true;
+      if (world) { world.vx *= 0.25; world.vy *= 0.25; }
+    }
+    window.addEventListener('pointerup', releaseBlock);
+    window.addEventListener('pointercancel', releaseBlock);
+
+    // =========================================================================
+    // 10. ANIMATION, REAL-ENGINE STEPPING & DUAL-VIEWPORT PiP RENDERING
+    // =========================================================================
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+    const statusText = document.getElementById('status-text');
+    const statusDot = document.getElementById('status-dot');
+    const pipIou = document.getElementById('pip-iou');
+    const pipCells = document.getElementById('pip-cells');
+    const pipGoals = document.getElementById('pip-goals');
+    const statCards = document.getElementById('stat-cards');
+    const ikErrEl = document.getElementById('ik-err');
+    const jEls = [1, 2, 3, 4, 5, 6].map((n) => document.getElementById('j' + n + '-deg'));
+
+    function syncSceneFromSim() {
+      // 1. Update 3D Block & Target Pads
+      blockGroup.position.set(world.tx, 0, -world.ty);
+      blockGroup.rotation.y = world.theta;
+      blockGroup.visible = !touchOnly;
+
+      const greenActive = world.rewardPad === 'green';
+      greenPadGroup.position.set(world.greenPad.x, 0, -world.greenPad.y);
+      greenPadGroup.rotation.y = world.greenPad.th;
+      greenPadMat.opacity = greenActive ? 0.30 : 0.08;
+
+      bluePadGroup.position.set(world.bluePad.x, 0, -world.bluePad.y);
+      bluePadGroup.rotation.y = world.bluePad.th;
+      bluePadMat.opacity = greenActive ? 0.09 : 0.30;
+
+      // 2. Solve Exact 6-DOF KUKA IK to current real pusher position (world.px, world.py)
+      const ik = solveKukaIK(world.px, world.py);
+
+      // Contact feedback glow on rubber finger tip + PiP ring color
+      if (agent.estInContact) {
+        matFingerRubber.emissive.setHex(0xB84214);
+        pipRingMat.color.setHex(0xF26E00);
+        pipFillMat.opacity = 0.28;
+      } else {
+        matFingerRubber.emissive.setHex(0x000000);
+        pipRingMat.color.setHex(isDarkTheme() ? 0xF2ECE1 : 0x26211B);
+        pipFillMat.opacity = 0.12;
+      }
+
+      // 3. Project agent's private 19x19 touch occupancy voxels into 3D world
+      const ct = Math.cos(world.theta), st = Math.sin(world.theta);
+      let solidCount = 0;
+      const voxelY = touchOnly ? BLOCK_H * 0.5 : BLOCK_H + 0.013;
+      for (let i = 0; i < agent.bumpGrid.length; i++) {
+        const v = agent.bumpGrid[i];
+        if (v <= 0.18) continue;
+        const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
+        const loc = Sim.cellToLoc(gx, gy);
+        const wx = world.tx + ct * loc.lx - st * loc.ly;
+        const wy = world.ty + st * loc.lx + ct * loc.ly;
+        dummy.position.set(wx, voxelY, -wy);
+        dummy.rotation.set(0, world.theta, 0);
+        const sc = 0.72 + Math.min(1, v) * 0.32;
+        dummy.scale.set(sc, touchOnly ? 3.2 : 1.0, sc);
+        dummy.updateMatrix();
+        touchInst.setMatrixAt(solidCount, dummy.matrix);
+        solidCount++;
+      }
+      touchInst.count = solidCount;
+      touchInst.instanceMatrix.needsUpdate = true;
+
+      // 4. Learned push affordances (STM ochre / LTM sage)
+      let affCount = 0;
+      for (let i = 0; i < agent.affordances.length && affCount < MAX_AFF; i++) {
+        const a = agent.affordances[i];
+        const isLtm = (a.strength || 0) >= 0.72;
+        const wx = world.tx + ct * a.rx - st * a.ry;
+        const wy = world.ty + st * a.rx + ct * a.ry;
+        dummy.position.set(wx, BLOCK_H + 0.022, -wy);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(isLtm ? 1.15 : 0.80);
+        dummy.updateMatrix();
+        affInst.setMatrixAt(affCount, dummy.matrix);
+        tmpColor.setHex(isLtm ? (isDarkTheme() ? 0x70A98A : 0x4D7A62) : 0xD9A959);
+        affInst.setColorAt(affCount, tmpColor);
+        affCount++;
+      }
+      affInst.count = affCount;
+      affInst.instanceMatrix.needsUpdate = true;
+      if (affInst.instanceColor) affInst.instanceColor.needsUpdate = true;
+
+      // 5. Dijkstra circling path ribbon
+      if (agent.plannedPath && agent.plannedPath.length > 1) {
+        const pts = [];
+        for (let i = 0; i < agent.plannedPath.length; i++) {
+          const lx = agent.plannedPath[i][0], ly = agent.plannedPath[i][1];
+          const wx = world.tx + ct * lx - st * ly;
+          const wy = world.ty + st * lx + ct * ly;
+          pts.push(new THREE.Vector3(wx, 0.028, -wy));
+        }
+        dijkstraGeo.setFromPoints(pts);
+        dijkstraLine.visible = true;
+      } else {
+        dijkstraLine.visible = false;
+      }
+
+      // 6. Pusher trail
+      if (world.pusherTrail && world.pusherTrail.length > 1) {
+        const tPts = world.pusherTrail.map((p) => new THREE.Vector3(p.x, 0.015, -p.y));
+        trailGeo.setFromPoints(tPts);
+        trailLine.visible = true;
+      }
+
+      // 7. Reward confirmation pulse & Wind gust visual
+      if (world.rewardFlash > 0) {
+        rewardRing.position.set(world.gx, 0.009, -world.gy);
+        const s = 1 + (1 - world.rewardFlash) * 0.7;
+        rewardRing.scale.set(s, s, 1);
+        rewardRingMat.opacity = world.rewardFlash * 0.85;
+      } else {
+        rewardRingMat.opacity = 0;
+      }
+
+      if (world.gustActive) {
+        gustGroup.visible = true;
+        gustGroup.rotation.y = Math.atan2(world.gustFy, world.gustFx);
+        gustGroup.position.x = Math.sin(world.time * 28) * 0.22;
+        borderMat.color.setHex(0xE27C54);
+      } else {
+        gustGroup.visible = false;
+        borderMat.color.setHex(isDarkTheme() ? 0x4D4238 : 0xC6B9A3);
+      }
+
+      // 8. Update HUD Telemetry
+      const toDeg = (r) => (r * 180 / Math.PI).toFixed(0) + '°';
+      const qs = [ik.q1, ik.q2, ik.q3, ik.q4, ik.q5, ik.q6];
+      for (let i = 0; i < 6; i++) jEls[i].textContent = toDeg(qs[i]);
+      ikErrEl.textContent = ik.errMm.toFixed(2) + ' mm';
+
+      pipIou.textContent = Math.round((world.iou || 0) * 100) + '%';
+      pipCells.textContent = String(solidCount);
+      pipGoals.textContent = String(world.goalsScored);
+      statCards.textContent = String(agent.slots.length);
+
+      if (isDraggingBlock) {
+        statusText.textContent = `Dragging ${world.shapeId}-block → KUKA arm recovering live`;
+        statusDot.style.background = 'var(--kuka)';
+      } else if (world.gustActive) {
+        statusText.textContent = 'External wind gust → Surprise spiking, re-locking';
+        statusDot.style.background = 'var(--terra)';
+      } else if (agent.focus > 0.45) {
+        statusText.textContent = `Focus active (${Math.round(agent.focus * 100)}%) → fine-motor micro-nudges`;
+        statusDot.style.background = 'var(--sage)';
+      } else if (agent.plannedPath && agent.plannedPath.length > 3) {
+        statusText.textContent = `Dijkstra circling ${world.shapeId}-block (${solidCount} touch cells)`;
+        statusDot.style.background = 'var(--ochre)';
+      } else {
+        statusText.textContent = `Ch.${world.chapter} · ${world.regime.name} · Card #${Sim.getActiveSlotId(agent) + 1}`;
+        statusDot.style.background = 'var(--sage)';
+      }
+    }
+
+    function renderDualCameras() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      // PASS 1: Full-Viewport 3D Orbit Perspective View (Opaque KUKA Arm)
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, W, H);
+      renderer.render(scene, mainCam);
+
+      // PASS 2: Right-Side Picture-in-Picture Top-Down Ortho Camera (Transparent Arm -> 2D from 3D!)
+      if (!pipFrame.classList.contains('collapsed')) {
+        const rect = pipSlot.getBoundingClientRect();
+        if (rect.width > 20 && rect.height > 20) {
+          const left = Math.round(rect.left);
+          const bottom = Math.round(H - rect.bottom);
+          const width = Math.round(rect.width);
+          const height = Math.round(rect.height);
+
+          // Fit exact ARENA_X / ARENA_Y cleanly inside PiP aspect ratio
+          const aspect = width / height;
+          const halfH = Sim.ARENA_Y + 0.12;
+          const halfW = Math.max(Sim.ARENA_X + 0.12, halfH * aspect);
+          const finalH = halfW / aspect;
+          pipCam.left = -halfW;
+          pipCam.right = halfW;
+          pipCam.top = finalH;
+          pipCam.bottom = -finalH;
+          pipCam.updateProjectionMatrix();
+
+          renderer.setScissorTest(true);
+          renderer.setScissor(left, bottom, width, height);
+          renderer.setViewport(left, bottom, width, height);
+          renderer.clearDepth();
+
+          if (pipArmMode === 'ghost') {
+            // Optional X-ray ghost arm silhouette alongside crisp 2D finger outline
+            pipCam.layers.enable(LAYER_ARM_SOLID);
+            const origMats = armSolidMeshes.map((m) => m.material);
+            for (let i = 0; i < armSolidMeshes.length; i++) armSolidMeshes[i].material = matGhostArm;
+            renderer.render(scene, pipCam);
+            for (let i = 0; i < armSolidMeshes.length; i++) armSolidMeshes[i].material = origMats[i];
+          } else {
+            // Default: Arm 100% transparent -> pure top-down 2D straight from 3D (finger circle outline only!)
+            pipCam.layers.disable(LAYER_ARM_SOLID);
+            renderer.render(scene, pipCam);
+          }
+
+          renderer.setScissorTest(false);
+        }
+      }
+    }
+
+    function onResize() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      mainCam.aspect = W / H;
+      mainCam.updateProjectionMatrix();
+      renderer.setSize(W, H);
+    }
+    window.addEventListener('resize', onResize);
+
+    // Boot real simulation warm-started so KUKA arm is immediately purposeful on frame 1!
+    initSimulation(true, false);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isDraggingBlock) {
+        const dx = dragGoalX - world.tx;
+        const dy = dragGoalY - world.ty;
+        world.tx += dx * 0.42;
+        world.ty += dy * 0.42;
+        world.vx = dx * 3.5;
+        world.vy = dy * 3.5;
+        Sim.stepEpisode(world, agent, Sim.DT);
+      } else {
+        for (let k = 0; k < speed; k++) {
+          Sim.stepEpisode(world, agent, Sim.DT);
+        }
+      }
+      controls.update();
+      syncSceneFromSim();
+      renderDualCameras();
+    }
+    animate();
+  </script>
+</body>
+</html>

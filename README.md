@@ -11,6 +11,7 @@ An [Open Perspective (v3)](OPEN_PERSPECTIVE_TEMPLATE.md) with a live zero-oracle
 ## Quick Links (Start Here)
 
 - **Live Open Perspective v3 (3-depth interactive page & live real-engine sandbox):** https://corellialab.github.io/curious_tpush/
+- **3D 6-DOF KUKA IK Arm Demo (WebGL orbit/zoom + transparent-arm top-down PiP 2D view):** https://corellialab.github.io/curious_tpush/3d_arm/ ([`3d_arm/index.html`](3d_arm/index.html))
 - **Narrated Walkthrough Video (~3 min, 1280×720 H.264 + AAC + English captions):** https://corellialab.github.io/curious_tpush/#summary-video-section ([direct MP4](site/media/curious_manipulator.mp4) · [captions `.vtt`](site/media/curious_manipulator.vtt))
 - **Companion Technical Paper (dense PDF, 11 pp., K1–K5 full math & stats):** [`paper/curious_manipulator_paper.pdf`](paper/curious_manipulator_paper.pdf) ([LaTeX source](paper/curious_manipulator_paper.tex))
 - **69-Source Literature & Leak Audit Survey (PDF, 20 pp.):** [`survey/paper/curious_manipulator_survey.pdf`](survey/paper/curious_manipulator_survey.pdf) ([`survey/SUMMARY.md`](survey/SUMMARY.md) · [`survey/REFERENCES_AUDIT.md`](survey/REFERENCES_AUDIT.md))
@@ -31,6 +32,7 @@ An [Open Perspective (v3)](OPEN_PERSPECTIVE_TEMPLATE.md) with a live zero-oracle
 
 | Lab | Online URL | Local Folder & Results |
 | :--- | :--- | :--- |
+| **3D 6-DOF KUKA IK Arm Studio** *(real `K2-thru-K5/sim.js`, 360° orbit/zoom, transparent-arm top-down PiP)* | https://corellialab.github.io/curious_tpush/3d_arm/ | [`3d_arm/`](3d_arm/) |
 | **Unified K2–K5 60 FPS Lab** *(latest — 0 oracles, T/L/C/U/I, Textbook, Touch Map, K4/K5 toggles)* | https://corellialab.github.io/curious_tpush/K2-thru-K5/ | [`K2-thru-K5/`](K2-thru-K5/) · [`RESULTS.md`](K2-thru-K5/RESULTS.md) · [`benchmark_results.json`](K2-thru-K5/benchmark_results.json) |
 | **K2 Native Chipmunk2D (`PushT-v0`) Viewer** *(0 wrench sensor, `>95%` Shapely overlap)* | https://corellialab.github.io/curious_tpush/K2_pymunk_port/ | [`K2_pymunk_port/`](K2_pymunk_port/) · [`RESULTS.md`](K2_pymunk_port/RESULTS.md) |
 | **K1 Leak Excision Lab** *(K1a blind pose vs. K1b touch-grid self-IoU)* | https://corellialab.github.io/curious_tpush/K1_leak_excision/ | [`K1_leak_excision/`](K1_leak_excision/) · [`RESULTS.md`](K1_leak_excision/RESULTS.md) |
