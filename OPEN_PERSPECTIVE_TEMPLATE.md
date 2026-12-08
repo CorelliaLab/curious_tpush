@@ -42,25 +42,26 @@ Visitors land on a calm, visual, interactive surface and can switch depths witho
 
 ## 2. Visual Design System (Warm Archival Survey)
 
-### Palette
-Configure via inline `tailwind.config`:
+### Palette (Light & Warm Archival Dark via CSS RGB Tokens)
+Bind Tailwind color tokens to CSS RGB custom properties (`rgb(var(--c-...) / <alpha-value>)`) so opacity modifiers (`/60`, `/45`, `/[0.08]`) automatically switch between Light Warm Linen and Warm Archival Dark without duplicating utility classes:
 
-```js
-colors: {
-  linen:      '#F6F1E7', // Page background
-  linenCard:  '#FDFBF7', // Elevated card / canvas background
-  linenAlt:   '#EFE8DA', // Secondary bands, table headers, active pills
-  sand:       '#E3D9C6', // Hairline borders & dividers
-  espresso:   '#26211B', // Primary ink, active nav pills, primary CTAs
-  umber:      '#6E655A', // Body copy & secondary labels
-  umberFaint: '#9B8F80', // Metadata dividers, crosshairs, muted captions
-  terracotta: '#C8643B', // Primary accent, active chapter, killed gates
-  ochre:      '#B58438', // Secondary accent, fine alignment / formalism tag
-  sage:       '#4D7A62'  // Positive status (PASSED / VERIFIED), goal states
-}
-```
+| Token | Light (`:root`) | Dark (`html[data-theme="dark"]`) | Role |
+| :--- | :--- | :--- | :--- |
+| `linen` | `#F6F1E7` (`246 241 231`) | `#181512` (`24 21 18`) | Page background |
+| `linenCard` | `#FDFBF7` (`253 251 247`) | `#211D19` (`33 29 25`) | Elevated card / canvas ground |
+| `linenAlt` | `#EFE8DA` (`239 232 218`) | `#2B2520` (`43 37 32`) | Secondary bands, table headers, active pills |
+| `sand` | `#E3D9C6` (`227 217 198`) | `#3B332B` (`59 51 43`) | Hairline borders & dividers |
+| `espresso` | `#26211B` (`38 33 27`) | `#F2ECE1` (`242 236 225`) | Primary ink, active nav pills, primary CTAs |
+| `umber` | `#6E655A` (`110 101 90`) | `#BDB2A3` (`189 178 163`) | Body copy & secondary labels |
+| `umberFaint` | `#9B8F80` (`155 143 128`) | `#8D8274` (`141 130 116`) | Metadata dividers, crosshairs, muted captions |
+| `terracotta` | `#C8643B` (`200 100 59`) | `#E27C54` (`226 124 84`) | Primary accent, active chapter, killed gates |
+| `ochre` | `#B58438` (`181 132 56`) | `#D9A959` (`217 169 89`) | Secondary accent, fine alignment / formalism |
+| `sage` | `#4D7A62` (`77 122 98`) | `#70A98A` (`112 169 138`) | Positive status (`PASSED`), goal states |
 
-*Theme note:* v3 defaults to its signature **light Warm Archival Linen** aesthetic (no mandatory dark mode) so archival ink, hairlines, and survey grids stay calm and legible. Any embedded canvas should render in harmonious warm archival tokens (`#FDFBF7` / `#F6F1E7` ground, `#26211B` ink, `#C8643B` terracotta pusher/alert, `#4D7A62` sage goal/memory, `#B58438` ochre paths/accents) rather than jarring neon dark boxes.
+*Light/Dark Mode rules:*
+- Run a tiny synchronous `<head>` script before paint that reads `localStorage.getItem('op-theme')` (falling back to `prefers-color-scheme: dark`) and sets `document.documentElement.dataset.theme = 'dark' | 'light'` (zero flash of wrong theme).
+- Place the signature **12×12 pixel-art Moon/Sun toggle button** (`#btn-theme-toggle`, carried forward from *Five Fields in 2D*) right next to the depth pills in the sticky top header.
+- Keep video letterboxes explicitly dark (`bg-[#161310]`) in both themes, read `dataset.theme === 'dark'` live inside interactive canvas `render()` loops, and add `html[data-theme="dark"]` rules for inline SVG diagrams so every chart, block, and canvas reads cleanly in both modes.
 
 ### Typography (Google Fonts with graceful system fallbacks)
 - **Display / Headings (`font-serif`)**: `'Newsreader', Georgia, serif` (400, 500, italic)
@@ -68,7 +69,7 @@ colors: {
 - **Metadata / Telemetry / Code (`font-mono`)**: `'JetBrains Mono', ui-monospace, monospace` (400, 500)
 
 ### Signature Surface Treatments
-- **`.survey-grid`**: 32 px × 32 px faint (`rgba(38, 33, 27, 0.04)`) coordinate grid for interactive canvases.
+- **`.survey-grid`**: 32 px × 32 px faint coordinate grid (`rgba(38, 33, 27, 0.04)` light / `rgba(242, 236, 225, 0.045)` dark) for interactive canvases.
 - **`.crosshair-box`**: Subtle monospace `+` registration ticks at top-left (`top: -6px; left: -4px`) and bottom-right (`bottom: -6px; right: -4px`) on major media and instrument containers.
 - **`.layer-section`**: Gentle `0.26s ease-out` fade-and-slide (`translateY(6px) -> 0`) when switching depths.
 
@@ -78,7 +79,7 @@ colors: {
 
 1. **Sticky Top Header (`<header>`)**:
    - Left: `{{AUTHORS_OR_LAB}} // {{ARCHIVE_ID}}` (e.g., `V. SIMMONS & GEMINI // ARCHIVE 04`).
-   - Right: Three pill buttons (`01 / Surface`, `02 / Verification`, `03 / Formalism`) using `data-depth-target="surface|verification|formalism"`.
+   - Right: Three depth pill buttons (`01 / Surface`, `02 / Verification`, `03 / Formalism`) using `data-depth-target="surface|verification|formalism"`, followed by the compact circular **pixel-art Moon/Sun light/dark toggle** (`#btn-theme-toggle`).
 2. **Desktop Right-Margin Depth Scrubber (`<aside class="hidden xl:flex">`)**:
    - Fixed vertical rail on the right edge mirroring the 3 depths with animated tick widths (`w-4 h-[1.5px]` active vs. `w-2 h-[1px]` inactive).
 3. **Shared Hero Header (Persistent above all 3 depths)**:
@@ -307,6 +308,7 @@ Before shipping a page built from this template, verify every item:
 - [ ] `02 / Verification` includes all kill gates (with at least one honest `KILLED` dead end or pruned candidate), static leak & generalization audits, valid non-nested lab cards, and honest *What we learned* / *What would come next* discussion.
 - [ ] `03 / Formalism` includes the 4-stage white-box pipeline, formal equation with every symbol defined, inline SVG block diagram (with `.md-only` text), 95%-CI evaluation/ablation tables, data-rendered figures, plain-language glossary (*whiff*, *kill*, *seed*, *oracle*), literature lineage + novelty check, verified references with read-status tags, and working `Copy BibTeX & Spec`.
 - [ ] `PERSPECTIVE.md` is regenerated via `python3 tools/page_to_md.py` (`--check` passes) and captures all 3 depth layers (`#layer-surface`, `#layer-verification`, `#layer-formalism`).
+- [ ] Light/dark mode toggle (`#btn-theme-toggle`) works cleanly with zero flash of wrong theme, and the live canvas, inline SVG diagram, cards, and tables all read clearly in both light and Warm Archival Dark modes.
 - [ ] Zero console errors across all 3 depths, zero horizontal overflow at 390 px mobile width, and GitHub Pages deploy is green.
 
 ---
@@ -315,6 +317,6 @@ Before shipping a page built from this template, verify every item:
 
 - **2026-12-04 (v1–v2):** First interactive Open Perspective template from *Five Fields in 2D* (Von Simmons with Claude Opus 5.5); added pixel-art light/dark toggle (`lib/theme.js`) and required auto-generated `PERSPECTIVE.md` (`tools/page_to_md.py`).
 - **2026-12-06 (v2.1):** Added Disney-Research-style narrated walkthrough video guide, critical PyAV/FFmpeg clean-audio checklist (SIMD plane slicing, 5 ms anti-pop micro-fades, continuity audit), WebVTT captions, and looping behavior GIFs (from *Curious Manipulation in 2D*, Von Simmons with Gemini).
-- **2026-12-07 (v3):** Adopted the **Warm Archival Survey** visual design system (`Newsreader` / `Plus Jakarta Sans` / `JetBrains Mono`, warm linen palette, `.survey-grid`, `.crosshair-box`) and **Three-Layer Progressive Depth Architecture** (`01 / Surface`, `02 / Verification`, `03 / Formalism`) with chapter-synced hero video, 4-card breakdown (with optional toggleable GIF previews), interactive real-engine Feel-It sandbox, sticky depth bar + desktop right-margin scrubber, and one-click BibTeX—while merging and preserving all v2 scientific rigor (carry-forward rule, epistemic framing, shared UMD engine mandate, pre-registration & 95% CIs, multi-depth `PERSPECTIVE.md` extraction, cross-disciplinary glossary, verified read-status references, and clean narrated video/GIF engineering). Previous v2 spec archived at `archive/v2_perspective/OPEN_PERSPECTIVE_TEMPLATE_V2.md`.
+- **2026-12-07 (v3):** Adopted the **Warm Archival Survey** visual design system (`Newsreader` / `Plus Jakarta Sans` / `JetBrains Mono`, warm linen palette + Warm Archival Dark Mode via CSS RGB tokens and the carried-forward 12×12 pixel-art Moon/Sun toggle, `.survey-grid`, `.crosshair-box`) and **Three-Layer Progressive Depth Architecture** (`01 / Surface`, `02 / Verification`, `03 / Formalism`) with chapter-synced hero video, 4-card GIF breakdown, warm-started real-engine Feel-It sandbox, sticky depth bar + desktop right-margin scrubber, and one-click BibTeX—while merging and preserving all v2 scientific rigor (carry-forward rule, epistemic framing, shared UMD engine mandate, pre-registration & 95% CIs, multi-depth `PERSPECTIVE.md` extraction, cross-disciplinary glossary, verified read-status references, and clean narrated video/GIF engineering). Previous v2 spec archived at `archive/v2_perspective/OPEN_PERSPECTIVE_TEMPLATE_V2.md`.
 
 *Template derived from Five Fields in 2D, Slugbot, and Curious Manipulation in 2D (Von Simmons with Claude Opus 5.5 and Gemini, 2026). CC BY 4.0.*
