@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D KUKA 6-DOF IK Arm // Curious Manipulation in 2D</title>
-  <meta name="description" content="Interactive 3D 6-DOF KUKA-style inverse-kinematics arm running the real zero-oracle Curious Manipulation controller (K2-thru-K5/sim.js), with live orbit/zoom and a transparent top-down picture-in-picture 2D camera." />
+  <title>3D 6-DOF IK Arm // Curious Manipulation in 2D</title>
+  <meta name="description" content="Interactive 3D 6-DOF inverse-kinematics robot arm running the real zero-oracle Curious Manipulation controller (K2-thru-K5/sim.js), with live orbit/zoom and a transparent top-down picture-in-picture 2D camera." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -414,7 +414,7 @@
       <a class="back-link" href="../">← Perspective</a>
       <span class="sep">/</span>
       <span class="dot-kuka"></span>
-      <span class="hud-title">6-DOF KUKA IK Arm</span>
+      <span class="hud-title">6-DOF IK Arm</span>
       <span class="hud-mono hide-sm">// REAL K2–K5 ZERO-ORACLE ENGINE</span>
     </div>
 
@@ -427,7 +427,7 @@
   <!-- Live Controller Status -->
   <div class="status-badge">
     <span id="status-dot" class="status-dot"></span>
-    <span id="status-text">Initializing 6-DOF KUKA IK…</span>
+    <span id="status-text">Initializing 6-DOF IK arm…</span>
   </div>
   <div class="hint-badge">
     DRAG SCENE TO ORBIT &bull; SCROLL TO ZOOM &bull; DRAG 3D BLOCK TO PERTURB
@@ -572,8 +572,8 @@
 
     // Main Perspective Orbit Camera
     const mainCam = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
-    const DEFAULT_CAM_POS = new THREE.Vector3(3.55, 3.25, 4.10);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.22, 0.72, -0.35);
+    const DEFAULT_CAM_POS = new THREE.Vector3(2.95, 2.55, 3.35);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.14, 0.56, -0.22);
     mainCam.position.copy(DEFAULT_CAM_POS);
     mainCam.layers.enable(LAYER_WORLD);
     mainCam.layers.enable(LAYER_ARM_SOLID);
@@ -663,13 +663,13 @@
       metalness: 0.25,
     });
 
-    // Main arena tabletop (slightly larger than ARENA_X x ARENA_Y, extends back for robot pedestal)
+    // Main arena tabletop (snug behind top edge for compact robot pedestal)
     const tableW = Sim.ARENA_X * 2 + 0.52;
-    const tableD = Sim.ARENA_Y * 2 + 1.38;
+    const tableD = Sim.ARENA_Y * 2 + 1.02;
     const tableMesh = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.14, tableD), [
       tableTrimMat, tableTrimMat, tableSurfaceMat, tableTrimMat, tableTrimMat, tableTrimMat
     ]);
-    tableMesh.position.set(0, -0.07, -0.44);
+    tableMesh.position.set(0, -0.07, -0.26);
     tableMesh.receiveShadow = true;
     scene.add(tableMesh);
 
@@ -694,38 +694,28 @@
     scene.add(borderLine);
 
     // =========================================================================
-    // 4. PROCEDURAL KUKA LBR iiwa 6-DOF ARTICULATED ARM (EXACT ANALYTICAL IK)
+    // 4. PROCEDURAL 6-DOF ARTICULATED ROBOT ARM (EXACT ANALYTICAL IK)
     // =========================================================================
-    const BASE_POS = new THREE.Vector3(0, 0, -1.78);
-    const H_BASE = 0.72;   // Tabletop to J2 shoulder pitch axis
-    const L1 = 2.05;       // Upper arm (J2 -> J3 elbow)
-    const L2 = 1.95;       // Forearm (J3 -> J5 wrist center)
-    const L_TOOL = 0.52;   // Wrist center (J5) straight down to pusher finger tip
+    const BASE_POS = new THREE.Vector3(0, 0, -1.44);
+    const H_BASE = 0.58;   // Tabletop to J2 shoulder pitch axis
+    const L1 = 1.62;       // Compact upper arm (J2 -> J3 elbow)
+    const L2 = 1.56;       // Compact forearm (J3 -> J5 wrist center; L1+L2=3.18 covers full 3.15 corner reach with bend)
+    const L_TOOL = 0.44;   // Wrist center (J5) straight down to pusher finger tip
     const TIP_Y = 0.025;   // Contact glide height above tabletop (contacts 0.16-tall block cleanly)
     const BLOCK_H = 0.16;
 
-    // Procedural KUKA Collar Texture (white band with clean dark stencil lettering)
-    function makeCollarTexture(label, flipVertical) {
+    // Clean unbranded satin-white machined collar band texture (no trademark lettering)
+    function makeCollarTexture() {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 128;
+      c.width = 256; c.height = 128;
       const g = c.getContext('2d');
       g.fillStyle = '#F2F4F7';
-      g.fillRect(0, 0, 512, 128);
-      g.fillStyle = '#D5DBE3';
-      g.fillRect(0, 0, 512, 8);
-      g.fillRect(0, 120, 512, 8);
-      g.save();
-      if (flipVertical) {
-        g.translate(512, 128);
-        g.rotate(Math.PI);
-      }
-      g.fillStyle = '#1E2126';
-      g.font = '700 42px "Plus Jakarta Sans", system-ui, sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(label, 128, 66);
-      g.fillText(label, 384, 66);
-      g.restore();
+      g.fillRect(0, 0, 256, 128);
+      g.fillStyle = '#CFD6DF';
+      g.fillRect(0, 0, 256, 9);
+      g.fillRect(0, 119, 256, 9);
+      g.fillStyle = '#E1E6EC';
+      g.fillRect(0, 61, 256, 6);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -747,12 +737,7 @@
       clearcoatRoughness: 0.10,
     });
     const matCollar = new THREE.MeshStandardMaterial({
-      map: makeCollarTexture('KUKA', false),
-      roughness: 0.36,
-      metalness: 0.12,
-    });
-    const matCollarFore = new THREE.MeshStandardMaterial({
-      map: makeCollarTexture('KUKA', true),
+      map: makeCollarTexture(),
       roughness: 0.36,
       metalness: 0.12,
     });
@@ -793,26 +778,26 @@
       return mesh;
     }
 
-    // Build KUKA LBR iiwa kinematic hierarchy
+    // Build 6-DOF articulated arm kinematic hierarchy
     const baseMount = new THREE.Group();
     baseMount.position.copy(BASE_POS);
     scene.add(baseMount);
 
     // Steel mounting baseplate bolted onto workbench
-    const basePlate = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.04, 32), matDarkMetal));
-    basePlate.position.y = 0.02;
+    const basePlate = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.036, 32), matDarkMetal));
+    basePlate.position.y = 0.018;
     baseMount.add(basePlate);
 
-    // Flared KUKA iiwa pedestal cone
-    const pedestal = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.29, 0.36, 32), matSilver));
-    pedestal.position.y = 0.22;
+    // Flared brushed-aluminum pedestal cone
+    const pedestal = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.255, 0.28, 32), matSilver));
+    pedestal.position.y = 0.176;
     baseMount.add(pedestal);
 
     // 4 Bolt recesses around pedestal base
     for (let i = 0; i < 4; i++) {
       const ang = (i * Math.PI) / 2 + Math.PI / 4;
-      const bolt = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.07, 12), matDarkMetal));
-      bolt.position.set(Math.cos(ang) * 0.265, 0.06, Math.sin(ang) * 0.265);
+      const bolt = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.06, 12), matDarkMetal));
+      bolt.position.set(Math.cos(ang) * 0.235, 0.052, Math.sin(ang) * 0.235);
       baseMount.add(bolt);
     }
 
@@ -820,16 +805,16 @@
     const j1Group = new THREE.Group();
     baseMount.add(j1Group);
 
-    const j1Collar = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.20, 0.08, 32), matDarkMetal));
-    j1Collar.position.y = 0.42;
+    const j1Collar = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.065, 32), matDarkMetal));
+    j1Collar.position.y = 0.34;
     j1Group.add(j1Collar);
 
-    const j1Turret = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.28, 32), matSilver));
-    j1Turret.position.y = 0.58;
+    const j1Turret = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.175, 0.21, 32), matSilver));
+    j1Turret.position.y = 0.465;
     j1Group.add(j1Turret);
 
     // Shoulder sphere housing centered at H_BASE
-    const shoulderSphere = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.215, 28, 20), matSilver));
+    const shoulderSphere = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.192, 28, 20), matSilver));
     shoulderSphere.position.set(0, H_BASE, 0);
     j1Group.add(shoulderSphere);
 
@@ -838,29 +823,29 @@
     j2Group.position.set(0, H_BASE, 0);
     j1Group.add(j2Group);
 
-    // Iconic glossy KUKA orange rear shoulder cap
+    // Glossy safety-orange rear shoulder cap
     const shoulderCap = registerArmMesh(new THREE.Mesh(
-      new THREE.SphereGeometry(0.222, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      new THREE.SphereGeometry(0.198, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
       matKukaOrange
     ));
     shoulderCap.rotation.x = -Math.PI * 0.52;
-    shoulderCap.position.set(0, 0.01, -0.02);
+    shoulderCap.position.set(0, 0.01, -0.018);
     j2Group.add(shoulderCap);
 
-    // Sculpted upper arm (L1 = 2.05 along local +Y)
-    const upperLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.195, L1 * 0.46, 28), matSilver));
+    // Sculpted upper arm (L1 = 1.62 along local +Y)
+    const upperLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.174, L1 * 0.46, 28), matSilver));
     upperLower.position.y = L1 * 0.23;
     j2Group.add(upperLower);
 
-    const upperBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.22, 32), matCollar));
+    const upperBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.149, 0.149, 0.18, 32), matCollar));
     upperBand.position.y = L1 * 0.50;
     j2Group.add(upperBand);
 
-    const upperTop = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.162, L1 * 0.44, 28), matSilver));
+    const upperTop = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.146, L1 * 0.44, 28), matSilver));
     upperTop.position.y = L1 * 0.78;
     j2Group.add(upperTop);
 
-    const elbowHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.195, 28, 20), matSilver));
+    const elbowHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.176, 28, 20), matSilver));
     elbowHub.position.y = L1;
     j2Group.add(elbowHub);
 
@@ -869,17 +854,17 @@
     j3Group.position.set(0, L1, 0);
     j2Group.add(j3Group);
 
-    // Iconic glossy KUKA orange elbow cap (matches photo's top orange dome!)
+    // Glossy safety-orange elbow cap
     const elbowCap = registerArmMesh(new THREE.Mesh(
-      new THREE.SphereGeometry(0.205, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      new THREE.SphereGeometry(0.184, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
       matKukaOrange
     ));
     elbowCap.rotation.x = -Math.PI * 0.32;
-    elbowCap.position.set(0, 0.02, -0.015);
+    elbowCap.position.set(0, 0.018, -0.014);
     j3Group.add(elbowCap);
 
     // Forearm lower segment (up to J4 roll seam)
-    const foreLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.175, L2 * 0.44, 28), matSilver));
+    const foreLower = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.130, 0.158, L2 * 0.44, 28), matSilver));
     foreLower.position.y = L2 * 0.22;
     j3Group.add(foreLower);
 
@@ -888,20 +873,20 @@
     j4Group.position.set(0, L2 * 0.46, 0);
     j3Group.add(j4Group);
 
-    const foreBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.20, 32), matCollarFore));
+    const foreBand = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.133, 0.133, 0.17, 32), matCollar));
     foreBand.position.y = 0.02;
     j4Group.add(foreBand);
 
-    const foreSeam = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.147, 0.147, 0.025, 28), matDarkMetal));
-    foreSeam.position.y = -0.09;
+    const foreSeam = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.022, 28), matDarkMetal));
+    foreSeam.position.y = -0.075;
     j4Group.add(foreSeam);
 
     const foreRem = L2 * 0.54;
-    const foreUpper = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.140, foreRem, 28), matSilver));
+    const foreUpper = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.128, foreRem, 28), matSilver));
     foreUpper.position.y = foreRem * 0.5;
     j4Group.add(foreUpper);
 
-    const wristHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.165, 26, 20), matSilver));
+    const wristHub = registerArmMesh(new THREE.Mesh(new THREE.SphereGeometry(0.150, 26, 20), matSilver));
     wristHub.position.y = foreRem;
     j4Group.add(wristHub);
 
@@ -910,9 +895,9 @@
     j5Group.position.set(0, foreRem, 0);
     j4Group.add(j5Group);
 
-    // Iconic glossy KUKA orange wrist knuckle cap
+    // Glossy safety-orange wrist knuckle cap
     const wristCap = registerArmMesh(new THREE.Mesh(
-      new THREE.SphereGeometry(0.172, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      new THREE.SphereGeometry(0.156, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
       matKukaOrange
     ));
     wristCap.rotation.x = Math.PI * 0.85;
@@ -920,50 +905,50 @@
     j5Group.add(wristCap);
 
     // Wrist neck extending along local +Y (which points straight DOWN in world space!)
-    const wristNeck = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.145, 0.18, 28), matSilver));
-    wristNeck.position.y = 0.09;
+    const wristNeck = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.116, 0.132, 0.15, 28), matSilver));
+    wristNeck.position.y = 0.075;
     j5Group.add(wristNeck);
 
     // --- J6: Media Flange Yaw (rotates around local +Y, aligned cleanly to table frame) ---
     const j6Group = new THREE.Group();
-    j6Group.position.set(0, 0.18, 0);
+    j6Group.position.set(0, 0.15, 0);
     j5Group.add(j6Group);
 
     // Machined metallic flange collar
-    const flangeBody = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.08, 32), matFlange));
-    flangeBody.position.y = 0.04;
+    const flangeBody = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.07, 32), matFlange));
+    flangeBody.position.y = 0.035;
     j6Group.add(flangeBody);
 
-    // Iconic 3 cyan-blue pneumatic ports on the KUKA media flange (just like the photo!)
+    // 3 cyan-blue pneumatic ports on the media flange
     for (let i = -1; i <= 1; i++) {
-      const port = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 14), matBluePort));
+      const port = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.024, 14), matBluePort));
       port.rotation.x = Math.PI / 2;
-      port.position.set(i * 0.036, 0.045, -0.125);
+      port.position.set(i * 0.033, 0.038, -0.116);
       j6Group.add(port);
     }
 
     // Downward-pointing compliant cylindrical pusher finger (radius = Sim.R_PUSH = 0.105!)
-    const fingerAdapter = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.105, 0.06, 24), matDarkMetal));
-    fingerAdapter.position.y = 0.11;
+    const fingerAdapter = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.098, 0.05, 24), matDarkMetal));
+    fingerAdapter.position.y = 0.095;
     j6Group.add(fingerAdapter);
 
-    // Finger shaft & rubberized tip (total tool length from J5 = 0.18 + 0.34 = L_TOOL = 0.52)
-    const fingerShaft = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH * 0.84, Sim.R_PUSH * 0.72, 0.11, 24), matDarkMetal));
-    fingerShaft.position.y = 0.195;
+    // Finger shaft & rubberized tip (total tool length from J5 = 0.15 + 0.29 = L_TOOL = 0.44)
+    const fingerShaft = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH * 0.84, Sim.R_PUSH * 0.72, 0.085, 24), matDarkMetal));
+    fingerShaft.position.y = 0.16;
     j6Group.add(fingerShaft);
 
-    const fingerTipCyl = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH, Sim.R_PUSH, 0.10, 32), matFingerRubber));
-    fingerTipCyl.position.y = 0.29;
+    const fingerTipCyl = registerArmMesh(new THREE.Mesh(new THREE.CylinderGeometry(Sim.R_PUSH, Sim.R_PUSH, 0.09, 32), matFingerRubber));
+    fingerTipCyl.position.y = 0.245;
     j6Group.add(fingerTipCyl);
 
     const fingerCapRing = registerArmMesh(new THREE.Mesh(new THREE.TorusGeometry(Sim.R_PUSH * 0.99, 0.008, 12, 32), matKukaOrange));
     fingerCapRing.rotation.x = Math.PI / 2;
-    fingerCapRing.position.y = 0.245;
+    fingerCapRing.position.y = 0.205;
     j6Group.add(fingerCapRing);
 
-    // Exact tip marker for live FK verification (at local y = L_TOOL - 0.18 = 0.34)
+    // Exact tip marker for live FK verification (at local y = L_TOOL - 0.15 = 0.29)
     const tipMarker = new THREE.Object3D();
-    tipMarker.position.set(0, L_TOOL - 0.18, 0);
+    tipMarker.position.set(0, L_TOOL - 0.15, 0);
     j6Group.add(tipMarker);
 
     // =========================================================================
@@ -1385,47 +1370,54 @@
         pipFillMat.opacity = 0.12;
       }
 
-      // 3. Project agent's private 19x19 touch occupancy voxels into 3D world
+      // 3. Agent's private 19x19 touch occupancy voxels (shown ONLY when Touch-Only View is toggled on)
       const ct = Math.cos(world.theta), st = Math.sin(world.theta);
       let solidCount = 0;
-      const voxelY = touchOnly ? BLOCK_H * 0.5 : BLOCK_H + 0.013;
       for (let i = 0; i < agent.bumpGrid.length; i++) {
         const v = agent.bumpGrid[i];
         if (v <= 0.18) continue;
-        const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
-        const loc = Sim.cellToLoc(gx, gy);
-        const wx = world.tx + ct * loc.lx - st * loc.ly;
-        const wy = world.ty + st * loc.lx + ct * loc.ly;
-        dummy.position.set(wx, voxelY, -wy);
-        dummy.rotation.set(0, world.theta, 0);
-        const sc = 0.72 + Math.min(1, v) * 0.32;
-        dummy.scale.set(sc, touchOnly ? 3.2 : 1.0, sc);
-        dummy.updateMatrix();
-        touchInst.setMatrixAt(solidCount, dummy.matrix);
+        if (touchOnly) {
+          const gx = i % Sim.GRID_N, gy = Math.floor(i / Sim.GRID_N);
+          const loc = Sim.cellToLoc(gx, gy);
+          const wx = world.tx + ct * loc.lx - st * loc.ly;
+          const wy = world.ty + st * loc.lx + ct * loc.ly;
+          dummy.position.set(wx, BLOCK_H * 0.5, -wy);
+          dummy.rotation.set(0, world.theta, 0);
+          const sc = 0.72 + Math.min(1, v) * 0.32;
+          dummy.scale.set(sc, 3.2, sc);
+          dummy.updateMatrix();
+          touchInst.setMatrixAt(solidCount, dummy.matrix);
+        }
         solidCount++;
       }
-      touchInst.count = solidCount;
-      touchInst.instanceMatrix.needsUpdate = true;
-
-      // 4. Learned push affordances (STM ochre / LTM sage)
-      let affCount = 0;
-      for (let i = 0; i < agent.affordances.length && affCount < MAX_AFF; i++) {
-        const a = agent.affordances[i];
-        const isLtm = (a.strength || 0) >= 0.72;
-        const wx = world.tx + ct * a.rx - st * a.ry;
-        const wy = world.ty + st * a.rx + ct * a.ry;
-        dummy.position.set(wx, BLOCK_H + 0.022, -wy);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar(isLtm ? 1.15 : 0.80);
-        dummy.updateMatrix();
-        affInst.setMatrixAt(affCount, dummy.matrix);
-        tmpColor.setHex(isLtm ? (isDarkTheme() ? 0x70A98A : 0x4D7A62) : 0xD9A959);
-        affInst.setColorAt(affCount, tmpColor);
-        affCount++;
+      touchInst.visible = touchOnly;
+      if (touchOnly) {
+        touchInst.count = solidCount;
+        touchInst.instanceMatrix.needsUpdate = true;
       }
-      affInst.count = affCount;
-      affInst.instanceMatrix.needsUpdate = true;
-      if (affInst.instanceColor) affInst.instanceColor.needsUpdate = true;
+
+      // 4. Learned push affordances (shown ONLY in Touch-Only View so the solid 3D block stays crisp & clean)
+      affInst.visible = touchOnly;
+      if (touchOnly) {
+        let affCount = 0;
+        for (let i = 0; i < agent.affordances.length && affCount < MAX_AFF; i++) {
+          const a = agent.affordances[i];
+          const isLtm = (a.strength || 0) >= 0.72;
+          const wx = world.tx + ct * a.rx - st * a.ry;
+          const wy = world.ty + st * a.rx + ct * a.ry;
+          dummy.position.set(wx, BLOCK_H + 0.022, -wy);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(isLtm ? 1.15 : 0.80);
+          dummy.updateMatrix();
+          affInst.setMatrixAt(affCount, dummy.matrix);
+          tmpColor.setHex(isLtm ? (isDarkTheme() ? 0x70A98A : 0x4D7A62) : 0xD9A959);
+          affInst.setColorAt(affCount, tmpColor);
+          affCount++;
+        }
+        affInst.count = affCount;
+        affInst.instanceMatrix.needsUpdate = true;
+        if (affInst.instanceColor) affInst.instanceColor.needsUpdate = true;
+      }
 
       // 5. Dijkstra circling path ribbon
       if (agent.plannedPath && agent.plannedPath.length > 1) {
@@ -1481,7 +1473,7 @@
       statCards.textContent = String(agent.slots.length);
 
       if (isDraggingBlock) {
-        statusText.textContent = `Dragging ${world.shapeId}-block → KUKA arm recovering live`;
+        statusText.textContent = `Dragging ${world.shapeId}-block → 6-DOF arm recovering live`;
         statusDot.style.background = 'var(--kuka)';
       } else if (world.gustActive) {
         statusText.textContent = 'External wind gust → Surprise spiking, re-locking';
